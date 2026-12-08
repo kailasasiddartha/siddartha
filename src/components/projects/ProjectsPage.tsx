@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { ArrowLeft, Github, ExternalLink, Sparkles } from 'lucide-react';
+import { ArrowLeft, Github, ExternalLink } from 'lucide-react';
 import { PROJECTS_DATA } from '../../config/portfolioData';
 import { SwarmRebuildOverlay, SwarmStage } from './SwarmRebuildOverlay';
 
@@ -16,7 +16,7 @@ const STAGE_ORDER: Record<SwarmStage, number> = {
 
 export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBackToHome }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [swarmRunId, setSwarmRunId] = useState(1);
+  const [swarmRunId] = useState(1);
   const [isRebuilding, setIsRebuilding] = useState(true);
   const [stageMap, setStageMap] = useState<Record<number, number>>({});
 
@@ -37,12 +37,6 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBackToHome }) => {
     const full: Record<number, number> = {};
     for (let i = 0; i <= PROJECTS_DATA.length; i++) full[i] = 4;
     setStageMap(full);
-  }, []);
-
-  const handleReplaySwarm = useCallback(() => {
-    setStageMap({});
-    setIsRebuilding(true);
-    setSwarmRunId((n) => n + 1);
   }, []);
 
   const hasStage = (idx: number, stage: SwarmStage) =>
@@ -113,16 +107,6 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBackToHome }) => {
             >
               <ArrowLeft size={18} />
               <span>Back to Home</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleReplaySwarm}
-              className="swarm-replay-btn"
-              aria-label="Replay Swarm Rebuild animation"
-            >
-              <Sparkles size={15} color="var(--color-green)" />
-              <span>{isRebuilding ? 'Building...' : 'Swarm Rebuild'}</span>
             </button>
           </div>
 
