@@ -1,15 +1,47 @@
-import React from 'react';
-import { ArrowLeft, Github, ExternalLink } from 'lucide-react';
+import React, { useCallback, useRef, useState } from 'react';
+import { ArrowLeft, Github, ExternalLink, Sparkles } from 'lucide-react';
 import { PROJECTS_DATA } from '../../config/portfolioData';
+import { SwarmRebuildOverlay } from './SwarmRebuildOverlay';
 
 interface ProjectsPageProps {
   onBackToHome: () => void;
 }
 
+const TOTAL_SWARM_TARGETS = 1 + PROJECTS_DATA.length;
+
 export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBackToHome }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [swarmRunId, setSwarmRunId] = useState(1);
+  const [isRebuilding, setIsRebuilding] = useState(true);
+  const [revealedTargets, setRevealedTargets] = useState<Set<number>>(() => new Set());
+
   React.useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+
+  const handleRevealTarget = useCallback((index: number) => {
+    setRevealedTargets((prev) => {
+      if (prev.has(index)) return prev;
+      const next = new Set(prev);
+      next.add(index);
+      return next;
+    });
+  }, []);
+
+  const handleSwarmComplete = useCallback(() => {
+    setIsRebuilding(false);
+    setRevealedTargets(
+      new Set(Array.from({ length: TOTAL_SWARM_TARGETS }, (_, i) => i))
+    );
+  }, []);
+
+  const handleReplaySwarm = useCallback(() => {
+    setRevealedTargets(new Set());
+    setIsRebuilding(true);
+    setSwarmRunId((n) => n + 1);
+  }, []);
+
+  const isTargetVisible = (idx: number) => !isRebuilding || revealedTargets.has(idx);
 
   return (
     <div
@@ -21,13 +53,29 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBackToHome }) => {
       }}
     >
       <div className="section-container">
-        <div className="section-inner">
-          {/* Top Header bar with Back button */}
+        <div
+          ref={containerRef}
+          className="section-inner"
+          style={{ position: 'relative' }}
+        >
+          {isRebuilding && (
+            <SwarmRebuildOverlay
+              runId={swarmRunId}
+              containerRef={containerRef}
+              totalTargets={TOTAL_SWARM_TARGETS}
+              onRevealTarget={handleRevealTarget}
+              onComplete={handleSwarmComplete}
+            />
+          )}
+
+          {/* Top Header bar with Back button & Swarm Rebuild Replay */}
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '12px',
               marginBottom: '36px',
             }}
           >
@@ -61,10 +109,23 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBackToHome }) => {
               <ArrowLeft size={18} />
               <span>Back to Home</span>
             </button>
+
+            <button
+              type="button"
+              onClick={handleReplaySwarm}
+              className="swarm-replay-btn"
+              aria-label="Replay Swarm Rebuild animation"
+            >
+              <Sparkles size={15} color="var(--color-green)" />
+              <span>{isRebuilding ? 'Building...' : 'Swarm Rebuild'}</span>
+            </button>
           </div>
 
           {/* Page Hero */}
-          <div>
+          <div
+            data-swarm-target="0"
+            className={`swarm-target ${isTargetVisible(0) ? 'swarm-built' : 'swarm-wireframe'}`}
+          >
             <div className="section-pill">
               <span
                 style={{
@@ -95,10 +156,13 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBackToHome }) => {
             marginBottom: '64px',
           }}
         >
-          {PROJECTS_DATA.map((project) => (
+          {PROJECTS_DATA.map((project, idx) => (
             <div
               key={project.id}
-              className="responsive-card"
+              data-swarm-target={idx + 1}
+              className={`responsive-card swarm-target ${
+                isTargetVisible(idx + 1) ? 'swarm-built' : 'swarm-wireframe'
+              }`}
               style={{
                 background: 'var(--bg-card)',
                 borderRadius: 'var(--radius-lg)',
@@ -107,7 +171,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBackToHome }) => {
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                transition: 'all var(--transition-normal)',
+                transition: 'transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease, box-shadow var(--transition-normal), border-color var(--transition-fast)',
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.transform = 'translateY(-4px)';
