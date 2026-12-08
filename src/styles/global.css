@@ -588,19 +588,44 @@ button:focus-visible, a:focus-visible {
   }
 }
 
-@media (max-width: 390px) {
+@media (max-width: 520px) {
   .floating-navbar-inner {
-    padding: 10px 14px;
-    gap: 8px;
+    padding: 10px 12px;
+    gap: 6px;
   }
   .ks-brand-logo {
-    height: 30px;
+    height: 28px;
   }
   .floating-nav-layout {
-    gap: 10px;
+    gap: 8px;
+    max-width: calc(100% - 36px);
   }
   .nav-text-link {
-    font-size: 12px;
+    font-size: 11.5px;
+    padding: 4px 0 7px 0;
+  }
+  .floating-theme-toggle {
+    width: 26px;
+    height: 26px;
+    margin-left: 0;
+  }
+}
+
+.about-interests-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 1024px) {
+  .about-interests-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .about-interests-grid {
+    grid-template-columns: 1fr;
   }
 }
 

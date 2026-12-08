@@ -74,13 +74,7 @@ export const AboutSection: React.FC = () => {
               Primary Technical Interests
             </h3>
 
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
-                gap: '16px',
-              }}
-            >
+            <div className="about-interests-grid">
               {PERSONAL_INFO.interests.map((item, index) => (
                 <div
                   key={index}
