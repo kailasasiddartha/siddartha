@@ -66,7 +66,7 @@ export function usePortfolioNavigation() {
     const frame = window.requestAnimationFrame(() => {
       const target = document.getElementById(location.destination);
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const navOffset = target?.id === 'home' || isProjectsRoute ? 0 : 80;
+      const navOffset = 0;
       window.scrollTo({
         top: isProjectsRoute ? 0 : Math.max(0, (target?.offsetTop ?? 0) - navOffset),
         behavior: location.smooth && !reducedMotion ? 'smooth' : 'instant',

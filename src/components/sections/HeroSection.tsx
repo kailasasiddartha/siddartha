@@ -1,4 +1,4 @@
-import React, { useRef, useCallback } from 'react';
+import React, { useRef, useCallback, useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { PERSONAL_INFO } from '../../config/portfolioData';
 
@@ -11,9 +11,25 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 }) => {
   const sectionRef = useRef<HTMLElement>(null);
 
+  useEffect(() => {
+    const onScroll = () => {
+      const el = sectionRef.current;
+      if (!el) return;
+      if (window.scrollY > el.offsetHeight * 0.4) {
+        el.style.setProperty('--torch-opacity', '0');
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   const updateTorch = useCallback((clientX: number, clientY: number) => {
     const el = sectionRef.current;
     if (!el) return;
+    if (window.scrollY > el.offsetHeight * 0.4) {
+      el.style.setProperty('--torch-opacity', '0');
+      return;
+    }
     const rect = el.getBoundingClientRect();
     el.style.setProperty('--torch-x', `${clientX - rect.left}px`);
     el.style.setProperty('--torch-y', `${clientY - rect.top}px`);
