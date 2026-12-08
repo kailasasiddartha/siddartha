@@ -680,7 +680,7 @@ button:focus-visible, a:focus-visible {
 }
 
 .swarm-target.swarm-wireframe {
-  opacity: 0.14;
+  opacity: 0.22;
   transform: translateY(10px) scale(0.985);
   border-style: dashed !important;
 }
@@ -689,6 +689,76 @@ button:focus-visible, a:focus-visible {
   opacity: 1;
   transform: translateY(0) scale(1);
 }
+
+.swarm-part {
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.swarm-part-hidden {
+  opacity: 0.08;
+  transform: translateY(6px) scale(0.97);
+}
+
+.swarm-part-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.swarm-ripple-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.swarm-click-ripple {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  margin-top: -7px;
+  border-radius: 50%;
+  border: 2px solid var(--color-green);
+  animation: swarmRipple 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes swarmRipple {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+.swarm-selection-box {
+  position: absolute;
+  border: 1.5px solid var(--color-green);
+  border-radius: var(--radius-md);
+  opacity: 0;
+  pointer-events: none;
+  transition: left 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+              top 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+              width 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+              height 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 0.25s ease,
+              border-color 0.2s ease;
+}
+
+.swarm-handle {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  background: var(--bg-surface);
+  border: 1.5px solid currentColor;
+  color: inherit;
+}
+
+.swarm-handle-tl { top: -4px; left: -4px; border-color: inherit; }
+.swarm-handle-tr { top: -4px; right: -4px; border-color: inherit; }
+.swarm-handle-bl { bottom: -4px; left: -4px; border-color: inherit; }
+.swarm-handle-br { bottom: -4px; right: -4px; border-color: inherit; }
 
 .swarm-replay-btn {
   display: inline-flex;

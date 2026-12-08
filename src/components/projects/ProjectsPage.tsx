@@ -1,47 +1,52 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { ArrowLeft, Github, ExternalLink, Sparkles } from 'lucide-react';
 import { PROJECTS_DATA } from '../../config/portfolioData';
-import { SwarmRebuildOverlay } from './SwarmRebuildOverlay';
+import { SwarmRebuildOverlay, SwarmStage } from './SwarmRebuildOverlay';
 
 interface ProjectsPageProps {
   onBackToHome: () => void;
 }
 
-const TOTAL_SWARM_TARGETS = 1 + PROJECTS_DATA.length;
+const STAGE_ORDER: Record<SwarmStage, number> = {
+  box: 1,
+  content: 2,
+  tags: 3,
+  links: 4,
+};
 
 export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBackToHome }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [swarmRunId, setSwarmRunId] = useState(1);
   const [isRebuilding, setIsRebuilding] = useState(true);
-  const [revealedTargets, setRevealedTargets] = useState<Set<number>>(() => new Set());
+  const [stageMap, setStageMap] = useState<Record<number, number>>({});
 
   React.useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  const handleRevealTarget = useCallback((index: number) => {
-    setRevealedTargets((prev) => {
-      if (prev.has(index)) return prev;
-      const next = new Set(prev);
-      next.add(index);
-      return next;
+  const handleAdvanceStage = useCallback((targetIdx: number, stage: SwarmStage) => {
+    const rank = STAGE_ORDER[stage];
+    setStageMap((prev) => {
+      if ((prev[targetIdx] ?? 0) >= rank) return prev;
+      return { ...prev, [targetIdx]: rank };
     });
   }, []);
 
   const handleSwarmComplete = useCallback(() => {
     setIsRebuilding(false);
-    setRevealedTargets(
-      new Set(Array.from({ length: TOTAL_SWARM_TARGETS }, (_, i) => i))
-    );
+    const full: Record<number, number> = {};
+    for (let i = 0; i <= PROJECTS_DATA.length; i++) full[i] = 4;
+    setStageMap(full);
   }, []);
 
   const handleReplaySwarm = useCallback(() => {
-    setRevealedTargets(new Set());
+    setStageMap({});
     setIsRebuilding(true);
     setSwarmRunId((n) => n + 1);
   }, []);
 
-  const isTargetVisible = (idx: number) => !isRebuilding || revealedTargets.has(idx);
+  const hasStage = (idx: number, stage: SwarmStage) =>
+    !isRebuilding || (stageMap[idx] ?? 0) >= STAGE_ORDER[stage];
 
   return (
     <div
@@ -62,8 +67,8 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBackToHome }) => {
             <SwarmRebuildOverlay
               runId={swarmRunId}
               containerRef={containerRef}
-              totalTargets={TOTAL_SWARM_TARGETS}
-              onRevealTarget={handleRevealTarget}
+              totalCards={PROJECTS_DATA.length}
+              onAdvanceStage={handleAdvanceStage}
               onComplete={handleSwarmComplete}
             />
           )}
@@ -123,8 +128,8 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBackToHome }) => {
 
           {/* Page Hero */}
           <div
-            data-swarm-target="0"
-            className={`swarm-target ${isTargetVisible(0) ? 'swarm-built' : 'swarm-wireframe'}`}
+            data-swarm-box="0"
+            className={`swarm-target ${hasStage(0, 'box') ? 'swarm-built' : 'swarm-wireframe'}`}
           >
             <div className="section-pill">
               <span
@@ -159,9 +164,9 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBackToHome }) => {
           {PROJECTS_DATA.map((project, idx) => (
             <div
               key={project.id}
-              data-swarm-target={idx + 1}
+              data-swarm-box={idx + 1}
               className={`responsive-card swarm-target ${
-                isTargetVisible(idx + 1) ? 'swarm-built' : 'swarm-wireframe'
+                hasStage(idx + 1, 'box') ? 'swarm-built' : 'swarm-wireframe'
               }`}
               style={{
                 background: 'var(--bg-card)',
@@ -171,7 +176,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBackToHome }) => {
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                transition: 'transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease, box-shadow var(--transition-normal), border-color var(--transition-fast)',
+                transition: 'transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.45s ease, box-shadow var(--transition-normal), border-color var(--transition-fast)',
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.transform = 'translateY(-4px)';
@@ -183,6 +188,12 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBackToHome }) => {
               }}
             >
               <div>
+                <div
+                  data-swarm-part="content"
+                  className={`swarm-part ${
+                    hasStage(idx + 1, 'content') ? 'swarm-part-visible' : 'swarm-part-hidden'
+                  }`}
+                >
                 {/* Category & Status Bar */}
                 <div
                   style={{
@@ -252,8 +263,14 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBackToHome }) => {
                   {project.description}
                 </p>
 
+                </div>
+
                 {/* Tech Badges */}
                 <div
+                  data-swarm-part="tags"
+                  className={`swarm-part ${
+                    hasStage(idx + 1, 'tags') ? 'swarm-part-visible' : 'swarm-part-hidden'
+                  }`}
                   style={{
                     display: 'flex',
                     flexWrap: 'wrap',
@@ -282,6 +299,10 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBackToHome }) => {
 
               {/* Action Buttons */}
                 <div
+                  data-swarm-part="links"
+                  className={`swarm-part ${
+                    hasStage(idx + 1, 'links') ? 'swarm-part-visible' : 'swarm-part-hidden'
+                  }`}
                   style={{
                     display: 'flex',
                     alignItems: 'center',

@@ -13,35 +13,47 @@ const SWARM_CURSORS: CursorDef[] = [
   { id: 'blue', label: 'Interface', color: 'var(--color-blue)' },
 ];
 
+export type SwarmStage = 'box' | 'content' | 'tags' | 'links';
+
+interface SwarmTask {
+  targetIdx: number;
+  stage: SwarmStage;
+  cursorIdx: number;
+  actionText: string;
+  triggerAt: number;
+  x: number;
+  y: number;
+  rect: { left: number; top: number; width: number; height: number };
+}
+
 interface SwarmRebuildOverlayProps {
   runId: number;
   containerRef: React.RefObject<HTMLDivElement>;
-  totalTargets: number;
-  onRevealTarget: (index: number) => void;
+  totalCards: number;
+  onAdvanceStage: (targetIdx: number, stage: SwarmStage) => void;
   onComplete: () => void;
-}
-
-interface Waypoint {
-  cursorIdx: number;
-  targetIdx: number;
-  revealAt: number;
 }
 
 export const SwarmRebuildOverlay: React.FC<SwarmRebuildOverlayProps> = ({
   runId,
   containerRef,
-  totalTargets,
-  onRevealTarget,
+  totalCards,
+  onAdvanceStage,
   onComplete,
 }) => {
   const cursorRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const labelRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const rippleLayerRef = useRef<HTMLDivElement | null>(null);
+  const selectBoxRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (runId === 0) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reducedMotion) {
-      for (let i = 0; i < totalTargets; i++) onRevealTarget(i);
+      for (let i = 0; i <= totalCards; i++) {
+        onAdvanceStage(i, 'links');
+      }
       onComplete();
       return;
     }
@@ -49,57 +61,177 @@ export const SwarmRebuildOverlay: React.FC<SwarmRebuildOverlayProps> = ({
     const container = containerRef.current;
     if (!container) return;
 
-    const targetEls = Array.from(
-      container.querySelectorAll<HTMLElement>('[data-swarm-target]')
-    );
-    if (targetEls.length === 0) {
+    const containerRect = container.getBoundingClientRect();
+    const tasks: SwarmTask[] = [];
+
+    const relRect = (el: HTMLElement) => {
+      const r = el.getBoundingClientRect();
+      return {
+        left: r.left - containerRect.left,
+        top: r.top - containerRect.top,
+        width: r.width,
+        height: r.height,
+      };
+    };
+
+    // Hero target (index 0)
+    const heroEl = container.querySelector<HTMLElement>('[data-swarm-box="0"]');
+    if (heroEl) {
+      const rr = relRect(heroEl);
+      tasks.push({
+        targetIdx: 0,
+        stage: 'box',
+        cursorIdx: 0,
+        actionText: 'Systems · Header',
+        triggerAt: 360,
+        x: rr.left + Math.min(220, rr.width * 0.45),
+        y: rr.top + 52,
+        rect: rr,
+      });
+      tasks.push({
+        targetIdx: 0,
+        stage: 'links',
+        cursorIdx: 3,
+        actionText: 'Interface · Typography',
+        triggerAt: 780,
+        x: rr.left + Math.min(340, rr.width * 0.65),
+        y: rr.top + rr.height - 28,
+        rect: rr,
+      });
+    }
+
+    // Card targets (indices 1..totalCards) built progressively: box -> content -> tags -> links
+    for (let i = 1; i <= totalCards; i++) {
+      const boxEl = container.querySelector<HTMLElement>(`[data-swarm-box="${i}"]`);
+      if (!boxEl) continue;
+      const boxR = relRect(boxEl);
+      const baseTime = 700 + (i - 1) * 520;
+      const cA = (i - 1) % SWARM_CURSORS.length;
+      const cB = i % SWARM_CURSORS.length;
+      const cC = (i + 1) % SWARM_CURSORS.length;
+      const cD = (i + 2) % SWARM_CURSORS.length;
+
+      tasks.push({
+        targetIdx: i,
+        stage: 'box',
+        cursorIdx: cA,
+        actionText: `${SWARM_CURSORS[cA].label} · Drawing box`,
+        triggerAt: baseTime,
+        x: boxR.left + boxR.width * 0.25,
+        y: boxR.top + 32,
+        rect: boxR,
+      });
+
+      const contentEl = boxEl.querySelector<HTMLElement>('[data-swarm-part="content"]');
+      const contentR = contentEl ? relRect(contentEl) : boxR;
+      tasks.push({
+        targetIdx: i,
+        stage: 'content',
+        cursorIdx: cB,
+        actionText: `${SWARM_CURSORS[cB].label} · Adding copy`,
+        triggerAt: baseTime + 280,
+        x: contentR.left + contentR.width * 0.55,
+        y: contentR.top + Math.min(72, contentR.height * 0.45),
+        rect: contentR,
+      });
+
+      const tagsEl = boxEl.querySelector<HTMLElement>('[data-swarm-part="tags"]');
+      const tagsR = tagsEl ? relRect(tagsEl) : boxR;
+      tasks.push({
+        targetIdx: i,
+        stage: 'tags',
+        cursorIdx: cC,
+        actionText: `${SWARM_CURSORS[cC].label} · Adding tags`,
+        triggerAt: baseTime + 560,
+        x: tagsR.left + Math.min(180, tagsR.width * 0.5),
+        y: tagsR.top + tagsR.height * 0.5,
+        rect: tagsR,
+      });
+
+      const linksEl = boxEl.querySelector<HTMLElement>('[data-swarm-part="links"]');
+      const linksR = linksEl ? relRect(linksEl) : boxR;
+      tasks.push({
+        targetIdx: i,
+        stage: 'links',
+        cursorIdx: cD,
+        actionText: `${SWARM_CURSORS[cD].label} · Linking repos`,
+        triggerAt: baseTime + 840,
+        x: linksR.left + Math.min(150, linksR.width * 0.48),
+        y: linksR.top + linksR.height * 0.55,
+        rect: linksR,
+      });
+    }
+
+    if (tasks.length === 0) {
       onComplete();
       return;
     }
 
-    const containerRect = container.getBoundingClientRect();
-    const coords = targetEls.map((el) => {
-      const r = el.getBoundingClientRect();
-      return {
-        x: r.left - containerRect.left + Math.min(r.width * 0.48, 160),
-        y: r.top - containerRect.top + Math.min(r.height * 0.35, 72),
-      };
-    });
-
-    const waypoints: Waypoint[] = targetEls.map((_, idx) => ({
-      cursorIdx: idx % SWARM_CURSORS.length,
-      targetIdx: idx,
-      revealAt: 220 + idx * 230,
-    }));
-
-    const totalDuration = 220 + targetEls.length * 230 + 480;
-    const revealed = new Set<number>();
+    const lastTrigger = Math.max(...tasks.map((t) => t.triggerAt));
+    const totalDuration = lastTrigger + 850;
+    const triggered = new Set<number>();
     const startTime = performance.now();
     let rafId = 0;
 
     const restPositions = SWARM_CURSORS.map((_, idx) => ({
-      x: idx % 2 === 0 ? -40 : containerRect.width + 40,
-      y: 60 + idx * 95,
+      x: idx % 2 === 0 ? -48 : containerRect.width + 48,
+      y: 80 + idx * 140,
     }));
 
-    const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
+    const easeInOutCubic = (t: number) =>
+      t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    const spawnRipple = (x: number, y: number, color: string) => {
+      const layer = rippleLayerRef.current;
+      if (!layer) return;
+      const ring = document.createElement('span');
+      ring.className = 'swarm-click-ripple';
+      ring.style.left = `${x}px`;
+      ring.style.top = `${y}px`;
+      ring.style.borderColor = color;
+      layer.appendChild(ring);
+      window.setTimeout(() => ring.remove(), 650);
+    };
+
+    const flashSelectionBox = (
+      rect: { left: number; top: number; width: number; height: number },
+      color: string
+    ) => {
+      const box = selectBoxRef.current;
+      if (!box) return;
+      box.style.left = `${rect.left}px`;
+      box.style.top = `${rect.top}px`;
+      box.style.width = `${rect.width}px`;
+      box.style.height = `${rect.height}px`;
+      box.style.borderColor = color;
+      box.style.opacity = '0.9';
+    };
 
     const frame = (now: number) => {
       const elapsed = now - startTime;
 
-      waypoints.forEach((wp) => {
-        if (elapsed >= wp.revealAt && !revealed.has(wp.targetIdx)) {
-          revealed.add(wp.targetIdx);
-          onRevealTarget(wp.targetIdx);
+      tasks.forEach((task, tIdx) => {
+        if (elapsed >= task.triggerAt && !triggered.has(tIdx)) {
+          triggered.add(tIdx);
+          onAdvanceStage(task.targetIdx, task.stage);
+          spawnRipple(task.x, task.y, SWARM_CURSORS[task.cursorIdx].color);
+          flashSelectionBox(task.rect, SWARM_CURSORS[task.cursorIdx].color);
         }
       });
 
-      SWARM_CURSORS.forEach((_, cIdx) => {
+      if (elapsed > lastTrigger + 260 && selectBoxRef.current) {
+        selectBoxRef.current.style.opacity = '0';
+      }
+
+      SWARM_CURSORS.forEach((cursor, cIdx) => {
         const el = cursorRefs.current[cIdx];
+        const labelEl = labelRefs.current[cIdx];
         if (!el) return;
 
-        const ownWaypoints = waypoints.filter((w) => w.cursorIdx === cIdx);
-        if (ownWaypoints.length === 0) {
+        const own = tasks
+          .filter((t) => t.cursorIdx === cIdx)
+          .sort((a, b) => a.triggerAt - b.triggerAt);
+        if (own.length === 0) {
           el.style.opacity = '0';
           return;
         }
@@ -109,55 +241,60 @@ export const SwarmRebuildOverlay: React.FC<SwarmRebuildOverlayProps> = ({
         let y = startPt.y;
         let opacity = 1;
         let scale = 1;
+        let actionText = cursor.label;
 
-        if (elapsed < ownWaypoints[0].revealAt) {
-          const p = Math.min(1, Math.max(0, elapsed / ownWaypoints[0].revealAt));
-          const e = easeOutCubic(p);
-          const dest = coords[ownWaypoints[0].targetIdx];
-          x = startPt.x + (dest.x - startPt.x) * e;
-          y = startPt.y + (dest.y - startPt.y) * e;
-          opacity = Math.min(1, p * 3);
+        if (elapsed < own[0].triggerAt) {
+          const p = Math.min(1, Math.max(0, elapsed / own[0].triggerAt));
+          const e = easeInOutCubic(p);
+          const arcLift = Math.sin(p * Math.PI) * (cIdx % 2 === 0 ? -28 : 28);
+          x = startPt.x + (own[0].x - startPt.x) * e;
+          y = startPt.y + (own[0].y - startPt.y) * e + arcLift;
+          opacity = Math.min(1, p * 3.2);
+          actionText = own[0].actionText;
         } else {
-          let activeIdx = ownWaypoints.length - 1;
-          for (let i = 0; i < ownWaypoints.length - 1; i++) {
-            if (elapsed < ownWaypoints[i + 1].revealAt) {
+          let activeIdx = own.length - 1;
+          for (let i = 0; i < own.length - 1; i++) {
+            if (elapsed < own[i + 1].triggerAt) {
               activeIdx = i;
               break;
             }
           }
 
-          const currentWp = ownWaypoints[activeIdx];
-          const nextWp = ownWaypoints[activeIdx + 1];
-          const fromPt = coords[currentWp.targetIdx];
+          const current = own[activeIdx];
+          const next = own[activeIdx + 1];
 
-          if (nextWp) {
-            const segDur = nextWp.revealAt - currentWp.revealAt;
-            const p = Math.min(1, Math.max(0, (elapsed - currentWp.revealAt) / segDur));
-            const clickPulse = p < 0.18 ? 0.86 : 1;
-            scale = clickPulse;
-            const moveP = Math.max(0, (p - 0.15) / 0.85);
-            const e = easeOutCubic(moveP);
-            const toPt = coords[nextWp.targetIdx];
-            x = fromPt.x + (toPt.x - fromPt.x) * e;
-            y = fromPt.y + (toPt.y - fromPt.y) * e;
+          if (next) {
+            const segDur = next.triggerAt - current.triggerAt;
+            const p = Math.min(1, Math.max(0, (elapsed - current.triggerAt) / segDur));
+            scale = p < 0.16 ? 0.82 : 1;
+            const moveP = Math.max(0, (p - 0.14) / 0.86);
+            const e = easeInOutCubic(moveP);
+            const arcLift = Math.sin(moveP * Math.PI) * (cIdx % 2 === 0 ? -22 : 22);
+            x = current.x + (next.x - current.x) * e;
+            y = current.y + (next.y - current.y) * e + arcLift;
+            actionText = p < 0.2 ? current.actionText : next.actionText;
           } else {
-            const after = elapsed - currentWp.revealAt;
-            scale = after < 120 ? 0.86 : 1;
-            const exitStart = 180;
+            const after = elapsed - current.triggerAt;
+            scale = after < 140 ? 0.82 : 1;
+            actionText = current.actionText;
+            const exitStart = 280;
             if (after > exitStart) {
-              const exitP = Math.min(1, (after - exitStart) / 360);
-              const e = easeOutCubic(exitP);
-              const exitX = cIdx % 2 === 0 ? -50 : containerRect.width + 50;
-              x = fromPt.x + (exitX - fromPt.x) * e;
-              y = fromPt.y - 30 * e;
+              const exitP = Math.min(1, (after - exitStart) / 520);
+              const e = easeInOutCubic(exitP);
+              const exitX = cIdx % 2 === 0 ? -60 : containerRect.width + 60;
+              x = current.x + (exitX - current.x) * e;
+              y = current.y - 45 * e;
               opacity = 1 - exitP;
             } else {
-              x = fromPt.x;
-              y = fromPt.y;
+              x = current.x;
+              y = current.y;
             }
           }
         }
 
+        if (labelEl && labelEl.textContent !== actionText) {
+          labelEl.textContent = actionText;
+        }
         el.style.opacity = String(opacity);
         el.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
       });
@@ -171,10 +308,22 @@ export const SwarmRebuildOverlay: React.FC<SwarmRebuildOverlayProps> = ({
 
     rafId = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafId);
-  }, [runId, containerRef, totalTargets, onRevealTarget, onComplete]);
+  }, [runId, containerRef, totalCards, onAdvanceStage, onComplete]);
 
   return (
     <div className="swarm-overlay-layer" aria-hidden="true">
+      {/* Transient click ripples */}
+      <div ref={rippleLayerRef} className="swarm-ripple-layer" />
+
+      {/* Active design-tool selection bounding box with 4 corner handles */}
+      <div ref={selectBoxRef} className="swarm-selection-box">
+        <span className="swarm-handle swarm-handle-tl" />
+        <span className="swarm-handle swarm-handle-tr" />
+        <span className="swarm-handle swarm-handle-bl" />
+        <span className="swarm-handle swarm-handle-br" />
+      </div>
+
+      {/* Multiplayer cursors */}
       {SWARM_CURSORS.map((cursor, idx) => (
         <div
           key={cursor.id}
@@ -199,6 +348,9 @@ export const SwarmRebuildOverlay: React.FC<SwarmRebuildOverlayProps> = ({
             />
           </svg>
           <span
+            ref={(el) => {
+              labelRefs.current[idx] = el;
+            }}
             className="swarm-cursor-badge"
             style={{ backgroundColor: cursor.color }}
           >
