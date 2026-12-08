@@ -370,12 +370,12 @@ button:focus-visible, a:focus-visible {
   width: 100%;
   z-index: 1000;
   box-sizing: border-box;
-  background: var(--nav-backdrop);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: none !important;
   box-shadow: none !important;
-  pointer-events: none; /* Allows clicks on content beneath the top bar */
+  pointer-events: none; /* Allows clicks on content beneath the transparent top bar */
 }
 
 /* Inner layout: logo on far left, floating navigation items on upper right */
