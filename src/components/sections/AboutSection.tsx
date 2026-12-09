@@ -1,22 +1,30 @@
 import React from 'react';
-import { PERSONAL_INFO, PROJECTS_DATA } from '../../config/portfolioData';
-import { Cpu, Globe, Shield, Terminal, ArrowUpRight } from 'lucide-react';
+import { EDUCATION_DATA, PERSONAL_INFO, PROJECTS_DATA } from '../../config/portfolioData';
+import { Cpu, Globe, Shield, Terminal, ArrowUpRight, GraduationCap, MapPin, Users } from 'lucide-react';
+import { AboutFocusExplorer } from './AboutFocusExplorer';
 
-export const AboutSection: React.FC = () => {
+interface AboutSectionProps {
+  onOpenProjects?: (projectId?: string) => void;
+}
+
+export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenProjects }) => {
   const interestIcons = [
-    <Cpu size={18} color="var(--color-green)" />,
-    <Globe size={18} color="var(--color-green)" />,
-    <Shield size={18} color="var(--color-green)" />,
-    <Terminal size={18} color="var(--color-green)" />,
+    <Cpu size={18} color="var(--color-green)" aria-hidden="true" />,
+    <Globe size={18} color="var(--color-green)" aria-hidden="true" />,
+    <Shield size={18} color="var(--color-green)" aria-hidden="true" />,
+    <Terminal size={18} color="var(--color-green)" aria-hidden="true" />,
   ];
 
+  const featuredProjects = PROJECTS_DATA.filter((proj) => proj.status === 'Featured');
+  const primaryEdu = EDUCATION_DATA[0];
+
   return (
-    <section id="about" className="portfolio-section">
+    <section id="about" className="portfolio-section section-atmo-green">
       <div className="section-container">
         <div className="section-inner">
-          {/* Section Pill Label */}
           <div className="section-pill">
             <span
+              aria-hidden="true"
               style={{
                 width: '6px',
                 height: '6px',
@@ -27,72 +35,97 @@ export const AboutSection: React.FC = () => {
             01 / About Me
           </div>
 
-          {/* Heading */}
           <h2 className="section-heading" style={{ marginBottom: '24px' }}>
             Building practical technology through <span style={{ color: 'var(--color-green)' }}>systems curiosity</span> and empirical experimentation.
           </h2>
 
-          {/* First-person Narrative Bio */}
-          <div
-            className="responsive-card"
-            style={{
-              background: 'var(--bg-card)',
-              backdropFilter: 'blur(16px)',
-              borderRadius: 'var(--radius-lg)',
-              border: '1px solid var(--border-subtle)',
-              boxShadow: 'var(--shadow-sm)',
-              marginBottom: '36px',
-            }}
-          >
-            {PERSONAL_INFO.aboutBio.map((paragraph, idx) => (
-              <p
-                key={idx}
-                style={{
-                  fontSize: '16.5px',
-                  lineHeight: 1.7,
-                  color: 'var(--text-secondary)',
-                  marginBottom: idx === PERSONAL_INFO.aboutBio.length - 1 ? 0 : '18px',
-                }}
-              >
-                {paragraph}
-              </p>
-            ))}
+          {/* Top Bento Row: Narrative + Quick Snapshot */}
+          <div className="about-bento-top">
+            <div
+              className="responsive-card reveal-card"
+              style={{
+                background: 'var(--bg-card)',
+                borderRadius: 'var(--radius-lg)',
+                border: '1px solid var(--border-subtle)',
+                boxShadow: 'var(--shadow-sm)',
+              }}
+            >
+              {PERSONAL_INFO.aboutBio.map((paragraph, idx) => (
+                <p
+                  key={idx}
+                  style={{
+                    fontSize: '16px',
+                    lineHeight: 1.7,
+                    color: 'var(--text-secondary)',
+                    marginBottom: idx === PERSONAL_INFO.aboutBio.length - 1 ? 0 : '16px',
+                  }}
+                >
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+
+            <aside
+              className="responsive-card reveal-card about-snapshot-card"
+              aria-label="Quick Profile Snapshot"
+            >
+              <div className="about-snapshot-header">Profile Snapshot</div>
+
+              <div className="about-snapshot-list">
+                {primaryEdu && (
+                  <div className="about-snapshot-item">
+                    <GraduationCap size={16} color="var(--color-green)" aria-hidden="true" />
+                    <div>
+                      <div className="about-snapshot-label">Program</div>
+                      <div className="about-snapshot-value">B.Tech at GRIET ({primaryEdu.period})</div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="about-snapshot-item">
+                  <Users size={16} color="var(--color-green)" aria-hidden="true" />
+                  <div>
+                    <div className="about-snapshot-label">Community</div>
+                    <div className="about-snapshot-value">GDGoC GRIET</div>
+                  </div>
+                </div>
+
+                <div className="about-snapshot-item">
+                  <MapPin size={16} color="var(--color-green)" aria-hidden="true" />
+                  <div>
+                    <div className="about-snapshot-label">Base</div>
+                    <div className="about-snapshot-value">{PERSONAL_INFO.contact.location}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="about-snapshot-tags">
+                <span>AI/ML</span>
+                <span>TypeScript</span>
+                <span>React</span>
+                <span>WebGL2</span>
+                <span>Linux</span>
+              </div>
+            </aside>
           </div>
+
+          <AboutFocusExplorer onOpenProjects={onOpenProjects} />
 
           {/* Core Technical Interests Grid */}
           <div style={{ marginBottom: '40px' }}>
-            <h3
-              style={{
-                fontSize: '13px',
-                fontWeight: 700,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                color: 'var(--text-muted)',
-                marginBottom: '16px',
-              }}
-            >
-              Primary Technical Interests
-            </h3>
+            <h3 className="subsection-kicker">Primary Technical Interests</h3>
 
             <div className="about-interests-grid">
               {PERSONAL_INFO.interests.map((item, index) => (
                 <div
-                  key={index}
+                  key={item.title}
+                  className="interactive-card reveal-card"
                   style={{
                     background: 'var(--bg-card)',
                     padding: '22px',
                     borderRadius: 'var(--radius-md)',
                     border: '1px solid var(--border-subtle)',
                     boxShadow: 'var(--shadow-sm)',
-                    transition: 'transform var(--transition-fast), border-color var(--transition-fast)',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-2px)';
-                    e.currentTarget.style.borderColor = 'var(--border-light)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.borderColor = 'var(--border-subtle)';
                   }}
                 >
                   <div
@@ -131,7 +164,7 @@ export const AboutSection: React.FC = () => {
             </div>
           </div>
 
-          {/* Highlighted Project Work (Referenced in Context) */}
+          {/* Highlighted Featured Project Work */}
           <div>
             <div
               style={{
@@ -143,20 +176,17 @@ export const AboutSection: React.FC = () => {
                 marginBottom: '16px',
               }}
             >
-              <h3
-                style={{
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  letterSpacing: '0.08em',
-                  textTransform: 'uppercase',
-                  color: 'var(--text-muted)',
-                  margin: 0,
-                }}
-              >
+              <h3 className="subsection-kicker" style={{ margin: 0 }}>
                 Key Focus Projects
               </h3>
               <a
                 href="#projects"
+                onClick={(e) => {
+                  if (onOpenProjects) {
+                    e.preventDefault();
+                    onOpenProjects();
+                  }
+                }}
                 style={{
                   fontSize: '13px',
                   fontWeight: 600,
@@ -167,8 +197,8 @@ export const AboutSection: React.FC = () => {
                   gap: '4px',
                 }}
               >
-                <span>View Full Showcase</span>
-                <ArrowUpRight size={14} />
+                <span>View Full Showcase ({PROJECTS_DATA.length})</span>
+                <ArrowUpRight size={14} aria-hidden="true" />
               </a>
             </div>
 
@@ -179,9 +209,10 @@ export const AboutSection: React.FC = () => {
                 gap: '16px',
               }}
             >
-              {PROJECTS_DATA.map((proj) => (
+              {featuredProjects.map((proj) => (
                 <div
                   key={proj.id}
+                  className="interactive-card reveal-card"
                   style={{
                     background: 'var(--bg-card)',
                     padding: '22px',
@@ -199,6 +230,7 @@ export const AboutSection: React.FC = () => {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
+                        gap: '8px',
                         marginBottom: '8px',
                       }}
                     >
@@ -220,6 +252,7 @@ export const AboutSection: React.FC = () => {
                           background: 'var(--bg-pill)',
                           color: 'var(--text-muted)',
                           fontWeight: 600,
+                          whiteSpace: 'nowrap',
                         }}
                       >
                         {proj.category}
@@ -238,9 +271,9 @@ export const AboutSection: React.FC = () => {
                   </div>
 
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '14px' }}>
-                    {proj.tags.map((tag, tIdx) => (
+                    {proj.tags.map((tag) => (
                       <span
-                        key={tIdx}
+                        key={tag}
                         style={{
                           fontSize: '11px',
                           padding: '2px 7px',
@@ -259,46 +292,65 @@ export const AboutSection: React.FC = () => {
                     style={{
                       display: 'flex',
                       alignItems: 'center',
+                      justifyContent: 'space-between',
                       gap: '12px',
                       paddingTop: '12px',
                       borderTop: '1px solid var(--border-subtle)',
                     }}
                   >
-                    {proj.githubUrl && (
-                      <a
-                        href={proj.githubUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      {proj.githubUrl && (
+                        <a
+                          href={proj.githubUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${proj.title} on GitHub`}
+                          style={{
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            color: 'var(--text-secondary)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                          }}
+                        >
+                          <span>GitHub</span>
+                          <ArrowUpRight size={13} aria-hidden="true" />
+                        </a>
+                      )}
+                      {proj.liveUrl && (
+                        <a
+                          href={proj.liveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${proj.title} Live Site`}
+                          style={{
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            color: 'var(--color-green)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                          }}
+                        >
+                          <span>Live Site</span>
+                          <ArrowUpRight size={13} aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+
+                    {onOpenProjects && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenProjects(proj.id)}
                         style={{
                           fontSize: '12px',
                           fontWeight: 600,
-                          color: 'var(--text-secondary)',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
+                          color: 'var(--text-muted)',
                         }}
                       >
-                        <span>GitHub</span>
-                        <ArrowUpRight size={13} />
-                      </a>
-                    )}
-                    {proj.liveUrl && (
-                      <a
-                        href={proj.liveUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          color: 'var(--color-green)',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                        }}
-                      >
-                        <span>Live Site</span>
-                        <ArrowUpRight size={13} />
-                      </a>
+                        Details
+                      </button>
                     )}
                   </div>
                 </div>

@@ -1,15 +1,16 @@
 import React from 'react';
-import { EDUCATION_DATA } from '../../config/portfolioData';
-import { GraduationCap, Award, Calendar, MapPin, ShieldCheck, CheckCircle } from 'lucide-react';
+import { CERTIFICATES_DATA, EDUCATION_DATA } from '../../config/portfolioData';
+import { GraduationCap, Award, Calendar, MapPin, CheckCircle, ArrowUpRight } from 'lucide-react';
 
 export const EducationSection: React.FC = () => {
   return (
-    <section id="education" className="portfolio-section">
+    <section id="education" className="portfolio-section section-atmo-yellow">
       <div className="section-container">
         <div className="section-inner">
           {/* Section Pill Label */}
           <div className="section-pill">
             <span
+              aria-hidden="true"
               style={{
                 width: '6px',
                 height: '6px',
@@ -28,10 +29,8 @@ export const EducationSection: React.FC = () => {
             Formal undergraduate engineering studies alongside active technical community participation and self-driven system development.
           </p>
 
-          {/* ================================================================= */}
-          {/* SUBSECTION 1: ACADEMIC EDUCATION */}
-          {/* ================================================================= */}
-          <div style={{ marginBottom: '52px' }}>
+          {/* Academic Education */}
+          <div style={{ marginBottom: CERTIFICATES_DATA.length > 0 ? '52px' : 0 }}>
             <div
               style={{
                 display: 'flex',
@@ -41,6 +40,7 @@ export const EducationSection: React.FC = () => {
               }}
             >
               <div
+                aria-hidden="true"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -74,10 +74,9 @@ export const EducationSection: React.FC = () => {
               {EDUCATION_DATA.map((item) => (
                 <div
                   key={item.id}
-                  className="responsive-card"
+                  className="responsive-card reveal-card"
                   style={{
                     background: 'var(--bg-card)',
-                    backdropFilter: 'blur(16px)',
                     borderRadius: 'var(--radius-lg)',
                     border: '1px solid var(--border-subtle)',
                     boxShadow: 'var(--shadow-sm)',
@@ -125,7 +124,7 @@ export const EducationSection: React.FC = () => {
                           color: 'var(--text-muted)',
                         }}
                       >
-                        <MapPin size={13} />
+                        <MapPin size={13} aria-hidden="true" />
                         <span>{item.location}</span>
                       </div>
                     </div>
@@ -144,7 +143,7 @@ export const EducationSection: React.FC = () => {
                         color: 'var(--text-secondary)',
                       }}
                     >
-                      <Calendar size={13} color="var(--color-yellow)" />
+                      <Calendar size={13} color="var(--color-yellow)" aria-hidden="true" />
                       <span>{item.period}</span>
                     </div>
                   </div>
@@ -162,9 +161,9 @@ export const EducationSection: React.FC = () => {
 
                   {/* Highlights list */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    {item.highlights.map((hl, hIdx) => (
+                    {item.highlights.map((hl) => (
                       <div
-                        key={hIdx}
+                        key={hl}
                         style={{
                           display: 'flex',
                           alignItems: 'flex-start',
@@ -175,6 +174,7 @@ export const EducationSection: React.FC = () => {
                       >
                         <CheckCircle
                           size={15}
+                          aria-hidden="true"
                           style={{
                             color: 'var(--color-yellow)',
                             flexShrink: 0,
@@ -190,100 +190,123 @@ export const EducationSection: React.FC = () => {
             </div>
           </div>
 
-          {/* ================================================================= */}
-          {/* SUBSECTION 2: CERTIFICATES & CREDENTIALS (VISUALLY DISTINCT) */}
-          {/* ================================================================= */}
-          <div
-            style={{
-              paddingTop: '36px',
-              borderTop: '1px solid var(--border-subtle)',
-            }}
-          >
+          {/* Certificates & Accreditations (rendered only when populated) */}
+          {CERTIFICATES_DATA.length > 0 && (
             <div
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px',
-                marginBottom: '20px',
+                paddingTop: '36px',
+                borderTop: '1px solid var(--border-subtle)',
               }}
             >
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '10px',
-                  background: 'var(--color-yellow-soft)',
-                  color: 'var(--color-yellow)',
+                  gap: '12px',
+                  marginBottom: '20px',
                 }}
               >
-                <Award size={20} />
-              </div>
-              <div>
-                <h3
+                <div
+                  aria-hidden="true"
                   style={{
-                    fontSize: '19px',
-                    fontWeight: 700,
-                    color: 'var(--text-primary)',
-                    letterSpacing: '-0.01em',
-                    margin: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '10px',
+                    background: 'var(--color-yellow-soft)',
+                    color: 'var(--color-yellow)',
                   }}
                 >
-                  Certificates & Accreditations
-                </h3>
+                  <Award size={20} />
+                </div>
+                <div>
+                  <h3
+                    style={{
+                      fontSize: '19px',
+                      fontWeight: 700,
+                      color: 'var(--text-primary)',
+                      letterSpacing: '-0.01em',
+                      margin: 0,
+                    }}
+                  >
+                    Certificates & Accreditations
+                  </h3>
+                </div>
               </div>
-            </div>
 
-            {/* Separate Distinct Credentials Container */}
-            <div
-              className="responsive-card"
-              style={{
-                background: 'var(--bg-card)',
-                borderRadius: 'var(--radius-lg)',
-                border: '1px dashed var(--border-subtle)',
-                display: 'flex',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '18px',
-              }}
-            >
               <div
                 style={{
-                  padding: '10px',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'var(--bg-pill)',
-                  color: 'var(--color-yellow)',
-                  flexShrink: 0,
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))',
+                  gap: '16px',
                 }}
               >
-                <ShieldCheck size={24} />
-              </div>
-              <div>
-                <h4
-                  style={{
-                    fontSize: '15px',
-                    fontWeight: 700,
-                    color: 'var(--text-primary)',
-                    margin: '0 0 4px 0',
-                  }}
-                >
-                  Verified Credentials Section
-                </h4>
-                <p
-                  style={{
-                    fontSize: '13.5px',
-                    color: 'var(--text-secondary)',
-                    lineHeight: '1.5',
-                    margin: 0,
-                  }}
-                >
-                  External certifications and technical accreditations will be indexed here as they are formally completed and verified. Studies and project work are actively ongoing.
-                </p>
+                {CERTIFICATES_DATA.map((cert) => (
+                  <div
+                    key={cert.id}
+                    className="responsive-card"
+                    style={{
+                      background: 'var(--bg-card)',
+                      borderRadius: 'var(--radius-lg)',
+                      border: '1px solid var(--border-subtle)',
+                      boxShadow: 'var(--shadow-sm)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        fontSize: '16px',
+                        fontWeight: 700,
+                        color: 'var(--text-primary)',
+                        margin: '0 0 4px 0',
+                      }}
+                    >
+                      {cert.title}
+                    </h4>
+                    <div
+                      style={{
+                        fontSize: '13.5px',
+                        fontWeight: 600,
+                        color: 'var(--color-yellow)',
+                        marginBottom: '8px',
+                      }}
+                    >
+                      {cert.issuer} · {cert.date}
+                    </div>
+                    <p
+                      style={{
+                        fontSize: '13.5px',
+                        color: 'var(--text-secondary)',
+                        lineHeight: 1.5,
+                        marginBottom: '12px',
+                      }}
+                    >
+                      {cert.description}
+                    </p>
+                    {cert.credentialUrl && (
+                      <a
+                        href={cert.credentialUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          fontSize: '12.5px',
+                          fontWeight: 600,
+                          color: 'var(--color-yellow)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                        }}
+                      >
+                        <span>View Credential</span>
+                        <ArrowUpRight size={13} aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </section>

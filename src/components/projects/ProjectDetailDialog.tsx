@@ -1,0 +1,164 @@
+import React, { useEffect, useRef } from 'react';
+import { X, Github, ExternalLink, Award, CheckCircle2 } from 'lucide-react';
+import { ProjectItem } from '../../types';
+import { ProjectPreviewStage } from './ProjectPreviewStage';
+
+interface ProjectDetailDialogProps {
+  project: ProjectItem | null;
+  onClose: () => void;
+}
+
+export const ProjectDetailDialog: React.FC<ProjectDetailDialogProps> = ({
+  project,
+  onClose,
+}) => {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (project) {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [project]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    const handleClose = () => {
+      dialog.returnValue = '';
+      onClose();
+    };
+    dialog.addEventListener('close', handleClose);
+
+    // Light-dismiss fallback for browsers without native closedby="any" support (e.g. Safari)
+    let cleanupFallback: (() => void) | undefined;
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      let pressedOutside = false;
+      const isOutside = (e: PointerEvent) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      const onPointerDown = (e: PointerEvent) => {
+        pressedOutside = isOutside(e);
+      };
+      const onPointerUp = (e: PointerEvent) => {
+        if (pressedOutside && isOutside(e)) {
+          dialog.close();
+        }
+        pressedOutside = false;
+      };
+      dialog.addEventListener('pointerdown', onPointerDown);
+      dialog.addEventListener('pointerup', onPointerUp);
+      cleanupFallback = () => {
+        dialog.removeEventListener('pointerdown', onPointerDown);
+        dialog.removeEventListener('pointerup', onPointerUp);
+      };
+    }
+
+    return () => {
+      dialog.removeEventListener('close', handleClose);
+      cleanupFallback?.();
+    };
+  }, [onClose]);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="project-dialog"
+      aria-labelledby="project-dialog-title"
+      {...({ closedby: 'any' } as Record<string, string>)}
+    >
+      {project && (
+        <div className="project-dialog-inner">
+          <div className="project-dialog-header">
+            <div className="project-dialog-meta">
+              <span className="project-dialog-category">{project.category}</span>
+              <span className="project-dialog-status">{project.status}</span>
+            </div>
+            <form method="dialog">
+              <button
+                type="submit"
+                className="project-dialog-close"
+                aria-label="Close project details"
+                autoFocus
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </form>
+          </div>
+
+          <h1 id="project-dialog-title" className="project-dialog-title">
+            {project.title}
+          </h1>
+
+          <p className="project-dialog-tagline">{project.tagline}</p>
+
+          {project.event && (
+            <div className="project-dialog-event">
+              <Award size={15} aria-hidden="true" />
+              <span>{project.event}</span>
+            </div>
+          )}
+
+          <p className="project-dialog-description">{project.description}</p>
+
+          <ProjectPreviewStage projectId={project.id} />
+
+          {project.highlights && project.highlights.length > 0 && (
+            <div className="project-dialog-highlights">
+              <h2 className="project-dialog-subhead">Key Highlights</h2>
+              <ul>
+                {project.highlights.map((hl) => (
+                  <li key={hl}>
+                    <CheckCircle2 size={15} aria-hidden="true" />
+                    <span>{hl}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="project-dialog-tags">
+            {project.tags.map((tag) => (
+              <span key={tag} className="project-dialog-tag">
+                {tag}
+              </span>
+            ))}
+          </div>
+
+          <div className="project-dialog-actions">
+            {project.githubUrl && (
+              <a
+                href={project.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="project-btn-secondary"
+              >
+                <Github size={15} aria-hidden="true" />
+                <span>Repository</span>
+              </a>
+            )}
+            {project.liveUrl && (
+              <a
+                href={project.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="project-btn-primary"
+              >
+                <ExternalLink size={15} aria-hidden="true" />
+                <span>Live Site</span>
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+    </dialog>
+  );
+};

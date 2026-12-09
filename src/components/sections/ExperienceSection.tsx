@@ -1,15 +1,20 @@
 import React from 'react';
 import { ACHIEVEMENTS_DATA } from '../../config/portfolioData';
-import { Trophy, Users, Award, Calendar, ExternalLink } from 'lucide-react';
+import { Trophy, Users, Award, Calendar, ArrowUpRight } from 'lucide-react';
 
-export const ExperienceSection: React.FC = () => {
+interface ExperienceSectionProps {
+  onOpenProjects?: (projectId?: string) => void;
+}
+
+export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ onOpenProjects }) => {
   return (
-    <section id="experience" className="portfolio-section">
+    <section id="experience" className="portfolio-section section-atmo-red">
       <div className="section-container">
         <div className="section-inner">
           {/* Section Pill Label */}
           <div className="section-pill">
             <span
+              aria-hidden="true"
               style={{
                 width: '6px',
                 height: '6px',
@@ -28,36 +33,22 @@ export const ExperienceSection: React.FC = () => {
             Competitive hackathons, collaborative community execution with GDGoC GRIET, and industry developer programs.
           </p>
 
-          {/* Achievements Grid */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(440px, 100%), 1fr))',
-              gap: '20px',
-            }}
-          >
+          {/* Balanced Bento Grid (2 featured awards spanning top row, 3 cards on second row) */}
+          <div className="experience-bento-grid">
             {ACHIEVEMENTS_DATA.map((item) => (
               <div
                 key={item.id}
-                className="responsive-card"
+                className={`responsive-card interactive-card reveal-card ${
+                  item.isTeamAward ? 'experience-card-featured' : 'experience-card-standard'
+                }`}
                 style={{
                   background: 'var(--bg-card)',
-                  backdropFilter: 'blur(16px)',
                   borderRadius: 'var(--radius-lg)',
                   border: '1px solid var(--border-subtle)',
                   boxShadow: 'var(--shadow-sm)',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
-                  transition: 'transform var(--transition-fast), border-color var(--transition-fast)',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'translateY(-2px)';
-                  e.currentTarget.style.borderColor = 'var(--border-light)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.borderColor = 'var(--border-subtle)';
                 }}
               >
                 <div>
@@ -94,7 +85,7 @@ export const ExperienceSection: React.FC = () => {
                         color: 'var(--text-secondary)',
                       }}
                     >
-                      <Calendar size={13} color="var(--text-muted)" />
+                      <Calendar size={13} color="var(--text-muted)" aria-hidden="true" />
                       <span>{item.year}</span>
                     </div>
                   </div>
@@ -137,7 +128,11 @@ export const ExperienceSection: React.FC = () => {
                             fontWeight: 700,
                           }}
                         >
-                          {item.isTeamAward ? <Trophy size={12} /> : <Award size={12} />}
+                          {item.isTeamAward ? (
+                            <Trophy size={12} aria-hidden="true" />
+                          ) : (
+                            <Award size={12} aria-hidden="true" />
+                          )}
                           <span>{item.awardBadge}</span>
                         </span>
                       )}
@@ -172,21 +167,46 @@ export const ExperienceSection: React.FC = () => {
                   </p>
                 </div>
 
-                {/* Team context tag */}
-                {item.isTeamAward && (
+                {/* Team context tag / Project showcase link */}
+                {(item.isTeamAward || item.projectRef) && (
                   <div
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '6px',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: '10px',
                       fontSize: '12px',
                       color: 'var(--text-muted)',
                       borderTop: '1px solid var(--border-subtle)',
                       paddingTop: '12px',
                     }}
                   >
-                    <Users size={14} color="var(--text-muted)" />
-                    <span>Collaborative team hackathon submission</span>
+                    {item.isTeamAward && (
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                        <Users size={14} color="var(--text-muted)" aria-hidden="true" />
+                        <span>Collaborative team hackathon submission</span>
+                      </div>
+                    )}
+
+                    {item.projectRef && onOpenProjects && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenProjects(item.projectRef)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          color: 'var(--color-red)',
+                          padding: '2px 0',
+                        }}
+                      >
+                        <span>View Project</span>
+                        <ArrowUpRight size={13} aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

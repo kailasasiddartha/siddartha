@@ -1,10 +1,36 @@
 export type SectionId = 'home' | 'about' | 'education' | 'experience' | 'connect';
 
+export interface InterestItem {
+  title: string;
+  description: string;
+}
+
+export interface ContactInfo {
+  email: string;
+  github: string;
+  linkedin: string;
+  location: string;
+  availability: string;
+}
+
+export interface PersonalInfo {
+  name: string;
+  firstName: string;
+  lastName: string;
+  greeting: string;
+  tagline: string;
+  aboutBio: string[];
+  interests: InterestItem[];
+  contact: ContactInfo;
+}
+
 export interface ProjectItem {
   id: string;
   title: string;
   tagline: string;
   description: string;
+  highlights?: string[];
+  event?: string;
   tags: string[];
   githubUrl?: string;
   liveUrl?: string;
@@ -20,7 +46,6 @@ export interface EducationItem {
   location: string;
   description: string;
   highlights: string[];
-  isVerifiedPlaceholder?: boolean;
 }
 
 export interface CertificateItem {
@@ -31,15 +56,6 @@ export interface CertificateItem {
   credentialUrl?: string;
   skills: string[];
   description: string;
-  isVerifiedPlaceholder?: boolean;
-}
-
-export interface ContactInfo {
-  email?: string;
-  github: string;
-  linkedin: string;
-  location: string;
-  status: string;
 }
 
 export interface AchievementItem {

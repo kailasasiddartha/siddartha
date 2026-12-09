@@ -1,23 +1,27 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import { GlobalHeader } from './components/navigation/GlobalHeader';
 import { HeroSection } from './components/sections/HeroSection';
 import { AboutSection } from './components/sections/AboutSection';
 import { EducationSection } from './components/sections/EducationSection';
 import { ExperienceSection } from './components/sections/ExperienceSection';
 import { ConnectSection } from './components/sections/ConnectSection';
-import { ProjectsPage } from './components/projects/ProjectsPage';
-import { usePortfolioNavigation } from './routes/usePortfolioNavigation';
+import { preloadProjectsPage, usePortfolioNavigation } from './routes/usePortfolioNavigation';
+import { PERSONAL_INFO } from './config/portfolioData';
+
+const ProjectsPage = lazy(preloadProjectsPage);
 
 export const App: React.FC = () => {
   const {
     activeSection,
+    isScrolled,
     isProjectsRoute,
+    focusedProjectId,
+    clearFocusedProject,
     navigateSection: handleNavigateSection,
     openProjects: handleOpenProjects,
     backToHome: handleBackToHome,
   } = usePortfolioNavigation();
 
-  // Complete Light & Dark Theme management with persistence
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
       const saved = localStorage.getItem('sk_portfolio_theme');
@@ -25,70 +29,126 @@ export const App: React.FC = () => {
     } catch {
       // Storage can be blocked by browser privacy settings.
     }
-    return 'light'; // Default to light theme as specified
+    return 'light';
   });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) {
+      meta.setAttribute('content', theme);
+    }
     try {
       localStorage.setItem('sk_portfolio_theme', theme);
     } catch {
-      // ignore
+      // Ignore storage errors under strict privacy settings.
     }
   }, [theme]);
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'sk_portfolio_theme' && (e.newValue === 'light' || e.newValue === 'dark')) {
+        setTheme(e.newValue);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  useEffect(() => {
+    document.title = isProjectsRoute
+      ? 'Projects — Siddartha Kailasa'
+      : 'Siddartha Kailasa — Portfolio';
+  }, [isProjectsRoute]);
 
   const handleToggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
   return (
-    <div
-      style={{
-        position: 'relative',
-        minHeight: '100vh',
-        width: '100%',
-        backgroundColor: 'var(--bg-primary)',
-        color: 'var(--text-primary)',
-        transition: 'background-color 0.3s ease, color 0.3s ease',
-      }}
-    >
-      {/* 
-        Minimal Redesigned Floating Navigation
-        - Noticeably larger KS brand logo on left
-        - Independent floating nav buttons on right (no shared pill)
-        - Short horizontal rectangular active indicator line (~1/3 text width, 4 distinct colors)
-        - Projects nav hidden on Home, visible on secondary pages, active on Projects
-        - Sun/Moon theme toggle
-      */}
+    <div className="app-shell">
+      <a href="#main-content" className="skip-link visually-hidden">
+        Skip to main content
+      </a>
+
       <GlobalHeader
         activeSection={activeSection}
+        isScrolled={isScrolled}
         isProjectsRoute={isProjectsRoute}
         theme={theme}
         onToggleTheme={handleToggleTheme}
+        onPreloadProjects={() => void preloadProjectsPage()}
         onNavigateSection={handleNavigateSection}
         onNavigateHome={handleBackToHome}
         onOpenProjects={handleOpenProjects}
       />
 
-      {/* Main View Router */}
       {isProjectsRoute ? (
-        <ProjectsPage onBackToHome={handleBackToHome} />
+        <main id="main-content" tabIndex={-1} className="main-content">
+          <Suspense fallback={<div className="projects-loading-fallback">Loading showcase...</div>}>
+            <ProjectsPage
+              focusedProjectId={focusedProjectId}
+              onClearFocusedProject={clearFocusedProject}
+              onBackToHome={handleBackToHome}
+            />
+          </Suspense>
+        </main>
       ) : (
-        <main style={{ position: 'relative', zIndex: 2 }}>
-          {/* 
-            Hero / Home Section:
-            Hosts the 3D scene exclusively when isHomeActive is true.
-            When scrolling to About, Education, or Connect, the 3D scene is cleanly unmounted.
-          */}
+        <main id="main-content" tabIndex={-1} className="main-content">
           <HeroSection
             onOpenProjects={handleOpenProjects}
+            onPreloadProjects={() => void preloadProjectsPage()}
+            onScrollToAbout={() => handleNavigateSection('about')}
           />
-          <AboutSection />
+          <AboutSection onOpenProjects={handleOpenProjects} />
           <EducationSection />
-          <ExperienceSection />
+          <ExperienceSection onOpenProjects={handleOpenProjects} />
           <ConnectSection />
         </main>
       )}
+
+      <footer className="site-footer">
+        <div className="site-footer-inner">
+          <p className="site-footer-copy">
+            © {new Date().getFullYear()} {PERSONAL_INFO.name}
+          </p>
+          <div className="site-footer-links">
+            <a
+              href={PERSONAL_INFO.contact.github}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub
+            </a>
+            <a
+              href={PERSONAL_INFO.contact.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              LinkedIn
+            </a>
+            {isProjectsRoute ? (
+              <button type="button" onClick={handleBackToHome} className="site-footer-btn">
+                Home
+              </button>
+            ) : (
+              <button type="button" onClick={() => handleOpenProjects()} className="site-footer-btn">
+                Projects
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' });
+              }}
+              className="site-footer-btn"
+            >
+              Back to top
+            </button>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };
