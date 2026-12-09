@@ -1,13 +1,16 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import { ArrowUpRight, Cpu, Globe, Layers, Shield, Sparkles } from 'lucide-react';
 import { ACHIEVEMENTS_DATA, PROJECTS_DATA } from '../../config/portfolioData';
+import { FocusAreaId } from '../../types';
 
 interface AboutFocusExplorerProps {
+  selectedId: FocusAreaId;
+  onSelectId: (id: FocusAreaId) => void;
   onOpenProjects?: (projectId?: string) => void;
 }
 
 interface FocusLens {
-  id: string;
+  id: FocusAreaId;
   label: string;
   accent: string;
   softBg: string;
@@ -19,7 +22,7 @@ interface FocusLens {
   achievementIds?: string[];
 }
 
-const FOCUS_LENSES: FocusLens[] = [
+export const FOCUS_LENSES: FocusLens[] = [
   {
     id: 'ai',
     label: 'AI & Agents',
@@ -71,13 +74,16 @@ const FOCUS_LENSES: FocusLens[] = [
   },
 ];
 
-export const AboutFocusExplorer: React.FC<AboutFocusExplorerProps> = ({ onOpenProjects }) => {
-  const [selectedId, setSelectedId] = useState<string>(FOCUS_LENSES[0].id);
+export const AboutFocusExplorer: React.FC<AboutFocusExplorerProps> = ({
+  selectedId,
+  onSelectId,
+  onOpenProjects,
+}) => {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const selectTabByIndex = (idx: number) => {
     const normalized = (idx + FOCUS_LENSES.length) % FOCUS_LENSES.length;
-    setSelectedId(FOCUS_LENSES[normalized].id);
+    onSelectId(FOCUS_LENSES[normalized].id);
     tabRefs.current[normalized]?.focus();
     tabRefs.current[normalized]?.scrollIntoView({
       block: 'nearest',
@@ -102,7 +108,7 @@ export const AboutFocusExplorer: React.FC<AboutFocusExplorerProps> = ({ onOpenPr
   };
 
   return (
-    <div className="focus-explorer-card reveal-card">
+    <div className="focus-explorer-card spotlight-surface reveal-card">
       <div className="focus-explorer-top">
         <div className="focus-explorer-heading">
           <Sparkles size={14} color="var(--color-green)" aria-hidden="true" />
@@ -127,7 +133,7 @@ export const AboutFocusExplorer: React.FC<AboutFocusExplorerProps> = ({ onOpenPr
                 role="tab"
                 aria-selected={isSelected}
                 tabIndex={isSelected ? 0 : -1}
-                onClick={() => setSelectedId(lens.id)}
+                onClick={() => onSelectId(lens.id)}
                 onKeyDown={(e) => handleTabKeyDown(e, idx)}
                 className="focus-explorer-tab"
                 style={{ '--tab-accent': lens.accent } as React.CSSProperties}

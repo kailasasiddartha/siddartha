@@ -1,22 +1,105 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Activity, Eye, Layers, ShieldAlert, ShieldCheck, Users } from 'lucide-react';
 
-interface ProjectPreviewStageProps {
+export type ProjectPreviewVariant = 'compact' | 'dialog';
+
+export interface ProjectPreviewStageProps {
   projectId: string;
+  variant?: ProjectPreviewVariant;
+  isActive?: boolean;
+  onActivate?: () => void;
+  onToggleActive?: () => void;
 }
 
+interface SubPreviewProps {
+  variant: ProjectPreviewVariant;
+  isActive: boolean;
+  onActivate?: () => void;
+  onToggleActive?: () => void;
+}
+
+const LiveStatusButton: React.FC<{
+  variant: ProjectPreviewVariant;
+  isActive: boolean;
+  onToggleActive?: () => void;
+}> = ({ variant, isActive, onToggleActive }) => {
+  if (variant !== 'compact' || !onToggleActive) return null;
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggleActive();
+      }}
+      className={`preview-live-toggle ${isActive ? 'live' : 'standby'}`}
+      aria-label={isActive ? 'Pause live preview' : 'Activate live preview'}
+    >
+      <span className="preview-led" aria-hidden="true" />
+      <span>{isActive ? 'Live' : 'Standby'}</span>
+    </button>
+  );
+};
+
 const AAVARTA_VIEWS = [
-  { id: 'rgb', label: 'Natural RGB', color: '#38BDF8' },
-  { id: 'flow', label: 'Current flow', color: '#34D399' },
-  { id: 'veins', label: 'Convergence veins', color: '#FBBF24' },
-  { id: 'obs', label: 'Observability vision', color: '#A78BFA' },
-  { id: 'hyp', label: 'Hypothesis envelope', color: '#F87171' },
-  { id: 'dispatch', label: 'Dispatch', color: '#60A5FA' },
+  { id: 'rgb', label: 'Natural RGB', color: '#38BDF8', featured: true },
+  { id: 'flow', label: 'Current flow', color: '#34D399', featured: true },
+  { id: 'veins', label: 'Convergence', color: '#FBBF24', featured: true },
+  { id: 'obs', label: 'Observability vision', color: '#A78BFA', featured: false },
+  { id: 'hyp', label: 'Hypothesis envelope', color: '#F87171', featured: false },
+  { id: 'dispatch', label: 'Dispatch', color: '#60A5FA', featured: false },
 ] as const;
 
-const AavartaPreview: React.FC = () => {
+const AavartaPreview: React.FC<SubPreviewProps> = ({
+  variant,
+  isActive,
+  onActivate,
+  onToggleActive,
+}) => {
+  const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const particlesRef = useRef(
+    Array.from({ length: 72 }, (_, idx) => ({
+      x: (idx * 53) % 520,
+      y: (idx * 37) % 136,
+      speed: 0.65 + (idx % 5) * 0.25,
+      phase: idx * 0.4,
+    }))
+  );
   const [activeView, setActiveView] = useState<(typeof AAVARTA_VIEWS)[number]>(AAVARTA_VIEWS[0]);
+  const [isVisible, setIsVisible] = useState(true);
+
+  // Track container visibility via contentvisibilityautostatechange + IntersectionObserver fallback
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+
+    const handleVisibility = (event: Event) => {
+      const skipped = (event as Event & { skipped?: boolean }).skipped;
+      if (typeof skipped === 'boolean') {
+        setIsVisible(!skipped);
+      }
+    };
+    el.addEventListener('contentvisibilityautostatechange', handleVisibility);
+
+    let observer: IntersectionObserver | undefined;
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (entry) {
+            setIsVisible(entry.isIntersecting);
+          }
+        },
+        { rootMargin: '120px' }
+      );
+      observer.observe(el);
+    }
+
+    return () => {
+      el.removeEventListener('contentvisibilityautostatechange', handleVisibility);
+      observer?.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -27,15 +110,10 @@ const AavartaPreview: React.FC = () => {
     const width = canvas.width;
     const height = canvas.height;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const particles = Array.from({ length: 72 }, (_, idx) => ({
-      x: ((idx * 53) % width),
-      y: ((idx * 37) % height),
-      speed: 0.55 + (idx % 5) * 0.22,
-      phase: idx * 0.4,
-    }));
+    const shouldAnimate = isActive && isVisible && !reduced;
 
     let rafId = 0;
-    const drawFrame = (t: number) => {
+    const drawFrame = (t: number, advance: boolean) => {
       ctx.fillStyle = '#0A0E14';
       ctx.fillRect(0, 0, width, height);
 
@@ -50,52 +128,93 @@ const AavartaPreview: React.FC = () => {
       ctx.fillStyle = '#18222F';
       ctx.fill();
 
-      // Drift particles
-      for (const p of particles) {
-        if (!reduced) {
-          p.x = (p.x + p.speed) % width;
-          p.y = p.y + Math.sin(t * 0.002 + p.phase) * 0.35;
-          if (p.y < 10) p.y = height * 0.65;
-          if (p.y > height * 0.75) p.y = 14;
+      const viewFactor = activeView.id === 'flow' ? 1.65 : activeView.id === 'veins' ? 0.85 : 1;
+      for (const p of particlesRef.current) {
+        const px = (p.x / 520) * width;
+        const py = (p.y / 136) * height;
+        if (advance) {
+          p.x = (p.x + p.speed * viewFactor) % 520;
+          const waveAmp = activeView.id === 'veins' ? 0.65 : 0.35;
+          p.y = p.y + Math.sin(t * 0.002 + p.phase) * waveAmp;
+          if (p.y < 10) p.y = 88;
+          if (p.y > 104) p.y = 14;
         }
         ctx.fillStyle = activeView.color;
-        ctx.globalAlpha = 0.75;
+        ctx.globalAlpha = 0.8;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
+        ctx.arc(px, py, variant === 'compact' ? 1.5 : 1.8, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
 
+      if (activeView.id === 'hyp' || activeView.id === 'obs') {
+        ctx.strokeStyle = activeView.color;
+        ctx.lineWidth = 1;
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        ctx.arc(width * 0.5, height * 0.42, height * 0.28, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
       // Vessel marker
       ctx.fillStyle = '#F5F5F7';
-      ctx.fillRect(width * 0.46, height * 0.42, 22, 7);
+      ctx.fillRect(width * 0.46, height * 0.42, 20, 6);
       ctx.fillStyle = activeView.color;
-      ctx.fillRect(width * 0.49, height * 0.36, 8, 6);
+      ctx.fillRect(width * 0.49, height * 0.35, 8, 5);
 
-      if (!reduced) {
-        rafId = requestAnimationFrame(drawFrame);
+      if (advance) {
+        rafId = requestAnimationFrame((nextT) => drawFrame(nextT, true));
       }
     };
 
-    rafId = requestAnimationFrame(drawFrame);
-    return () => cancelAnimationFrame(rafId);
-  }, [activeView]);
+    // Always render a crisp frame immediately; continue looping only when live, visible, and motion-permitted
+    drawFrame(performance.now(), shouldAnimate);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [activeView, isActive, isVisible, variant]);
+
+  const visibleViews =
+    variant === 'compact' ? AAVARTA_VIEWS.filter((v) => v.featured) : AAVARTA_VIEWS;
 
   return (
-    <div className="preview-stage">
+    <div
+      ref={stageRef}
+      className={`preview-stage ${variant === 'compact' ? 'preview-stage-compact' : ''} ${
+        isActive ? 'is-live' : ''
+      }`}
+    >
       <div className="preview-stage-top">
         <span className="preview-stage-label">
           <Eye size={13} aria-hidden="true" />
-          <span>Interactive Drift Observatory (262,144 GPU particles prototype)</span>
+          <span>
+            {variant === 'compact'
+              ? 'GPU Drift Observatory (262K)'
+              : 'Interactive Drift Observatory (262,144 GPU particles prototype)'}
+          </span>
         </span>
+        <LiveStatusButton variant={variant} isActive={isActive} onToggleActive={onToggleActive} />
       </div>
-      <canvas ref={canvasRef} width={520} height={136} className="preview-aavarta-canvas" />
+
+      <canvas
+        ref={canvasRef}
+        width={variant === 'compact' ? 360 : 520}
+        height={variant === 'compact' ? 68 : 136}
+        className={`preview-aavarta-canvas ${
+          variant === 'compact' ? 'preview-aavarta-canvas-compact' : ''
+        }`}
+      />
+
       <div className="preview-chip-row">
-        {AAVARTA_VIEWS.map((view) => (
+        {visibleViews.map((view) => (
           <button
             key={view.id}
             type="button"
-            onClick={() => setActiveView(view)}
+            onClick={() => {
+              onActivate?.();
+              setActiveView(view);
+            }}
             className={`preview-chip ${activeView.id === view.id ? 'active' : ''}`}
           >
             {view.label}
@@ -107,38 +226,75 @@ const AavartaPreview: React.FC = () => {
 };
 
 const EARTH_TARGETS = [
-  { id: 'pothole', label: 'Road Potholes', stage: 'Surface fracture & road hazard triage' },
-  { id: 'waste', label: 'Waste Accumulation', stage: 'Illegal dumping detection & zone log' },
-  { id: 'water', label: 'Water Pollution', stage: 'Surface runoff & turbidity analysis' },
+  {
+    id: 'pothole',
+    shortLabel: 'Potholes',
+    label: 'Road Potholes',
+    output: 'Hazard Triage',
+    stage: 'Surface fracture & road hazard triage',
+  },
+  {
+    id: 'waste',
+    shortLabel: 'Waste',
+    label: 'Waste Accumulation',
+    output: 'Zone Log',
+    stage: 'Illegal dumping detection & zone log',
+  },
+  {
+    id: 'water',
+    shortLabel: 'Water',
+    label: 'Water Pollution',
+    output: 'Turbidity Alert',
+    stage: 'Surface runoff & turbidity analysis',
+  },
 ] as const;
 
-const EarthLensPreview: React.FC = () => {
+const EarthLensPreview: React.FC<SubPreviewProps> = ({
+  variant,
+  isActive,
+  onActivate,
+  onToggleActive,
+}) => {
   const [target, setTarget] = useState<(typeof EARTH_TARGETS)[number]>(EARTH_TARGETS[0]);
+
   return (
-    <div className="preview-stage">
+    <div
+      className={`preview-stage ${variant === 'compact' ? 'preview-stage-compact' : ''} ${
+        isActive ? 'is-live' : ''
+      }`}
+    >
       <div className="preview-stage-top">
         <span className="preview-stage-label">
           <Layers size={13} aria-hidden="true" />
           <span>Multimodal Civic Issue Detection</span>
         </span>
+        <LiveStatusButton variant={variant} isActive={isActive} onToggleActive={onToggleActive} />
       </div>
+
       <div className="preview-pipeline-box">
-        <div className="preview-pipeline-step">Multimodal Input</div>
+        <div className="preview-pipeline-step">Sensor Feed</div>
         <span aria-hidden="true">→</span>
-        <div className="preview-pipeline-step active">{target.label}</div>
+        <div className="preview-pipeline-step active">
+          {variant === 'compact' ? target.shortLabel : target.label}
+        </div>
         <span aria-hidden="true">→</span>
-        <div className="preview-pipeline-step">Municipal Alert</div>
+        <div className="preview-pipeline-step">{target.output}</div>
       </div>
+
       <p className="preview-stage-caption">{target.stage}</p>
+
       <div className="preview-chip-row">
         {EARTH_TARGETS.map((item) => (
           <button
             key={item.id}
             type="button"
-            onClick={() => setTarget(item)}
+            onClick={() => {
+              onActivate?.();
+              setTarget(item);
+            }}
             className={`preview-chip ${target.id === item.id ? 'active' : ''}`}
           >
-            {item.label}
+            {variant === 'compact' ? item.shortLabel : item.label}
           </button>
         ))}
       </div>
@@ -146,43 +302,77 @@ const EarthLensPreview: React.FC = () => {
   );
 };
 
-const HealthGridPreview: React.FC = () => {
+const HealthGridPreview: React.FC<SubPreviewProps> = ({
+  variant,
+  isActive,
+  onActivate,
+  onToggleActive,
+}) => {
   const [mode, setMode] = useState<'raw' | 'synthetic'>('synthetic');
+
   return (
-    <div className="preview-stage">
+    <div
+      className={`preview-stage ${variant === 'compact' ? 'preview-stage-compact' : ''} ${
+        isActive ? 'is-live' : ''
+      }`}
+    >
       <div className="preview-stage-top">
         <span className="preview-stage-label">
           <Activity size={13} aria-hidden="true" />
-          <span>Privacy-Preserving Cohort Pipeline</span>
+          <span>Privacy Cohort Pipeline</span>
         </span>
+        <LiveStatusButton variant={variant} isActive={isActive} onToggleActive={onToggleActive} />
       </div>
-      <div className="preview-pipeline-box">
-        <div className={`preview-pipeline-step ${mode === 'raw' ? 'active' : ''}`}>
-          Protected Records
+
+      {variant === 'compact' ? (
+        <div className="preview-record-box">
+          <span className="preview-record-badge">
+            {mode === 'raw' ? 'PII Boundary Locked' : 'Synthetic Cohort Validated'}
+          </span>
+          <code className="preview-record-sample">
+            {mode === 'raw'
+              ? 'id: [REDACTED] · mrn: **** · isolated'
+              : 'cohort: SYN-4092 · age: 40-44 · safe'}
+          </code>
         </div>
-        <span aria-hidden="true">→</span>
-        <div className="preview-pipeline-step">Cohort Synthesizer</div>
-        <span aria-hidden="true">→</span>
-        <div className={`preview-pipeline-step ${mode === 'synthetic' ? 'active' : ''}`}>
-          Synthetic Research Cohort
-        </div>
-      </div>
-      <p className="preview-stage-caption">
-        {mode === 'raw'
-          ? 'Personal health identifiers stay isolated and never leave the private boundary.'
-          : 'Simulated clinical cohorts preserve statistical patterns for safe research analytics.'}
-      </p>
+      ) : (
+        <>
+          <div className="preview-pipeline-box">
+            <div className={`preview-pipeline-step ${mode === 'raw' ? 'active' : ''}`}>
+              Protected Records
+            </div>
+            <span aria-hidden="true">→</span>
+            <div className="preview-pipeline-step">Cohort Synthesizer</div>
+            <span aria-hidden="true">→</span>
+            <div className={`preview-pipeline-step ${mode === 'synthetic' ? 'active' : ''}`}>
+              Synthetic Research Cohort
+            </div>
+          </div>
+          <p className="preview-stage-caption">
+            {mode === 'raw'
+              ? 'Personal health identifiers stay isolated and never leave the private boundary.'
+              : 'Simulated clinical cohorts preserve statistical patterns for safe research analytics.'}
+          </p>
+        </>
+      )}
+
       <div className="preview-chip-row">
         <button
           type="button"
-          onClick={() => setMode('raw')}
+          onClick={() => {
+            onActivate?.();
+            setMode('raw');
+          }}
           className={`preview-chip ${mode === 'raw' ? 'active' : ''}`}
         >
           Source Boundary
         </button>
         <button
           type="button"
-          onClick={() => setMode('synthetic')}
+          onClick={() => {
+            onActivate?.();
+            setMode('synthetic');
+          }}
           className={`preview-chip ${mode === 'synthetic' ? 'active' : ''}`}
         >
           Synthetic Output
@@ -192,20 +382,32 @@ const HealthGridPreview: React.FC = () => {
   );
 };
 
-const GhostQueuePreview: React.FC = () => {
+const GhostQueuePreview: React.FC<SubPreviewProps> = ({
+  variant,
+  isActive,
+  onActivate,
+  onToggleActive,
+}) => {
   const [serving, setServing] = useState(4);
   const [lastToken, setLastToken] = useState(7);
+
   return (
-    <div className="preview-stage">
+    <div
+      className={`preview-stage ${variant === 'compact' ? 'preview-stage-compact' : ''} ${
+        isActive ? 'is-live' : ''
+      }`}
+    >
       <div className="preview-stage-top">
         <span className="preview-stage-label">
           <Users size={13} aria-hidden="true" />
-          <span>Live Turn Synchronization Preview</span>
+          <span>{variant === 'compact' ? 'Live Turn Sync' : 'Live Turn Synchronization Preview'}</span>
         </span>
+        <LiveStatusButton variant={variant} isActive={isActive} onToggleActive={onToggleActive} />
       </div>
+
       <div className="preview-queue-row">
         <div className="preview-queue-stat">
-          <span>Now Serving</span>
+          <span>Serving</span>
           <strong>#{String(serving).padStart(2, '0')}</strong>
         </div>
         <div className="preview-queue-stat">
@@ -213,80 +415,124 @@ const GhostQueuePreview: React.FC = () => {
           <strong>{Math.max(0, lastToken - serving)}</strong>
         </div>
         <div className="preview-queue-stat">
-          <span>Latest Token</span>
+          <span>Latest</span>
           <strong>#{String(lastToken).padStart(2, '0')}</strong>
         </div>
       </div>
+
       <div className="preview-chip-row">
         <button
           type="button"
-          onClick={() => setLastToken((n) => n + 1)}
+          onClick={() => {
+            onActivate?.();
+            setLastToken((n) => (n < 99 ? n + 1 : 1));
+          }}
           className="preview-chip"
         >
-          + Issue Virtual Token
+          + Virtual Token
         </button>
         <button
           type="button"
-          onClick={() => setServing((n) => (n < lastToken ? n + 1 : n))}
+          onClick={() => {
+            onActivate?.();
+            setServing((n) => (n < lastToken ? n + 1 : n));
+          }}
           className="preview-chip active"
         >
-          Advance Turn
+          Serve Next
         </button>
       </div>
     </div>
   );
 };
 
-const FinTeensPreview: React.FC = () => {
+const FinTeensPreview: React.FC<SubPreviewProps> = ({
+  variant,
+  isActive,
+  onActivate,
+  onToggleActive,
+}) => {
   const [monthly, setMonthly] = useState(50);
   const [years, setYears] = useState(10);
+  const monthlyId = useId();
+  const yearsId = useId();
   const rate = 0.08 / 12;
   const months = years * 12;
   const futureValue = Math.round(monthly * ((Math.pow(1 + rate, months) - 1) / rate));
   const contributed = monthly * months;
 
+  const monthlyPct = ((monthly - 10) / (200 - 10)) * 100;
+  const yearsPct = ((years - 2) / (25 - 2)) * 100;
+
   return (
-    <div className="preview-stage">
+    <div
+      className={`preview-stage ${variant === 'compact' ? 'preview-stage-compact' : ''} ${
+        isActive ? 'is-live' : ''
+      }`}
+    >
       <div className="preview-stage-top">
         <span className="preview-stage-label">
-          <span>Compounding Interactive Preview (8% annual example)</span>
+          <span>
+            {variant === 'compact'
+              ? 'Compounding Sandbox · 8% APY'
+              : 'Compounding Interactive Preview (8% annual example)'}
+          </span>
         </span>
+        <LiveStatusButton variant={variant} isActive={isActive} onToggleActive={onToggleActive} />
       </div>
+
       <div className="preview-queue-row">
         <div className="preview-queue-stat">
-          <span>Monthly Save</span>
+          <span>Monthly</span>
           <strong>${monthly}</strong>
         </div>
         <div className="preview-queue-stat">
-          <span>Saved Total</span>
+          <span>Saved</span>
           <strong>${contributed.toLocaleString()}</strong>
         </div>
         <div className="preview-queue-stat">
-          <span>Compounded ({years}y)</span>
+          <span>Value ({years}y)</span>
           <strong>${futureValue.toLocaleString()}</strong>
         </div>
       </div>
+
       <div className="preview-slider-row">
-        <label>
+        <label htmlFor={monthlyId}>
           <span>Monthly: ${monthly}</span>
           <input
+            id={monthlyId}
             type="range"
             min={10}
             max={200}
             step={10}
             value={monthly}
-            onChange={(e) => setMonthly(Number(e.target.value))}
+            aria-valuetext={`$${monthly} per month`}
+            style={{ '--slider-progress': `${monthlyPct}%` } as React.CSSProperties}
+            onPointerDown={() => onActivate?.()}
+            onFocus={() => onActivate?.()}
+            onChange={(e) => {
+              onActivate?.();
+              setMonthly(Number(e.target.value));
+            }}
           />
         </label>
-        <label>
+        <label htmlFor={yearsId}>
           <span>Years: {years}</span>
           <input
+            id={yearsId}
             type="range"
             min={2}
             max={25}
             step={1}
             value={years}
-            onChange={(e) => setYears(Number(e.target.value))}
+            aria-valuetext={`${years} years`}
+            style={{ '--slider-progress': `${yearsPct}%` } as React.CSSProperties}
+            onPointerDown={() => onActivate?.()}
+            onFocus={() => onActivate?.()}
+            onChange={(e) => {
+              onActivate?.();
+              setYears(Number(e.target.value));
+            }}
           />
         </label>
       </div>
@@ -294,10 +540,20 @@ const FinTeensPreview: React.FC = () => {
   );
 };
 
-const KavachaPreview: React.FC = () => {
+const KavachaPreview: React.FC<SubPreviewProps> = ({
+  variant,
+  isActive,
+  onActivate,
+  onToggleActive,
+}) => {
   const [enforced, setEnforced] = useState(false);
+
   return (
-    <div className="preview-stage">
+    <div
+      className={`preview-stage ${variant === 'compact' ? 'preview-stage-compact' : ''} ${
+        isActive ? 'is-live' : ''
+      }`}
+    >
       <div className="preview-stage-top">
         <span className="preview-stage-label">
           {enforced ? (
@@ -305,38 +561,50 @@ const KavachaPreview: React.FC = () => {
           ) : (
             <ShieldAlert size={13} aria-hidden="true" />
           )}
-          <span>Linux SOC Human-in-the-Loop Defense Flow</span>
+          <span>{variant === 'compact' ? 'Kernel SOC Gate' : 'Linux SOC Human-in-the-Loop Defense Flow'}</span>
         </span>
+        <LiveStatusButton variant={variant} isActive={isActive} onToggleActive={onToggleActive} />
       </div>
+
       <div className="preview-pipeline-box">
-        <div className="preview-pipeline-step">Detect Threat</div>
-        <span aria-hidden="true">→</span>
-        <div className="preview-pipeline-step">Reversible Fix</div>
-        <span aria-hidden="true">→</span>
-        <div className={`preview-pipeline-step ${!enforced ? 'active' : ''}`}>
-          Human Approval
+        {variant === 'dialog' && (
+          <>
+            <div className="preview-pipeline-step">Detect Threat</div>
+            <span aria-hidden="true">→</span>
+          </>
+        )}
+        <div className="preview-pipeline-step">
+          {variant === 'compact' ? 'Detect → Fix' : 'Reversible Fix'}
         </div>
         <span aria-hidden="true">→</span>
-        <div className={`preview-pipeline-step ${enforced ? 'active' : ''}`}>
-          Kernel Enforce
-        </div>
+        <div className={`preview-pipeline-step ${!enforced ? 'active' : ''}`}>Human Gate</div>
+        <span aria-hidden="true">→</span>
+        <div className={`preview-pipeline-step ${enforced ? 'active' : ''}`}>Kernel Enforce</div>
       </div>
+
       <p className="preview-stage-caption">
         {enforced
-          ? 'Action approved: reversible rule enforced live in the Linux kernel.'
-          : 'Awaiting operator confirmation before applying the smallest reversible action.'}
+          ? 'Approved: smallest reversible rule active in kernel.'
+          : 'Paused before enforce: awaiting human confirmation.'}
       </p>
+
       <div className="preview-chip-row">
         <button
           type="button"
-          onClick={() => setEnforced(true)}
+          onClick={() => {
+            onActivate?.();
+            setEnforced(true);
+          }}
           className={`preview-chip ${enforced ? 'active' : ''}`}
         >
           Approve &amp; Enforce
         </button>
         <button
           type="button"
-          onClick={() => setEnforced(false)}
+          onClick={() => {
+            onActivate?.();
+            setEnforced(false);
+          }}
           className={`preview-chip ${!enforced ? 'active' : ''}`}
         >
           Revert Action
@@ -346,12 +614,19 @@ const KavachaPreview: React.FC = () => {
   );
 };
 
-export const ProjectPreviewStage: React.FC<ProjectPreviewStageProps> = ({ projectId }) => {
-  if (projectId === 'aavarta') return <AavartaPreview />;
-  if (projectId === 'earth-lens') return <EarthLensPreview />;
-  if (projectId === 'healthgrid') return <HealthGridPreview />;
-  if (projectId === 'ghost-queue') return <GhostQueuePreview />;
-  if (projectId === 'finteens') return <FinTeensPreview />;
-  if (projectId === 'kavacha') return <KavachaPreview />;
+export const ProjectPreviewStage: React.FC<ProjectPreviewStageProps> = ({
+  projectId,
+  variant = 'dialog',
+  isActive = true,
+  onActivate,
+  onToggleActive,
+}) => {
+  const props: SubPreviewProps = { variant, isActive, onActivate, onToggleActive };
+  if (projectId === 'aavarta') return <AavartaPreview {...props} />;
+  if (projectId === 'earth-lens') return <EarthLensPreview {...props} />;
+  if (projectId === 'healthgrid') return <HealthGridPreview {...props} />;
+  if (projectId === 'ghost-queue') return <GhostQueuePreview {...props} />;
+  if (projectId === 'finteens') return <FinTeensPreview {...props} />;
+  if (projectId === 'kavacha') return <KavachaPreview {...props} />;
   return null;
 };

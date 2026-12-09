@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ideation: Interactive Depth Across Non-Home Portfolio Pages</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-page: #f8f9fa;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f3f4;
+      --border: #dfe3e8;
+      --border-strong: #c5ccd6;
+      --text-primary: #171b23;
+      --text-secondary: #424a57;
+      --text-muted: #5d6675;
+
+      --blue-fill: #e8f0fe;
+      --blue-ink: #174ea6;
+      --green-fill: #e6f4ea;
+      --green-ink: #137333;
+      --yellow-fill: #fef7e0;
+      --yellow-ink: #8a4f00;
+      --red-fill: #fce8e6;
+      --red-ink: #a50e0e;
+      --neutral-fill: #eef0f4;
+      --neutral-ink: #353b45;
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --radius-pill: 999px;
+      --shadow-sm: 0 1px 2px rgba(20, 23, 31, 0.05), 0 4px 12px rgba(20, 23, 31, 0.03);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--blue-ink);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.875em;
+      background: var(--bg-subtle);
+      color: #1f2430;
+      padding: 0.12em 0.38em;
+      border-radius: 5px;
+    }
+
+    .doc-shell {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+
+    .doc-header {
+      margin-bottom: 24px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .doc-eyebrow {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--blue-fill);
+      color: var(--blue-ink);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: clamp(1.75rem, 3vw, 2.3rem);
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      margin: 0 0 12px;
+      color: var(--text-primary);
+    }
+
+    .doc-subtitle {
+      margin: 0;
+      max-width: 68ch;
+      color: var(--text-secondary);
+      font-size: 1.02rem;
+    }
+
+    .header-meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      margin-top: 14px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .meta-details {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      margin-bottom: 28px;
+    }
+
+    .meta-details summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .meta-dl {
+      display: grid;
+      grid-template-columns: minmax(110px, 160px) 1fr;
+      gap: 8px 16px;
+      margin: 14px 0 4px;
+      font-size: 0.92rem;
+    }
+
+    .meta-dl dt {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .meta-dl dd {
+      margin: 0;
+      color: var(--text-primary);
+    }
+
+    .top-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 36px;
+    }
+
+    .top-nav a {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    .top-nav a:hover {
+      background: var(--blue-fill);
+      border-color: var(--blue-fill);
+      color: var(--blue-ink);
+      text-decoration: none;
+    }
+
+    section {
+      margin-bottom: 48px;
+    }
+
+    h2 {
+      font-size: 1.4rem;
+      letter-spacing: -0.02em;
+      margin: 0 0 16px;
+      color: var(--text-primary);
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 {
+      font-size: 1.18rem;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      margin: 0 0 10px;
+      color: var(--text-primary);
+    }
+
+    p {
+      max-width: 72ch;
+      margin: 0 0 12px;
+      color: var(--text-secondary);
+    }
+
+    .grounding-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel h3 {
+      font-size: 1rem;
+      margin-bottom: 10px;
+    }
+
+    .panel ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+    }
+
+    .panel li + li {
+      margin-top: 6px;
+    }
+
+    .axes-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .axis-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .axis-title {
+      font-weight: 600;
+      font-size: 0.96rem;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .axis-note {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    .jump-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+      padding: 12px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .jump-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      align-self: center;
+      margin-right: 4px;
+    }
+
+    .jump-link {
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .jump-link:hover {
+      background: var(--blue-fill);
+      color: var(--blue-ink);
+      text-decoration: none;
+    }
+
+    .ideas-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .idea-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px 26px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .idea-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .idea-title-wrap {
+      flex: 1 1 360px;
+    }
+
+    .idea-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 0.78rem;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .pill-blue { background: var(--blue-fill); color: var(--blue-ink); }
+    .pill-green { background: var(--green-fill); color: var(--green-ink); }
+    .pill-yellow { background: var(--yellow-fill); color: var(--yellow-ink); }
+    .pill-red { background: var(--red-fill); color: var(--red-ink); }
+    .pill-neutral { background: var(--neutral-fill); color: var(--neutral-ink); }
+
+    .idea-fields {
+      display: grid;
+      grid-template-columns: minmax(115px, 140px) 1fr;
+      gap: 10px 18px;
+      margin: 14px 0 0;
+      font-size: 0.95rem;
+    }
+
+    .idea-fields dt {
+      font-weight: 600;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding-top: 2px;
+    }
+
+    .idea-fields dd {
+      margin: 0;
+      color: var(--text-secondary);
+      max-width: 68ch;
+    }
+
+    .diagram-frame {
+      margin: 18px 0 4px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: #fafbfc;
+      border: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    .diagram-frame svg {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 0 auto;
+    }
+
+    .diagram-caption {
+      margin: 8px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: center;
+      max-width: none;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 620px;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .sources-list {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+    }
+
+    .sources-list li + li {
+      margin-top: 8px;
+    }
+
+    .composition-signal {
+      margin-top: 48px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 680px) {
+      .doc-shell {
+        padding: 24px 16px 56px;
+      }
+
+      .idea-card {
+        padding: 18px 16px;
+      }
+
+      .idea-fields {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+
+      .idea-fields dt {
+        margin-top: 8px;
+      }
+
+      .meta-dl {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="doc-shell">
+    <header class="doc-header">
+      <div class="doc-eyebrow">Ideation Report</div>
+      <h1>Interactive Depth Across Non-Home Portfolio Pages</h1>
+      <p class="doc-subtitle">
+        Elevating About, Education, Experience, Projects, and Let's Connect to match the tactile polish of the Home landing view—grounded strictly in the React + TypeScript + Vite architecture with zero terminal, command-palette, or contact-form bloat.
+      </p>
+      <div class="header-meta-strip">
+        <span>Date: <time datetime="2026-12-09">2026-12-09</time></span>
+        <span>Focus: Non-Home sections &amp; Projects showcase interactivity</span>
+        <span>7 Ranked Ideas · 5 Topic Axes · 9 Cut Candidates</span>
+      </div>
+    </header>
+
+    <details class="meta-details">
+      <summary>Document metadata</summary>
+      <dl class="meta-dl">
+        <dt>date</dt>
+        <dd>2026-12-09</dd>
+        <dt>topic</dt>
+        <dd>non-home-interactivity</dd>
+        <dt>focus</dt>
+        <dd>Making #about, #education, #experience, /projects, and #connect attractive and interactive without terminal, Cmd+K, or contact-form tropes</dd>
+        <dt>mode</dt>
+        <dd>repo-grounded</dd>
+      </dl>
+    </details>
+
+    <nav class="top-nav" aria-label="Document sections">
+      <a href="#grounding-context">Codebase Context</a>
+      <a href="#topic-axes">Topic Axes</a>
+      <a href="#ranked-ideas">Ranked Ideas (7)</a>
+      <a href="#rejection-summary">Rejection Summary</a>
+      <a href="#sources">Sources &amp; References</a>
+    </nav>
+
+    <section id="grounding-context">
+      <h2>Codebase Context</h2>
+      <p>
+        Auditing the repository surfaced why the Home hero feels kinetic while the pages and sections beneath it feel comparatively quiet: Home drives pointer-tracked lighting, an architectural dot grid, and motion cues, whereas lower chapters render flat surfaces and lock their strongest interactive widgets behind clicks.
+      </p>
+      <div class="grounding-grid">
+        <div class="panel">
+          <h3>Verified Codebase Findings</h3>
+          <ul>
+            <li>
+              <strong>Hero vs. lower sections gap:</strong> <code>HeroSection.tsx</code> animates pointer coordinates (<code>--torch-x</code>, <code>--torch-y</code>), whereas <code>#about</code>, <code>#education</code>, <code>#experience</code>, and <code>#connect</code> paint opaque backgrounds with static top gradients and CSS-only <code>animation-timeline: view()</code> reveals (<a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/styles/global.css#L1627"><code>global.css:1627–1641</code></a>).
+            </li>
+            <li>
+              <strong><code>#education</code> emptiness:</strong> A full-viewport section currently holds one static 2025–2029 B.Tech card while <code>CERTIFICATES_DATA</code> is empty (<code>[]</code>) (<a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/config/portfolioData.ts#L50"><code>portfolioData.ts:50</code></a>, <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/sections/EducationSection.tsx#L33"><code>EducationSection.tsx:33</code></a>).
+            </li>
+            <li>
+              <strong><code>/projects</code> interactive lock-in:</strong> Canvas 2D wave drift, live queue steppers, pipeline toggles, and rate calculators already exist in <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/projects/ProjectPreviewStage.tsx#L17"><code>ProjectPreviewStage.tsx:17</code></a>, but cards show text only until clicking into <code>ProjectDetailDialog</code>.
+            </li>
+            <li>
+              <strong>Disconnected actions in <code>#experience</code> &amp; <code>#about</code>:</strong> Only 2 of 5 achievement cards trigger <code>onOpenProjects</code> (<a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/sections/ExperienceSection.tsx#L192"><code>ExperienceSection.tsx:192</code></a>); <code>#about</code> repeats <code>AboutFocusExplorer</code> topics across 4 static interest cards directly underneath it (<a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/sections/AboutSection.tsx#L112"><code>AboutSection.tsx:112–118</code></a>).
+            </li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>External Prior Art &amp; Analogies</h3>
+          <ul>
+            <li>
+              <strong>Explorable Explanations:</strong> Embedding miniature parameter toggles and Canvas slices right inside overview cards (Josh Comeau / Bartosz Ciechanowski pattern) proves engineering depth within 2 seconds of scanning.
+            </li>
+            <li>
+              <strong>Specimen Drawers &amp; Minimap Navigation:</strong> Spatial edge elevation rails and accessible modal/drawer sheets (Rauno Freiberg / Emil Kowalski) keep the grid calm while exposing structured constraint-to-outcome field notes.
+            </li>
+            <li>
+              <strong>1px Pointer Border Masking &amp; Hover-Gated Loops:</strong> CSS <code>mask-composite: exclude</code> specular borders (Linear/Stripe) paired with singleton <code>IntersectionObserver</code> + pointer gating keep multi-canvas UIs fast at zero idle GPU drain.
+            </li>
+            <li>
+              <strong>Constraints Respected:</strong> Zero terminal/CLI emulation, zero Command-K search overlays, zero contact forms or radio compositors on <code>#connect</code>, unchanged <code>SwarmRebuildOverlay</code> build speed, no Replay button, strict TS, and full <code>prefers-reduced-motion</code> support.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="topic-axes">
+      <h2>Topic Axes</h2>
+      <ul class="axes-list">
+        <li class="axis-card">
+          <div class="axis-title">1. Ambient spatial identity &amp; scroll continuity</div>
+          <p class="axis-note">Extending tactile light, cross-browser reveals, and spatial orientation beyond Hero down the single-page scroll.</p>
+        </li>
+        <li class="axis-card">
+          <div class="axis-title">2. Sparse-section narrative density (#education &amp; #experience)</div>
+          <p class="axis-note">Filling low-density academic/milestone sections with honest progression and postmortem inspection.</p>
+        </li>
+        <li class="axis-card">
+          <div class="axis-title">3. Live tactile project &amp; domain exploration (/projects &amp; #about)</div>
+          <p class="axis-note">Unlocking interactive software specimens on surface views instead of locking engagement behind modals or static pills.</p>
+        </li>
+        <li class="axis-card">
+          <div class="axis-title">4. Cross-section synthesis &amp; visitor agency (#about &lt;-&gt; /projects &lt;-&gt; #connect)</div>
+          <p class="axis-note">Wiring static badges, View Transitions, and direct outreach channels into one continuous journey.</p>
+        </li>
+        <li class="axis-card">
+          <div class="axis-title">5. Signature interactive craft &amp; telemetry personality</div>
+          <p class="axis-note">Adding physical hardware press feel, filter choreography, and opt-in micro-feedback authentic to Siddartha's systems focus.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="ranked-ideas">
+      <h2>Ranked Ideas</h2>
+
+      <div class="jump-list" aria-label="Jump to ranked idea">
+        <span class="jump-label">Jump to:</span>
+        <a class="jump-link" href="#idea-1">1. Exhibition Casebacks on /projects</a>
+        <a class="jump-link" href="#idea-2">2. Semester 1–8 Runway (#education)</a>
+        <a class="jump-link" href="#idea-3">3. Event Chronology &amp; Drawers (#experience)</a>
+        <a class="jump-link" href="#idea-4">4. Unified Focus Lens (#about)</a>
+        <a class="jump-link" href="#idea-5">5. Card Specular Spotlight &amp; Vernier Spine</a>
+        <a class="jump-link" href="#idea-6">6. Specimen Morph &amp; Connect Switchboard</a>
+        <a class="jump-link" href="#idea-7">7. Mechanical Detents &amp; Opt-In Audio</a>
+      </div>
+
+      <div class="ideas-stack">
+        <!-- Idea 1 -->
+        <article id="idea-1" class="idea-card">
+          <div class="idea-header">
+            <div class="idea-title-wrap">
+              <h3>1. Exhibition Casebacks: Hover-Gated Micro-Simulators + Single-Active Arbiter</h3>
+            </div>
+            <div class="idea-pills">
+              <span class="pill pill-blue">Live tactile project exploration</span>
+              <span class="pill pill-green">Confidence: 90%</span>
+              <span class="pill pill-neutral">Complexity: Medium</span>
+            </div>
+          </div>
+
+          <dl class="idea-fields">
+            <dt>Description</dt>
+            <dd>
+              Hoists compact <code>140px</code> interactive preview windows adapted from <code>ProjectPreviewStage</code> directly onto the face of all 6 cards on <code>/projects</code> once <code>SwarmRebuildOverlay</code> finishes revealing a card's content stage: <code>AAVARTA</code> renders a compact 3-view particle canvas, <code>Earth Lens</code> swaps RGB vs. detection overlay, <code>Ghost Queue</code> exposes live ticket serve controls, <code>FinTeens</code> offers a quick compounding slider, <code>HealthGrid</code> toggles cohort anonymization, and <code>Kavacha</code> previews kernel defense status. One shared <code>ActiveSpecimenContext</code> arbiter guarantees at most <strong>one</strong> card runs <code>requestAnimationFrame</code> or live timers at a time (activated via hover/focus on desktop or tap/center-focus on touch devices, displaying a clear <code>LIVE</code> vs. <code>STANDBY</code> badge), while reserving fixed slot dimensions up front so <code>SwarmRebuildOverlay</code> rect caching remains accurate and <code>prefers-reduced-motion</code> shows clean static controls.
+            </dd>
+            <dt>Axis</dt>
+            <dd>Live tactile project &amp; domain exploration (/projects &amp; #about)</dd>
+            <dt>Basis</dt>
+            <dd>
+              <code>direct:</code> <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/projects/ProjectPreviewStage.tsx#L17"><code>ProjectPreviewStage.tsx:17</code></a> (<code>const AavartaPreview: React.FC = () =&gt; {</code>) &amp; <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/projects/ProjectPreviewStage.tsx#L80"><code>:80</code></a> (<code>rafId = requestAnimationFrame(drawFrame);</code>), currently reachable only after clicking <code>setSelectedProject(project)</code> at <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/projects/ProjectsPage.tsx#L351"><code>ProjectsPage.tsx:351</code></a>. <code>external:</code> Bartosz Ciechanowski inline explainers + mechanical watch exhibition casebacks.
+            </dd>
+            <dt>Rationale</dt>
+            <dd>
+              Converts the <code>/projects</code> grid from 6 identical text-only rectangles into an immediately playable engineering workbench within 3 seconds of visiting—reusing existing working widgets rather than building throwaway decorations, without slowing down Swarm Rebuild or running 6 competing GPU loops.
+            </dd>
+            <dt>Downsides</dt>
+            <dd>
+              Requires reserving an explicit fixed <code>140px</code> slot height before <code>SwarmRebuildOverlay</code> measures card rects and adding clean tap activation on coarse-pointer mobile screens where hover does not exist.
+            </dd>
+            <dt>Confidence</dt>
+            <dd>90%</dd>
+            <dt>Complexity</dt>
+            <dd>Medium</dd>
+          </dl>
+
+          <div class="diagram-frame">
+            <svg viewBox="0 0 740 165" width="740" height="165" role="img" aria-label="Single-Active Specimen Arbiter across six project cards">
+              <rect x="12" y="14" width="210" height="136" rx="10" fill="#ffffff" stroke="#174ea6" stroke-width="2" />
+              <rect x="26" y="28" width="64" height="20" rx="10" fill="#e6f4ea" />
+              <text x="58" y="42" text-anchor="middle" font-size="11" font-weight="600" fill="#137333" font-family="Inter, sans-serif">LIVE rAF</text>
+              <text x="26" y="74" font-size="13" font-weight="700" fill="#171b23" font-family="Inter, sans-serif">Active Card (Hover/Tap)</text>
+              <text x="26" y="96" font-size="11.5" fill="#424a57" font-family="Inter, sans-serif">140px Reserved Canvas / UI</text>
+              <text x="26" y="114" font-size="11.5" fill="#424a57" font-family="Inter, sans-serif">Interactive Bench Control</text>
+              <text x="26" y="134" font-size="11" fill="#174ea6" font-family="Inter, sans-serif">Only 1 active slot at a time</text>
+
+              <rect x="256" y="44" width="168" height="76" rx="10" fill="#e8f0fe" stroke="#174ea6" stroke-width="1.2" />
+              <text x="340" y="74" text-anchor="middle" font-size="12.5" font-weight="700" fill="#174ea6" font-family="Inter, sans-serif">ActiveSpecimenContext</text>
+              <text x="340" y="94" text-anchor="middle" font-size="11" fill="#174ea6" font-family="Inter, sans-serif">Cancels prior rAF on switch</text>
+              <text x="340" y="109" text-anchor="middle" font-size="11" fill="#174ea6" font-family="Inter, sans-serif">Static SVG if reduced motion</text>
+
+              <line x1="222" y1="82" x2="254" y2="82" stroke="#174ea6" stroke-width="1.5" />
+              <line x1="424" y1="82" x2="456" y2="82" stroke="#5d6675" stroke-width="1.5" stroke-dasharray="4 4" />
+
+              <rect x="458" y="14" width="270" height="136" rx="10" fill="#ffffff" stroke="#c5ccd6" stroke-width="1.4" />
+              <rect x="472" y="28" width="76" height="20" rx="10" fill="#eef0f4" />
+              <text x="510" y="42" text-anchor="middle" font-size="11" font-weight="600" fill="#353b45" font-family="Inter, sans-serif">STANDBY</text>
+              <text x="472" y="74" font-size="13" font-weight="700" fill="#171b23" font-family="Inter, sans-serif">Other 5 Cards on Grid</text>
+              <text x="472" y="96" font-size="11.5" fill="#424a57" font-family="Inter, sans-serif">Frozen last frame / 0% idle GPU</text>
+              <text x="472" y="114" font-size="11.5" fill="#424a57" font-family="Inter, sans-serif">Fixed 140px box preserves Swarm</text>
+              <text x="472" y="134" font-size="11" fill="#5d6675" font-family="Inter, sans-serif">Click Card CTA -&gt; ProjectDetailDialog</text>
+            </svg>
+            <p class="diagram-caption">Conceptual preview lifecycle: only the focused project runs animation ticks while sibling cards hold a steady preview frame.</p>
+          </div>
+        </article>
+
+        <!-- Idea 2 -->
+        <article id="idea-2" class="idea-card">
+          <div class="idea-header">
+            <div class="idea-title-wrap">
+              <h3>2. Semester 1–8 B.Tech Runway &amp; GDGoC Companion Plate (<code>#education</code>)</h3>
+            </div>
+            <div class="idea-pills">
+              <span class="pill pill-yellow">Sparse-section narrative density</span>
+              <span class="pill pill-green">Confidence: 86%</span>
+              <span class="pill pill-neutral">Complexity: Low</span>
+            </div>
+          </div>
+
+          <dl class="idea-fields">
+            <dt>Description</dt>
+            <dd>
+              Replaces <code>#education</code>'s awkward single-card vertical desert by removing artificial <code>min-height: 100vh</code> stretching and restructuring the section into a balanced two-column module. Left displays the grounded GRIET <code>2025 – 2029</code> degree card paired with an interactive <strong>Semester 1–8 Runway Scrubber</strong> (<code>Sem 1–2 Active</code> through <code>Sem 8 · Graduation</code>) and verified Output-Before-Degree summary stats computed straight from <code>PROJECTS_DATA.length</code> and <code>ACHIEVEMENTS_DATA.length</code>. Right replaces the hidden empty <code>CERTIFICATES_DATA</code> region with an active <strong>Campus &amp; Self-Driven Engineering Plate</strong> (GDGoC GRIET role, core CS focus pillars, and direct jumps to shipped builds)—staying 100% honest with zero fabricated certificates.
+            </dd>
+            <dt>Axis</dt>
+            <dd>Sparse-section narrative density (#education &amp; #experience)</dd>
+            <dt>Basis</dt>
+            <dd>
+              <code>direct:</code> <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/config/portfolioData.ts#L50"><code>portfolioData.ts:50</code></a> (<code>export const CERTIFICATES_DATA: CertificateItem[] = [];</code>) &amp; <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/sections/EducationSection.tsx#L33"><code>EducationSection.tsx:33</code></a> (<code>marginBottom: CERTIFICATES_DATA.length &gt; 0 ? '52px' : 0</code>) &amp; <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/sections/EducationSection.tsx#L194"><code>:194</code></a>. <code>reasoned:</code> Inverting a sparse Year-1 transcript into visible build velocity turns the site's emptiest viewport into a strength.
+            </dd>
+            <dt>Rationale</dt>
+            <dd>
+              <code>#education</code> currently feels emptiest purely because an early-stage degree occupies 100vh on its own; giving visitors interactive semester milestones plus a balanced right-hand campus/engineering companion makes the section substantive without fake accreditations.
+            </dd>
+            <dt>Downsides</dt>
+            <dd>
+              Requires updating semester phase copy once per academic year as courses progress, and kept deliberately free of an SVG project-wiring matrix so it never duplicates <code>AboutFocusExplorer</code>.
+            </dd>
+            <dt>Confidence</dt>
+            <dd>86%</dd>
+            <dt>Complexity</dt>
+            <dd>Low</dd>
+          </dl>
+
+          <div class="diagram-frame">
+            <svg viewBox="0 0 740 155" width="740" height="155" role="img" aria-label="Two-column Education layout with Semester 1 to 8 runway and Campus Companion plate">
+              <rect x="14" y="14" width="346" height="126" rx="10" fill="#ffffff" stroke="#c5ccd6" stroke-width="1.4" />
+              <text x="30" y="38" font-size="13" font-weight="700" fill="#171b23" font-family="Inter, sans-serif">B.Tech GRIET (2025 - 2029) + Runway</text>
+              <rect x="30" y="54" width="72" height="26" rx="6" fill="#fef7e0" stroke="#8a4f00" stroke-width="1.2" />
+              <text x="66" y="71" text-anchor="middle" font-size="11" font-weight="600" fill="#8a4f00" font-family="Inter, sans-serif">Sem 1-2 Active</text>
+              <rect x="110" y="54" width="68" height="26" rx="6" fill="#f1f3f4" />
+              <text x="144" y="71" text-anchor="middle" font-size="11" fill="#424a57" font-family="Inter, sans-serif">Sem 3-4</text>
+              <rect x="186" y="54" width="68" height="26" rx="6" fill="#f1f3f4" />
+              <text x="220" y="71" text-anchor="middle" font-size="11" fill="#424a57" font-family="Inter, sans-serif">Sem 5-6</text>
+              <rect x="262" y="54" width="68" height="26" rx="6" fill="#f1f3f4" />
+              <text x="296" y="71" text-anchor="middle" font-size="11" fill="#424a57" font-family="Inter, sans-serif">Sem 7-8</text>
+              <text x="30" y="104" font-size="11.5" fill="#424a57" font-family="Inter, sans-serif">Computed velocity: 6 shipped systems · 2 hackathon honors</text>
+              <text x="30" y="122" font-size="11" fill="#5d6675" font-family="Inter, sans-serif">Clicking any phase updates active coursework &amp; goals</text>
+
+              <rect x="380" y="14" width="346" height="126" rx="10" fill="#ffffff" stroke="#c5ccd6" stroke-width="1.4" />
+              <text x="396" y="38" font-size="13" font-weight="700" fill="#171b23" font-family="Inter, sans-serif">Campus &amp; Self-Study Companion Plate</text>
+              <rect x="396" y="52" width="142" height="24" rx="12" fill="#e6f4ea" />
+              <text x="467" y="68" text-anchor="middle" font-size="11" font-weight="600" fill="#137333" font-family="Inter, sans-serif">GDGoC GRIET Active</text>
+              <text x="396" y="98" font-size="11.5" fill="#424a57" font-family="Inter, sans-serif">Replaces empty CERTIFICATES_DATA = [] void until real</text>
+              <text x="396" y="116" font-size="11.5" fill="#424a57" font-family="Inter, sans-serif">certifications populate; links directly to /projects builds.</text>
+            </svg>
+            <p class="diagram-caption">Balanced 2-column Education structure replacing the 100vh empty space below the degree card.</p>
+          </div>
+        </article>
+
+        <!-- Idea 3 -->
+        <article id="idea-3" class="idea-card">
+          <div class="idea-header">
+            <div class="idea-title-wrap">
+              <h3>3. Filterable Event Chronology &amp; Field-Report Specimen Drawer (<code>#experience</code>)</h3>
+            </div>
+            <div class="idea-pills">
+              <span class="pill pill-yellow">Sparse-section narrative density</span>
+              <span class="pill pill-green">Confidence: 88%</span>
+              <span class="pill pill-neutral">Complexity: Medium</span>
+            </div>
+          </div>
+
+          <dl class="idea-fields">
+            <dt>Description</dt>
+            <dd>
+              Upgrades the 5 static cards in <code>#experience</code> with category filter pills mirroring <code>ACHIEVEMENTS_DATA</code> categories (<code>All (5)</code>, <code>Competitions (2)</code>, <code>Community (1)</code>, <code>Technical Programs (2)</code>) and responsive grid sizing when filtered down to 1–2 items. Every single card—including <code>Hack'Ober 2026</code>, <code>Microsoft Launchpad 2025</code>, and <code>COSMOS 2026</code> which currently expose no footer trigger—opens a clean, Emil-Kowalski-inspired Specimen Field Drawer built with the accessible native <code>&lt;dialog closedby="any"&gt;</code> pattern from <code>ProjectDetailDialog</code>, presenting factual constraint, execution, and verified outcome notes alongside direct <code>onOpenProjects</code> links for competition builds.
+            </dd>
+            <dt>Axis</dt>
+            <dd>Sparse-section narrative density (#education &amp; #experience)</dd>
+            <dt>Basis</dt>
+            <dd>
+              <code>direct:</code> <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/sections/ExperienceSection.tsx#L192"><code>ExperienceSection.tsx:192</code></a> (<code>{item.projectRef &amp;&amp; onOpenProjects &amp;&amp; (</code>), <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/config/portfolioData.ts#L52"><code>portfolioData.ts:52–110</code></a>, and <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/projects/ProjectDetailDialog.tsx#L72"><code>ProjectDetailDialog.tsx:72–77</code></a>. <code>external:</code> Emil Kowalski specimen drawers preserving outer scannability.
+            </dd>
+            <dt>Rationale</dt>
+            <dd>
+              Eliminates dead-end tiles in <code>#experience</code> so community organizing and technical programs carry concrete field-note substance without packing excessive prose onto the 2+3 grid itself.
+            </dd>
+            <dt>Downsides</dt>
+            <dd>
+              Needs authentic, non-exaggerated field-report copy for participant entries (Launchpad / COSMOS) so every drawer reads truthfully rather than inventing "engineering pivots" where none applied.
+            </dd>
+            <dt>Confidence</dt>
+            <dd>88%</dd>
+            <dt>Complexity</dt>
+            <dd>Medium</dd>
+          </dl>
+        </article>
+
+        <!-- Idea 4 -->
+        <article id="idea-4" class="idea-card">
+          <div class="idea-header">
+            <div class="idea-title-wrap">
+              <h3>4. Unified Multispectral Focus Signal Lens across <code>#about</code></h3>
+            </div>
+            <div class="idea-pills">
+              <span class="pill pill-green">Live tactile project exploration</span>
+              <span class="pill pill-green">Confidence: 88%</span>
+              <span class="pill pill-neutral">Complexity: Low</span>
+            </div>
+          </div>
+
+          <dl class="idea-fields">
+            <dt>Description</dt>
+            <dd>
+              Lifts active domain selection (<code>AI &amp; Agents</code>, <code>Full-Stack Web</code>, <code>Systems &amp; Security</code>, <code>3D &amp; Simulation</code>) out of <code>AboutFocusExplorer</code> into <code>AboutSection</code> and folds or synchronizes the overlapping 4-card <code>PERSONAL_INFO.interests</code> strip right below it so visitors stop reading the same domains twice. Toggling any focus tab dynamically lights up matching stack chips inside <code>about-snapshot-tags</code> (<code>AI/ML</code>, <code>TypeScript</code>, <code>React</code>, <code>WebGL2</code>, <code>Linux</code>—preserving readable contrast on dimmed siblings), spotlights matching Key Focus Projects with concise telemetry proofs (<code>262K particles</code>, <code>Kernel defense</code>), and links straight into <code>/projects</code> via <code>onOpenProjects</code>.
+            </dd>
+            <dt>Axis</dt>
+            <dd>Live tactile project &amp; domain exploration (/projects &amp; #about)</dd>
+            <dt>Basis</dt>
+            <dd>
+              <code>direct:</code> <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/sections/AboutSection.tsx#L102"><code>AboutSection.tsx:102</code></a> (<code>about-snapshot-tags</code>), <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/sections/AboutSection.tsx#L112"><code>:112</code></a> (<code>&lt;AboutFocusExplorer /&gt;</code>), <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/sections/AboutSection.tsx#L118"><code>:118</code></a> (<code>about-interests-grid</code>), and <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/config/portfolioData.ts#L20"><code>portfolioData.ts:20</code></a>.
+            </dd>
+            <dt>Rationale</dt>
+            <dd>
+              Removes duplicate static copy in <code>#about</code> while turning passive skill badges and bio blocks into one reactive proof engine—adding interactivity through tighter synthesis rather than piling on another widget.
+            </dd>
+            <dt>Downsides</dt>
+            <dd>
+              Non-selected badges and cards must stay comfortably above WCAG AA contrast when dimmed so muted states remain legible in both Light and Dark themes.
+            </dd>
+            <dt>Confidence</dt>
+            <dd>88%</dd>
+            <dt>Complexity</dt>
+            <dd>Low</dd>
+          </dl>
+
+          <div class="diagram-frame">
+            <svg viewBox="0 0 740 135" width="740" height="135" role="img" aria-label="Single Focus Tab selection coordinating Snapshot Tags, Focus Details, and Featured Projects">
+              <rect x="24" y="34" width="190" height="66" rx="10" fill="#e6f4ea" stroke="#137333" stroke-width="1.5" />
+              <text x="119" y="61" text-anchor="middle" font-size="12.5" font-weight="700" fill="#137333" font-family="Inter, sans-serif">Lifted Focus Lens State</text>
+              <text x="119" y="80" text-anchor="middle" font-size="11" fill="#137333" font-family="Inter, sans-serif">e.g. "3D &amp; Simulation"</text>
+
+              <line x1="214" y1="50" x2="296" y2="28" stroke="#137333" stroke-width="1.4" />
+              <line x1="214" y1="67" x2="296" y2="67" stroke="#137333" stroke-width="1.4" />
+              <line x1="214" y1="84" x2="296" y2="106" stroke="#137333" stroke-width="1.4" />
+
+              <rect x="298" y="10" width="416" height="32" rx="8" fill="#ffffff" stroke="#c5ccd6" stroke-width="1.2" />
+              <text x="314" y="30" font-size="11.5" fill="#171b23" font-family="Inter, sans-serif">1. Snapshot Pills: "WebGL2" &amp; "TypeScript" illuminate; others soften</text>
+
+              <rect x="298" y="51" width="416" height="32" rx="8" fill="#ffffff" stroke="#c5ccd6" stroke-width="1.2" />
+              <text x="314" y="71" font-size="11.5" fill="#171b23" font-family="Inter, sans-serif">2. Explorer Body: Shows approach + capabilities (deduplicates static grid)</text>
+
+              <rect x="298" y="92" width="416" height="32" rx="8" fill="#ffffff" stroke="#c5ccd6" stroke-width="1.2" />
+              <text x="314" y="112" font-size="11.5" fill="#171b23" font-family="Inter, sans-serif">3. Featured Cards: Highlights AAVARTA + proof badge -&gt; onOpenProjects</text>
+            </svg>
+            <p class="diagram-caption">Coordinated state flow inside #about linking claimed stack pills directly to verified featured builds.</p>
+          </div>
+        </article>
+
+        <!-- Idea 5 -->
+        <article id="idea-5" class="idea-card">
+          <div class="idea-header">
+            <div class="idea-title-wrap">
+              <h3>5. Pointer-Tracked Specular Borders, IO Reveal Fallback &amp; Desktop Vernier Spine</h3>
+            </div>
+            <div class="idea-pills">
+              <span class="pill pill-neutral">Ambient spatial identity</span>
+              <span class="pill pill-green">Confidence: 85%</span>
+              <span class="pill pill-neutral">Complexity: Medium</span>
+            </div>
+          </div>
+
+          <dl class="idea-fields">
+            <dt>Description</dt>
+            <dd>
+              Carries the Home hero's tactile light signature cleanly below the fold without altering opaque section backgrounds or risking video bleed: a single throttled pointer handler sets container-level cursor coordinates so card surfaces catch a subtle <code>1px</code> accent-colored <code>mask-composite: exclude</code> border shimmer tinted to each chapter (<code>green</code>, <code>yellow</code>, <code>red</code>, <code>blue</code>). Simultaneously replaces the CSS-only <code>animation-timeline: view()</code> rule on <code>.reveal-card</code> with a cross-browser <code>IntersectionObserver</code> hook (immediately visible under <code>prefers-reduced-motion</code>) and mounts a quiet 28px right-margin Vernier chapter spine (<code>00</code>–<code>04</code>) gated strictly to wide desktop viewports (<code>&gt;= 1280px</code>).
+            </dd>
+            <dt>Axis</dt>
+            <dd>Ambient spatial identity &amp; scroll continuity</dd>
+            <dt>Basis</dt>
+            <dd>
+              <code>direct:</code> <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/styles/global.css#L1627"><code>global.css:1627</code></a> (<code>@supports ((animation-timeline: view()) and (animation-range: entry))</code>) &amp; <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/styles/global.css#L1641"><code>:1641</code></a> (<code>animation-timeline: view();</code>). <code>external:</code> Linear/Stripe <code>mask-composite: exclude</code> border light + Rauno Freiberg spatial minimap rail.
+            </dd>
+            <dt>Rationale</dt>
+            <dd>
+              Restores visual continuity across all 4 chapters below Home, fixes scroll reveal behavior in Firefox/Safari where scroll-driven CSS timelines are unsupported, and stays safely outside mobile and 1200px container bounds.
+            </dd>
+            <dt>Downsides</dt>
+            <dd>
+              Requires gating pointer border lighting behind <code>(hover: hover)</code> and gating the right-margin Vernier spine above <code>1280px</code> so it neither overlaps <code>section-container</code> nor duplicates <code>GlobalHeader</code> on laptops and tablets.
+            </dd>
+            <dt>Confidence</dt>
+            <dd>85%</dd>
+            <dt>Complexity</dt>
+            <dd>Medium</dd>
+          </dl>
+
+          <div class="diagram-frame">
+            <svg viewBox="0 0 740 140" width="740" height="140" role="img" aria-label="Wide-desktop Vernier spine positioned outside 1200px section-container and card specular border">
+              <rect x="46" y="16" width="540" height="108" rx="10" fill="#ffffff" stroke="#c5ccd6" stroke-width="1.4" />
+              <text x="64" y="42" font-size="12.5" font-weight="700" fill="#171b23" font-family="Inter, sans-serif">Centered section-container (max 1200px)</text>
+              <rect x="64" y="56" width="236" height="52" rx="8" fill="#fafbfc" stroke="#137333" stroke-width="1.8" />
+              <text x="182" y="79" text-anchor="middle" font-size="11.5" font-weight="600" fill="#137333" font-family="Inter, sans-serif">1px mask-composite Specular Edge</text>
+              <text x="182" y="96" text-anchor="middle" font-size="10.5" fill="#424a57" font-family="Inter, sans-serif">Follows pointer (--mx, --my)</text>
+
+              <rect x="316" y="56" width="250" height="52" rx="8" fill="#fafbfc" stroke="#c5ccd6" stroke-width="1.2" />
+              <text x="441" y="79" text-anchor="middle" font-size="11.5" font-weight="600" fill="#171b23" font-family="Inter, sans-serif">IntersectionObserver Reveal</text>
+              <text x="441" y="96" text-anchor="middle" font-size="10.5" fill="#424a57" font-family="Inter, sans-serif">Cross-browser visible fallback</text>
+
+              <rect x="614" y="16" width="110" height="108" rx="10" fill="#e8f0fe" stroke="#174ea6" stroke-width="1.2" />
+              <text x="669" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#174ea6" font-family="Inter, sans-serif">Vernier Rail</text>
+              <text x="669" y="55" text-anchor="middle" font-size="10.5" fill="#174ea6" font-family="Inter, sans-serif">&gt;= 1280px only</text>
+              <text x="669" y="76" text-anchor="middle" font-size="10.5" fill="#174ea6" font-family="JetBrains Mono, monospace">00 · Hero</text>
+              <text x="669" y="92" text-anchor="middle" font-size="10.5" fill="#137333" font-family="JetBrains Mono, monospace">01 · About *</text>
+              <text x="669" y="108" text-anchor="middle" font-size="10.5" fill="#5d6675" font-family="JetBrains Mono, monospace">02 - 04</text>
+            </svg>
+            <p class="diagram-caption">Viewport clearance rule: the Vernier rail mounts strictly outside the 1200px container on wide displays.</p>
+          </div>
+        </article>
+
+        <!-- Idea 6 -->
+        <article id="idea-6" class="idea-card">
+          <div class="idea-header">
+            <div class="idea-title-wrap">
+              <h3>6. Cross-Route Specimen Morph &amp; Zero-Form Collaboration Switchboard (<code>#connect</code>)</h3>
+            </div>
+            <div class="idea-pills">
+              <span class="pill pill-red">Cross-section synthesis</span>
+              <span class="pill pill-green">Confidence: 84%</span>
+              <span class="pill pill-neutral">Complexity: Medium</span>
+            </div>
+          </div>
+
+          <dl class="idea-fields">
+            <dt>Description</dt>
+            <dd>
+              Connects exploration seamlessly across routes using two native upgrades: (1) clicking a project card in <code>#about</code> or <code>#experience</code> temporarily assigns a unique <code>view-transition-name: specimen-${projectId}</code> so <code>startViewTransition</code> morphs the tile cleanly across the route jump into <code>/projects</code> (skipping premature dialog auto-open before card layout settles, and automatically bypassed under <code>prefers-reduced-motion</code>); and (2) on <code>#connect</code>, turns the 4 static <code>COLLABORATION_AREAS</code> spans into button toggle pills (<code>aria-pressed</code>, zero inputs/radios/forms) that configure the <code>Send Email</code> <code>mailto:</code> subject and optional project reference, alongside a browser-detected timezone overlap badge next to <code>Local Time (IST)</code>.
+            </dd>
+            <dt>Axis</dt>
+            <dd>Cross-section synthesis &amp; visitor agency (#about &lt;-&gt; /projects &lt;-&gt; #connect)</dd>
+            <dt>Basis</dt>
+            <dd>
+              <code>direct:</code> <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/routes/usePortfolioNavigation.ts#L39"><code>usePortfolioNavigation.ts:39</code></a> (<code>if (routeChanged &amp;&amp; startVT &amp;&amp; !reducedMotion)</code>) &amp; <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/sections/ConnectSection.tsx#L162"><code>ConnectSection.tsx:162–166</code></a>, <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/sections/ConnectSection.tsx#L145"><code>:145–146</code></a>, <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/sections/ConnectSection.tsx#L182"><code>:182–188</code></a>.
+            </dd>
+            <dt>Rationale</dt>
+            <dd>
+              Turns passive tags in <code>#connect</code> and plain links in <code>#about</code>/<code>#experience</code> into an end-to-end journey while respecting strict form-free simplicity and giving remote collaborators instant IST schedule clarity.
+            </dd>
+            <dt>Downsides</dt>
+            <dd>
+              Needs careful ordering on <code>ProjectsPage</code> mount so <code>focusedProjectId</code> resolves without popping <code>ProjectDetailDialog</code> over unbuilt <code>.swarm-wireframe</code> cards during transition.
+            </dd>
+            <dt>Confidence</dt>
+            <dd>84%</dd>
+            <dt>Complexity</dt>
+            <dd>Medium</dd>
+          </dl>
+
+          <div class="diagram-frame">
+            <svg viewBox="0 0 740 130" width="740" height="130" role="img" aria-label="Cross-route View Transition morph to Projects and intent routing to Connect Switchboard">
+              <rect x="18" y="28" width="188" height="72" rx="10" fill="#e6f4ea" stroke="#137333" stroke-width="1.4" />
+              <text x="112" y="56" text-anchor="middle" font-size="12" font-weight="700" fill="#137333" font-family="Inter, sans-serif">About / Experience Card</text>
+              <text x="112" y="76" text-anchor="middle" font-size="11" fill="#137333" font-family="Inter, sans-serif">Unique view-transition-name</text>
+
+              <line x1="206" y1="64" x2="256" y2="64" stroke="#174ea6" stroke-width="1.5" />
+
+              <rect x="258" y="28" width="204" height="72" rx="10" fill="#e8f0fe" stroke="#174ea6" stroke-width="1.4" />
+              <text x="360" y="56" text-anchor="middle" font-size="12" font-weight="700" fill="#174ea6" font-family="Inter, sans-serif">/projects Specimen Target</text>
+              <text x="360" y="76" text-anchor="middle" font-size="11" fill="#174ea6" font-family="Inter, sans-serif">"Discuss this build -&gt;" trigger</text>
+
+              <line x1="462" y1="64" x2="512" y2="64" stroke="#174ea6" stroke-width="1.5" />
+
+              <rect x="514" y="20" width="208" height="88" rx="10" fill="#ffffff" stroke="#c5ccd6" stroke-width="1.4" />
+              <text x="618" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="#171b23" font-family="Inter, sans-serif">#connect Switchboard</text>
+              <text x="618" y="66" text-anchor="middle" font-size="11" fill="#424a57" font-family="Inter, sans-serif">aria-pressed Topic Chips</text>
+              <text x="618" y="83" text-anchor="middle" font-size="11" fill="#424a57" font-family="Inter, sans-serif">Intl Timezone Offset + mailto:</text>
+              <text x="618" y="99" text-anchor="middle" font-size="10.5" fill="#5d6675" font-family="Inter, sans-serif">Zero inputs / zero radio dots</text>
+            </svg>
+            <p class="diagram-caption">Zero-form state flow connecting project exploration straight into pre-addressed outreach on #connect.</p>
+          </div>
+        </article>
+
+        <!-- Idea 7 -->
+        <article id="idea-7" class="idea-card">
+          <div class="idea-header">
+            <div class="idea-title-wrap">
+              <h3>7. Mechanical Press Detents, Filter Choreography &amp; Opt-In Micro-Acoustics</h3>
+            </div>
+            <div class="idea-pills">
+              <span class="pill pill-neutral">Signature interactive craft</span>
+              <span class="pill pill-yellow">Confidence: 76%</span>
+              <span class="pill pill-neutral">Complexity: Low</span>
+            </div>
+          </div>
+
+          <dl class="idea-fields">
+            <dt>Description</dt>
+            <dd>
+              Replaces generic hover lifts across non-Hero cards and pills with crisp tactile physics: active press scaling (<code>:active { transform: scale(0.985) }</code>), hardware-style active status indicator dots on explorer tabs and filters, and smooth <code>document.startViewTransition</code> list choreography when filtering categories on <code>/projects</code> or <code>#experience</code> (guarded under <code>prefers-reduced-motion</code>). Optionally pairs these detents with a strictly <strong>default-muted</strong> <code>Sound</code> toggle synthesizing sub-<code>12ms</code> Web Audio clicks with zero external audio files.
+            </dd>
+            <dt>Axis</dt>
+            <dd>Signature interactive craft &amp; telemetry personality</dd>
+            <dt>Basis</dt>
+            <dd>
+              <code>direct:</code> <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/projects/ProjectsPage.tsx#L80"><code>ProjectsPage.tsx:80–85</code></a> (<code>handleSelectFilter</code>), <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/navigation/GlobalHeader.tsx#L150"><code>GlobalHeader.tsx:150–177</code></a>, and <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/styles/global.css#L2175"><code>global.css:2175–2215</code></a>. <code>external:</code> Rauno Freiberg press physics + Emil Kowalski motion curve + Josh Comeau opt-in Web Audio ticks.
+            </dd>
+            <dt>Rationale</dt>
+            <dd>
+              Delivers immediate tactile snap on filter switches and tabs with minimal CSS and a tiny utility hook, reinforcing a systems-craft personality cleanly in line with the rest of the site.
+            </dd>
+            <dt>Downsides</dt>
+            <dd>
+              Even when muted by default, an audio toggle button needs comfortable <code>44x44</code> mobile header spacing alongside <code>floating-theme-toggle</code>—and could be skipped completely while keeping the pure CSS detents and View Transitions.
+            </dd>
+            <dt>Confidence</dt>
+            <dd>76%</dd>
+            <dt>Complexity</dt>
+            <dd>Low</dd>
+          </dl>
+        </article>
+      </div>
+    </section>
+
+    <section id="rejection-summary">
+      <h2>Rejection Summary</h2>
+      <p>
+        Sixteen merged concepts and sub-directions were filtered against codebase feasibility, exclusion constraints, and fresh-context verification; nine were cut with explicit reasons below, leaving all five axes covered.
+      </p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Idea / Sub-Scope Cut</th>
+              <th>Verdict</th>
+              <th>Reason Rejected</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td><code>C02</code> — Fixed Chromatic Layer Behind <code>App.tsx</code></td>
+              <td>Refuted</td>
+              <td>Opaque section backgrounds (<code>global.css:115, 928</code>) occlude any fixed backdrop beneath <code>App.tsx</code>, and removing section backgrounds risks video bleed through cards.</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td><code>C04</code> (Sub-Scope) — SVG CS-to-Project Patch Bay Wires</td>
+              <td>Cut in Arbitration</td>
+              <td>Redundant with existing 4-domain mapping in <code>AboutFocusExplorer.tsx:22–72</code>, omits <code>FinTeens</code>, and adds brittle SVG coordinate wiring on mobile compared to the Semester Runway plate.</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td><code>C03</code> — Zero-Click Passive Scroll Telemetry Driver</td>
+              <td>Weak</td>
+              <td>Depends entirely on external widgets (<code>Sem 1–8</code> cursor / timeline ticks) to animate and adds passive scroll motion without standalone utility.</td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td><code>C05</code> — Derived Year 1 / Year 2 Tagger from Period Strings</td>
+              <td>Weak</td>
+              <td><code>ACHIEVEMENTS_DATA</code> stores coarse strings like <code>'2025 – 2026'</code>; deriving strict academic years without inventing dates is brittle and adds thin standalone value.</td>
+            </tr>
+            <tr>
+              <td>5</td>
+              <td><code>C07</code> — Sub-100vh Master-Detail Split Console (<code>#experience</code>)</td>
+              <td>Weak</td>
+              <td>Hiding 4 of 5 cards behind manual list clicks worsens 10-second scannability compared to the existing 2+3 bento paired with on-demand drawers.</td>
+            </tr>
+            <tr>
+              <td>6</td>
+              <td><code>C09</code> — Sticky Split Workbench (<code>/projects</code>)</td>
+              <td>Weak</td>
+              <td>Collides with <code>SwarmRebuildOverlay</code> multi-card wireframe timing and fails to preserve sticky split ergonomics below desktop widths.</td>
+            </tr>
+            <tr>
+              <td>7</td>
+              <td><code>C11</code> — Standalone Claim-to-Award Counters (<code>#about</code>)</td>
+              <td>Weak Standalone</td>
+              <td>Full-Stack Web and Systems currently list zero competition awards in <code>AboutFocusExplorer</code>, creating distracting <code>0</code> badges; project receipts folded cleanly into Idea #4.</td>
+            </tr>
+            <tr>
+              <td>8</td>
+              <td><code>C13</code> — Cross-Filtering <code>/projects</code> via Individual Tech Tags</td>
+              <td>Weak</td>
+              <td>Tag naming differs slightly across sections (<code>Linux</code> vs. <code>Linux Kernel</code>) and fragments only 6 projects into 1–2 card filters better served by the 4 domain pills.</td>
+            </tr>
+            <tr>
+              <td>9</td>
+              <td><code>C15</code> — Offset-Print Registration Colophon Footer</td>
+              <td>Weak</td>
+              <td>Duplicates the fixed <code>GlobalHeader</code> chapter nav at the bottom of a clean footer and adds decorative technical chrome.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="sources">
+      <h2>Sources &amp; References</h2>
+      <ul class="sources-list">
+        <li>Repository files audited directly: <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/projects/ProjectPreviewStage.tsx"><code>ProjectPreviewStage.tsx</code></a>, <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/projects/ProjectsPage.tsx"><code>ProjectsPage.tsx</code></a>, <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/sections/EducationSection.tsx"><code>EducationSection.tsx</code></a>, <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/sections/ExperienceSection.tsx"><code>ExperienceSection.tsx</code></a>, <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/sections/AboutSection.tsx"><code>AboutSection.tsx</code></a>, <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/sections/AboutFocusExplorer.tsx"><code>AboutFocusExplorer.tsx</code></a>, <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/components/sections/ConnectSection.tsx"><code>ConnectSection.tsx</code></a>, <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/config/portfolioData.ts"><code>portfolioData.ts</code></a>, and <a href="https://github.com/kailasasiddartha/siddartha/blob/main/src/styles/global.css"><code>global.css</code></a>.</li>
+        <li>Prior-art interactive patterns reviewed during grounding: Emil Kowalski (motion discipline &amp; drawer details), Rauno Freiberg (minimap navigation &amp; tactile press scaling), Josh Comeau (explorable UI controls &amp; opt-in Web Audio ticks), Bartosz Ciechanowski (inline slider/canvas explanations), Linear / Stripe (<code>mask-composite: exclude</code> specular card borders), and hover/<code>IntersectionObserver</code>-gated Canvas <code>rAF</code> patterns.</li>
+      </ul>
+    </section>
+
+    <footer class="composition-signal">
+      Composed 2026-12-09T04:53Z by ce-ideate from repository codebase grounding and external prior-art synthesis for portfolio non-Home interactivity.
+    </footer>
+  </div>
+</body>
+</html>

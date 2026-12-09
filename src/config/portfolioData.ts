@@ -60,7 +60,13 @@ export const ACHIEVEMENTS_DATA: AchievementItem[] = [
     isTeamAward: true,
     awardBadge: 'Team Runner-Up',
     description: 'Engineered synthetic patient data generation pipelines designed for privacy-preserving clinical research workflows during Convergence 2K26.',
-    projectRef: 'healthgrid'
+    projectRef: 'healthgrid',
+    fieldReport: {
+      role: 'Team Builder · Data & Application Engineering',
+      constraint: 'Clinical research workflows cannot expose real personal health identifiers during external prototyping under hackathon time limits.',
+      execution: 'Built a synthetic cohort pipeline isolating raw patient fields behind an anonymization boundary before rendering research-safe analytics.',
+      outcome: 'Secured Team Runner-Up at Software Hackathon Convergence 2K26 with a live deployable prototype.'
+    }
   },
   {
     id: 'achieve-earthlens',
@@ -72,7 +78,13 @@ export const ACHIEVEMENTS_DATA: AchievementItem[] = [
     isTeamAward: true,
     awardBadge: 'Top 10 Finalist',
     description: 'Built a multimodal AI solution addressing municipal and environmental challenges, including automated detection of road potholes, waste accumulation, and water pollution.',
-    projectRef: 'earth-lens'
+    projectRef: 'earth-lens',
+    fieldReport: {
+      role: 'Team Contributor · Multimodal AI & Web UI',
+      constraint: 'Civic infrastructure issues arrive as heterogeneous visual complaints that need structured triage rather than raw manual review.',
+      execution: 'Implemented automated issue classification separating road damage, waste accumulation, and water pollution into actionable municipal alerts.',
+      outcome: 'Placed among the Top 10 Finalists in the GDGoC GRIET TechSprint Hackathon.'
+    }
   },
   {
     id: 'achieve-hackober',
@@ -83,7 +95,13 @@ export const ACHIEVEMENTS_DATA: AchievementItem[] = [
     category: 'Community & Organizing',
     isTeamAward: false,
     awardBadge: 'Organizing Team',
-    description: 'Contributed to the core organization and technical execution of Hack\'Ober 2026, supporting participants, mentors, and hackathon infrastructure.'
+    description: 'Contributed to the core organization and technical execution of Hack\'Ober 2026, supporting participants, mentors, and hackathon infrastructure.',
+    fieldReport: {
+      role: 'Core Organizing Team · Technical Operations',
+      constraint: 'Coordinating hackathon tracks, mentor checkpoints, and team debugging support continuously across event rounds.',
+      execution: 'Managed participant logistics, smooth environment readiness, and live technical support alongside GDGoC GRIET leads.',
+      outcome: 'Delivered a smooth hackathon experience for campus engineering teams from kickoff through demos.'
+    }
   },
   {
     id: 'achieve-launchpad',
@@ -94,7 +112,13 @@ export const ACHIEVEMENTS_DATA: AchievementItem[] = [
     category: 'Technical Program',
     isTeamAward: false,
     awardBadge: 'Program Participant',
-    description: 'Participated in Microsoft Launchpad 2025, exploring enterprise software ecosystems, cloud computing architectures, and modern developer tooling.'
+    description: 'Participated in Microsoft Launchpad 2025, exploring enterprise software ecosystems, cloud computing architectures, and modern developer tooling.',
+    fieldReport: {
+      role: 'Developer Program Participant',
+      constraint: 'Bridging first-year undergraduate coursework directly to production cloud tooling and structured architecture thinking.',
+      execution: 'Engaged in technical sessions covering cloud computing ecosystems, scalable design workflows, and modern developer practices.',
+      outcome: 'Carried architecture and tooling discipline into subsequent hackathon prototypes built through 2025–2026.'
+    }
   },
   {
     id: 'achieve-cosmos',
@@ -105,7 +129,13 @@ export const ACHIEVEMENTS_DATA: AchievementItem[] = [
     category: 'Technical Program',
     isTeamAward: false,
     awardBadge: 'Participant',
-    description: 'Participated in the COSMOS 2026 technical event organized by Hawkins Lab, engaging in specialized engineering challenges.'
+    description: 'Participated in the COSMOS 2026 technical event organized by Hawkins Lab, engaging in specialized engineering challenges.',
+    fieldReport: {
+      role: 'Technical Event Participant',
+      constraint: 'Solving unfamiliar problem statements rapidly within focused technical event constraints.',
+      execution: 'Collaborated and iterated through technical challenge sprints hosted under Hawkins Lab COSMOS 2026.',
+      outcome: 'Strengthened rapid empirical prototyping and debugging confidence across domain challenges.'
+    }
   }
 ];
 

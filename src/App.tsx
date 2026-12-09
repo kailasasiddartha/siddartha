@@ -4,9 +4,11 @@ import { HeroSection } from './components/sections/HeroSection';
 import { AboutSection } from './components/sections/AboutSection';
 import { EducationSection } from './components/sections/EducationSection';
 import { ExperienceSection } from './components/sections/ExperienceSection';
-import { ConnectSection } from './components/sections/ConnectSection';
+import { ConnectHint, ConnectSection } from './components/sections/ConnectSection';
 import { preloadProjectsPage, usePortfolioNavigation } from './routes/usePortfolioNavigation';
+import { useInteractiveChrome } from './hooks/useInteractiveChrome';
 import { PERSONAL_INFO } from './config/portfolioData';
+import { ProjectItem } from './types';
 
 const ProjectsPage = lazy(preloadProjectsPage);
 
@@ -21,6 +23,24 @@ export const App: React.FC = () => {
     openProjects: handleOpenProjects,
     backToHome: handleBackToHome,
   } = usePortfolioNavigation();
+
+  const [connectHint, setConnectHint] = useState<ConnectHint | null>(null);
+
+  useInteractiveChrome(isProjectsRoute ? 'projects' : 'home');
+
+  const handleDiscussProject = useCallback(
+    (project: ProjectItem) => {
+      const area =
+        project.category.includes('AI') || project.category.includes('Data')
+          ? 'AI & Agentic Prototypes'
+          : project.category.includes('Systems')
+            ? 'Systems & Security'
+            : 'Full-Stack Web Apps';
+      setConnectHint({ area, projectTitle: project.title });
+      handleNavigateSection('connect');
+    },
+    [handleNavigateSection]
+  );
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
@@ -90,6 +110,7 @@ export const App: React.FC = () => {
               focusedProjectId={focusedProjectId}
               onClearFocusedProject={clearFocusedProject}
               onBackToHome={handleBackToHome}
+              onDiscussProject={handleDiscussProject}
             />
           </Suspense>
         </main>
@@ -101,9 +122,12 @@ export const App: React.FC = () => {
             onScrollToAbout={() => handleNavigateSection('about')}
           />
           <AboutSection onOpenProjects={handleOpenProjects} />
-          <EducationSection />
+          <EducationSection onOpenProjects={handleOpenProjects} />
           <ExperienceSection onOpenProjects={handleOpenProjects} />
-          <ConnectSection />
+          <ConnectSection
+            connectHint={connectHint}
+            onClearConnectHint={() => setConnectHint(null)}
+          />
         </main>
       )}
 

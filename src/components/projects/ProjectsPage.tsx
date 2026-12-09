@@ -4,11 +4,13 @@ import { PROJECTS_DATA } from '../../config/portfolioData';
 import { ProjectItem } from '../../types';
 import { SwarmRebuildOverlay, SwarmStage } from './SwarmRebuildOverlay';
 import { ProjectDetailDialog } from './ProjectDetailDialog';
+import { ProjectPreviewStage } from './ProjectPreviewStage';
 
 interface ProjectsPageProps {
   focusedProjectId?: string | null;
   onClearFocusedProject?: () => void;
   onBackToHome: () => void;
+  onDiscussProject?: (project: ProjectItem) => void;
 }
 
 type FilterCategory = 'All' | 'AI & Data' | 'Web Apps' | '3D & Systems';
@@ -37,12 +39,14 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
   focusedProjectId,
   onClearFocusedProject,
   onBackToHome,
+  onDiscussProject,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isRebuilding, setIsRebuilding] = useState(true);
   const [stageMap, setStageMap] = useState<Record<number, number>>({});
   const [activeFilter, setActiveFilter] = useState<FilterCategory>('All');
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
+  const [activePreviewId, setActivePreviewId] = useState<string | null>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -53,7 +57,12 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
     const match = PROJECTS_DATA.find((p) => p.id === focusedProjectId);
     if (match) {
       setActiveFilter('All');
+      setActivePreviewId(match.id);
       setSelectedProject(match);
+      setIsRebuilding(false);
+      const full: Record<number, number> = {};
+      for (let i = 0; i <= PROJECTS_DATA.length; i++) full[i] = 4;
+      setStageMap(full);
     }
   }, [focusedProjectId]);
 
@@ -79,6 +88,11 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
 
   const handleSelectFilter = (filter: FilterCategory) => {
     setActiveFilter(filter);
+    setActivePreviewId((prev) => {
+      if (!prev) return null;
+      const keepsActive = PROJECTS_DATA.some((p) => p.id === prev && matchesFilter(p, filter));
+      return keepsActive ? prev : null;
+    });
     if (isRebuilding) {
       handleSwarmComplete();
     }
@@ -177,192 +191,216 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
 
           {/* Projects Grid */}
           <div className="projects-grid">
-            {filteredProjects.map((project, idx) => (
-              <article
-                key={project.id}
-                data-swarm-box={activeFilter === 'All' ? idx + 1 : undefined}
-                className={`responsive-card swarm-target project-card ${
-                  focusedProjectId === project.id ? 'project-card-highlighted' : ''
-                } ${hasStage(idx + 1, 'box') ? 'swarm-built' : 'swarm-wireframe'}`}
-                style={{
-                  background: 'var(--bg-card)',
-                  borderRadius: 'var(--radius-lg)',
-                  border: '1px solid var(--border-subtle)',
-                  boxShadow: 'var(--shadow-sm)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <div>
-                  <div
-                    data-swarm-part="content"
-                    className={`swarm-part ${
-                      hasStage(idx + 1, 'content') ? 'swarm-part-visible' : 'swarm-part-hidden'
-                    }`}
-                  >
+            {filteredProjects.map((project, idx) => {
+              const contentBuilt = hasStage(idx + 1, 'content');
+              const isCardLive = contentBuilt && activePreviewId === project.id && !selectedProject;
+              return (
+                <article
+                  key={project.id}
+                  data-swarm-box={activeFilter === 'All' ? idx + 1 : undefined}
+                  className={`responsive-card swarm-target project-card spotlight-surface ${
+                    focusedProjectId === project.id ? 'project-card-highlighted' : ''
+                  } ${hasStage(idx + 1, 'box') ? 'swarm-built' : 'swarm-wireframe'}`}
+                  style={{
+                    background: 'var(--bg-card)',
+                    borderRadius: 'var(--radius-lg)',
+                    border: '1px solid var(--border-subtle)',
+                    boxShadow: 'var(--shadow-sm)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                  }}
+                  onPointerEnter={(e) => {
+                    if (e.pointerType !== 'touch' && contentBuilt) {
+                      setActivePreviewId(project.id);
+                    }
+                  }}
+                  onPointerLeave={(e) => {
+                    if (e.pointerType !== 'touch') {
+                      setActivePreviewId((prev) => (prev === project.id ? null : prev));
+                    }
+                  }}
+                  onFocusCapture={() => {
+                    if (contentBuilt) {
+                      setActivePreviewId(project.id);
+                    }
+                  }}
+                  onBlurCapture={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      setActivePreviewId((prev) => (prev === project.id ? null : prev));
+                    }
+                  }}
+                >
+                  <div className="project-card-body">
                     <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '8px',
-                        marginBottom: '18px',
-                      }}
+                      data-swarm-part="content"
+                      className={`swarm-part project-card-content ${
+                        contentBuilt ? 'swarm-part-visible' : 'swarm-part-hidden'
+                      }`}
                     >
-                      <span
+                      <div
                         style={{
-                          fontSize: '12px',
-                          fontWeight: 700,
-                          letterSpacing: '0.06em',
-                          textTransform: 'uppercase',
-                          color: 'var(--color-green)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '8px',
+                          marginBottom: '14px',
                         }}
                       >
-                        {project.category}
-                      </span>
-                      <span
-                        style={{
-                          padding: '4px 10px',
-                          borderRadius: 'var(--radius-full)',
-                          background: 'var(--bg-pill)',
-                          fontSize: '11px',
-                          fontWeight: 600,
-                          color: 'var(--text-secondary)',
-                        }}
-                      >
-                        {project.status}
-                      </span>
+                        <span
+                          style={{
+                            fontSize: '12px',
+                            fontWeight: 700,
+                            letterSpacing: '0.06em',
+                            textTransform: 'uppercase',
+                            color: 'var(--color-green)',
+                          }}
+                        >
+                          {project.category}
+                        </span>
+                        <span
+                          style={{
+                            padding: '4px 10px',
+                            borderRadius: 'var(--radius-full)',
+                            background: 'var(--bg-pill)',
+                            fontSize: '11px',
+                            fontWeight: 600,
+                            color: 'var(--text-secondary)',
+                          }}
+                        >
+                          {project.status}
+                        </span>
+                      </div>
+
+                      <h2 className="project-card-title">{project.title}</h2>
+
+                      <p className="project-card-tagline">{project.tagline}</p>
+
+                      <p className="project-card-desc">{project.description}</p>
+
+                      <div className="project-caseback-slot">
+                        <ProjectPreviewStage
+                          projectId={project.id}
+                          variant="compact"
+                          isActive={isCardLive}
+                          onActivate={() => {
+                            if (contentBuilt) {
+                              setActivePreviewId(project.id);
+                            }
+                          }}
+                          onToggleActive={() => {
+                            if (!contentBuilt) return;
+                            setActivePreviewId((prev) => (prev === project.id ? null : project.id));
+                          }}
+                        />
+                      </div>
                     </div>
 
-                    <h2
+                    {/* Tech Badges */}
+                    <div
+                      data-swarm-part="tags"
+                      className={`swarm-part ${
+                        hasStage(idx + 1, 'tags') ? 'swarm-part-visible' : 'swarm-part-hidden'
+                      }`}
                       style={{
-                        fontSize: '24px',
-                        fontWeight: 800,
-                        color: 'var(--text-primary)',
-                        letterSpacing: '-0.02em',
-                        marginBottom: '8px',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: '6px',
+                        marginBottom: '20px',
                       }}
                     >
-                      {project.title}
-                    </h2>
-
-                    <p
-                      style={{
-                        fontSize: '14.5px',
-                        fontWeight: 600,
-                        color: 'var(--text-secondary)',
-                        marginBottom: '16px',
-                        lineHeight: '1.4',
-                      }}
-                    >
-                      {project.tagline}
-                    </p>
-
-                    <p
-                      style={{
-                        fontSize: '14px',
-                        color: 'var(--text-muted)',
-                        lineHeight: '1.65',
-                        marginBottom: '24px',
-                      }}
-                    >
-                      {project.description}
-                    </p>
+                      {project.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          style={{
+                            padding: '4px 10px',
+                            background: 'var(--bg-pill)',
+                            border: '1px solid var(--border-subtle)',
+                            borderRadius: 'var(--radius-full)',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            color: 'var(--text-secondary)',
+                          }}
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
                   </div>
 
-                  {/* Tech Badges */}
+                  {/* Action Buttons */}
                   <div
-                    data-swarm-part="tags"
+                    data-swarm-part="links"
                     className={`swarm-part ${
-                      hasStage(idx + 1, 'tags') ? 'swarm-part-visible' : 'swarm-part-hidden'
+                      hasStage(idx + 1, 'links') ? 'swarm-part-visible' : 'swarm-part-hidden'
                     }`}
                     style={{
                       display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
                       flexWrap: 'wrap',
-                      gap: '6px',
-                      marginBottom: '28px',
+                      gap: '10px',
+                      paddingTop: '18px',
+                      borderTop: '1px solid var(--border-subtle)',
                     }}
                   >
-                    {project.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        style={{
-                          padding: '4px 10px',
-                          background: 'var(--bg-pill)',
-                          border: '1px solid var(--border-subtle)',
-                          borderRadius: 'var(--radius-full)',
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          color: 'var(--text-secondary)',
-                        }}
-                      >
-                        {tag}
-                      </span>
-                    ))}
+                    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                      {project.githubUrl && (
+                        <a
+                          href={project.githubUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="project-btn-secondary"
+                        >
+                          <Github size={15} aria-hidden="true" />
+                          <span>Repository</span>
+                        </a>
+                      )}
+
+                      {project.liveUrl && (
+                        <a
+                          href={project.liveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${project.title} Live Site`}
+                          className="project-btn-primary"
+                        >
+                          <ExternalLink size={15} aria-hidden="true" />
+                          <span>Live Site</span>
+                        </a>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedProject(project)}
+                      className="project-btn-case"
+                      aria-label={`View case study for ${project.title}`}
+                    >
+                      <span>Case Study</span>
+                      <ArrowUpRight size={14} aria-hidden="true" />
+                    </button>
                   </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div
-                  data-swarm-part="links"
-                  className={`swarm-part ${
-                    hasStage(idx + 1, 'links') ? 'swarm-part-visible' : 'swarm-part-hidden'
-                  }`}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: '10px',
-                    paddingTop: '20px',
-                    borderTop: '1px solid var(--border-subtle)',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-                    {project.githubUrl && (
-                      <a
-                        href={project.githubUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="project-btn-secondary"
-                      >
-                        <Github size={15} aria-hidden="true" />
-                        <span>Repository</span>
-                      </a>
-                    )}
-
-                    {project.liveUrl && (
-                      <a
-                        href={project.liveUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`${project.title} Live Site`}
-                        className="project-btn-primary"
-                      >
-                        <ExternalLink size={15} aria-hidden="true" />
-                        <span>Live Site</span>
-                      </a>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedProject(project)}
-                    className="project-btn-case"
-                    aria-label={`View case study for ${project.title}`}
-                  >
-                    <span>Case Study</span>
-                    <ArrowUpRight size={14} aria-hidden="true" />
-                  </button>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      <ProjectDetailDialog project={selectedProject} onClose={handleCloseDialog} />
+      <ProjectDetailDialog
+        project={selectedProject}
+        onClose={handleCloseDialog}
+        onDiscussProject={
+          onDiscussProject
+            ? (project) => {
+                setSelectedProject(null);
+                onClearFocusedProject?.();
+                onDiscussProject(project);
+              }
+            : undefined
+        }
+      />
     </div>
   );
 };

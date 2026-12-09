@@ -1,5 +1,7 @@
 export type SectionId = 'home' | 'about' | 'education' | 'experience' | 'connect';
 
+export type FocusAreaId = 'ai' | 'web' | 'systems' | 'graphics';
+
 export interface InterestItem {
   title: string;
   description: string;
@@ -58,6 +60,13 @@ export interface CertificateItem {
   description: string;
 }
 
+export interface AchievementFieldReport {
+  constraint: string;
+  execution: string;
+  outcome: string;
+  role: string;
+}
+
 export interface AchievementItem {
   id: string;
   title: string;
@@ -69,4 +78,5 @@ export interface AchievementItem {
   awardBadge?: string;
   description: string;
   projectRef?: string;
+  fieldReport?: AchievementFieldReport;
 }

@@ -1,16 +1,18 @@
 import React, { useEffect, useRef } from 'react';
-import { X, Github, ExternalLink, Award, CheckCircle2 } from 'lucide-react';
+import { X, Github, ExternalLink, Award, CheckCircle2, Mail } from 'lucide-react';
 import { ProjectItem } from '../../types';
 import { ProjectPreviewStage } from './ProjectPreviewStage';
 
 interface ProjectDetailDialogProps {
   project: ProjectItem | null;
   onClose: () => void;
+  onDiscussProject?: (project: ProjectItem) => void;
 }
 
 export const ProjectDetailDialog: React.FC<ProjectDetailDialogProps> = ({
   project,
   onClose,
+  onDiscussProject,
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -109,7 +111,7 @@ export const ProjectDetailDialog: React.FC<ProjectDetailDialogProps> = ({
 
           <p className="project-dialog-description">{project.description}</p>
 
-          <ProjectPreviewStage projectId={project.id} />
+          <ProjectPreviewStage projectId={project.id} variant="dialog" isActive={Boolean(project)} />
 
           {project.highlights && project.highlights.length > 0 && (
             <div className="project-dialog-highlights">
@@ -155,6 +157,16 @@ export const ProjectDetailDialog: React.FC<ProjectDetailDialogProps> = ({
                 <ExternalLink size={15} aria-hidden="true" />
                 <span>Live Site</span>
               </a>
+            )}
+            {onDiscussProject && (
+              <button
+                type="button"
+                onClick={() => onDiscussProject(project)}
+                className="project-btn-secondary"
+              >
+                <Mail size={15} aria-hidden="true" />
+                <span>Discuss Build</span>
+              </button>
             )}
           </div>
         </div>

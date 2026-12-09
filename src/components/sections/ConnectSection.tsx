@@ -1,225 +1,238 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Check,
-  Clock,
   Copy,
   Github,
-  GraduationCap,
   Linkedin,
-  Mail,
-  MapPin,
+  X,
 } from 'lucide-react';
 import { PERSONAL_INFO } from '../../config/portfolioData';
 
-const COLLABORATION_AREAS = [
+export const COLLABORATION_AREAS = [
   'Hackathon Teams',
   'AI & Agentic Prototypes',
   'Full-Stack Web Apps',
   'Systems & Security',
-];
+] as const;
 
-function formatHyderabadTime(): string {
+export type CollaborationArea = (typeof COLLABORATION_AREAS)[number];
+
+export interface ConnectHint {
+  area?: CollaborationArea;
+  projectTitle?: string;
+}
+
+interface ConnectSectionProps {
+  connectHint?: ConnectHint | null;
+  onClearConnectHint?: () => void;
+}
+
+const DEFAULT_STAGE_CUE =
+  'Open to hackathons, AI builds, and practical engineering collaborations.';
+
+function legacyCopy(text: string): boolean {
+  const previousFocus = document.activeElement as HTMLElement | null;
+  const field = Object.assign(document.createElement('textarea'), { value: text });
+  field.setAttribute('readonly', '');
+  field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+  document.body.append(field);
+  field.select();
   try {
-    return new Intl.DateTimeFormat('en-IN', {
-      timeZone: 'Asia/Kolkata',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    }).format(new Date());
-  } catch {
-    return 'IST (UTC+5:30)';
+    return document.execCommand('copy');
+  } finally {
+    field.remove();
+    previousFocus?.focus?.({ preventScroll: true });
   }
 }
 
-export const ConnectSection: React.FC = () => {
-  const [copiedEmail, setCopiedEmail] = useState(false);
-  const [istTime, setIstTime] = useState<string>(formatHyderabadTime);
-  const copyTimer = useRef<number | null>(null);
+export const ConnectSection: React.FC<ConnectSectionProps> = ({
+  connectHint,
+  onClearConnectHint,
+}) => {
+  const copyTimerRef = useRef<number | null>(null);
+  const lastLiveMsgRef = useRef<string>('');
+
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
   useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      setIstTime(formatHyderabadTime());
-    }, 30000);
     return () => {
-      window.clearInterval(intervalId);
-      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
     };
   }, []);
 
+  const announceCopyStatus = useCallback((baseMessage: string) => {
+    // Append a non-breaking space when repeating identical messages so VoiceOver re-announces.
+    const nextMessage =
+      baseMessage === lastLiveMsgRef.current ? `${baseMessage}\u00A0` : baseMessage;
+    lastLiveMsgRef.current = nextMessage;
+    setLiveAnnouncement('');
+    window.requestAnimationFrame(() => setLiveAnnouncement(nextMessage));
+  }, []);
+
   const handleCopyEmail = async () => {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+
+    let succeeded = false;
     try {
       await navigator.clipboard.writeText(PERSONAL_INFO.contact.email);
-      setCopiedEmail(true);
-      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
-      copyTimer.current = window.setTimeout(() => setCopiedEmail(false), 2400);
+      succeeded = true;
     } catch {
-      window.location.href = `mailto:${PERSONAL_INFO.contact.email}`;
+      try {
+        succeeded = legacyCopy(PERSONAL_INFO.contact.email);
+      } catch {
+        succeeded = false;
+      }
     }
+
+    setCopyStatus(succeeded ? 'copied' : 'failed');
+    announceCopyStatus(succeeded ? 'Email copied to clipboard' : 'Copy failed');
+
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyStatus('idle');
+      setLiveAnnouncement('');
+    }, 2200);
   };
 
-  const socialChannels = [
-    {
-      label: 'LinkedIn',
-      handle: 'in/siddarthakailasa',
-      hint: 'Professional profile, internships & direct messages',
-      href: PERSONAL_INFO.contact.linkedin,
-      icon: <Linkedin size={20} aria-hidden="true" />,
-    },
-    {
-      label: 'GitHub',
-      handle: 'github.com/kailasasiddartha',
-      hint: 'Repositories, hackathon builds & systems experiments',
-      href: PERSONAL_INFO.contact.github,
-      icon: <Github size={20} aria-hidden="true" />,
-    },
-  ];
+  const mailSubject = connectHint?.projectTitle
+    ? `Discussing ${connectHint.projectTitle}${connectHint.area ? ` (${connectHint.area})` : ''}`
+    : 'Let’s Collaborate';
+
+  const mailBody = connectHint?.projectTitle
+    ? `Hey Siddartha,\n\nI saw your work on ${connectHint.projectTitle} and would like to connect${connectHint.area ? ` around ${connectHint.area}` : ''}.`
+    : '';
+
+  const mailtoHref = mailBody
+    ? `mailto:${PERSONAL_INFO.contact.email}?subject=${encodeURIComponent(mailSubject)}&body=${encodeURIComponent(mailBody)}`
+    : `mailto:${PERSONAL_INFO.contact.email}?subject=${encodeURIComponent(mailSubject)}`;
+
+  const stageCue = connectHint?.projectTitle
+    ? `Reaching out regarding ${connectHint.projectTitle}. Launch your prefilled email draft below.`
+    : DEFAULT_STAGE_CUE;
 
   return (
-    <section id="connect" className="portfolio-section section-atmo-blue">
-      <div className="section-container">
-        <div className="section-inner">
-          <div className="section-pill">
-            <span
-              aria-hidden="true"
-              style={{
-                width: '6px',
-                height: '6px',
-                borderRadius: '50%',
-                backgroundColor: 'var(--color-blue)',
-              }}
-            />
-            04 / Let's Connect
+    <section
+      id="connect"
+      className="portfolio-section section-atmo-blue connect-stage-section"
+    >
+      <div className="section-container connect-stage-container">
+        <div className="connect-stage-content reveal-card">
+          <div className="connect-kicker-row">
+            <div className="section-pill">
+              <span
+                aria-hidden="true"
+                style={{
+                  width: '6px',
+                  height: '6px',
+                  borderRadius: '50%',
+                  backgroundColor: 'var(--color-blue)',
+                }}
+              />
+              04 / Let&apos;s Connect
+            </div>
+
+            <div className="connect-status-badge">
+              <span className="status-pulse-dot" aria-hidden="true" />
+              <span>Available for builds</span>
+            </div>
           </div>
 
-          <h2 className="section-heading">
-            Let's connect and build <span style={{ color: 'var(--color-blue)' }}>practical impact</span> together.
-          </h2>
-
-          <p className="section-lead" style={{ maxWidth: '720px', marginBottom: '32px' }}>
-            Open to collaborating on hackathons, AI systems, and engineering projects. Reach out directly by email or connect on my verified profiles.
-          </p>
-
-          <div className="connect-bento-grid">
-            {/* Primary Direct Email & Collaboration Focal Card */}
-            <div className="responsive-card connect-primary-card reveal-card">
-              <div className="connect-primary-top">
-                <div className="connect-availability-pill">
-                  <span className="status-pulse-dot" aria-hidden="true" />
-                  <span>{PERSONAL_INFO.contact.availability}</span>
-                </div>
-              </div>
-
-              <div className="connect-email-spotlight">
-                <div className="connect-email-kicker">Direct Inbox</div>
-                <a
-                  href={`mailto:${PERSONAL_INFO.contact.email}`}
-                  className="connect-email-display"
-                >
-                  {PERSONAL_INFO.contact.email}
-                </a>
-                <p className="connect-email-sub">
-                  Best way to reach me for hackathon teams, project collaborations, or technical conversations.
-                </p>
-              </div>
-
-              <div className="connect-primary-actions">
+          {connectHint?.projectTitle && (
+            <div className="connect-project-chip">
+              <span>Re: {connectHint.projectTitle}</span>
+              {onClearConnectHint && (
                 <button
                   type="button"
-                  onClick={handleCopyEmail}
-                  className={`connect-btn-primary ${copiedEmail ? 'copied' : ''}`}
+                  onClick={onClearConnectHint}
+                  className="connect-project-clear"
+                  aria-label="Clear project reference"
                 >
-                  {copiedEmail ? (
-                    <>
-                      <Check size={16} aria-hidden="true" />
-                      <span>Copied to clipboard</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={16} aria-hidden="true" />
-                      <span>Copy Email</span>
-                    </>
-                  )}
+                  <X size={13} aria-hidden="true" />
                 </button>
+              )}
+            </div>
+          )}
 
-                <a
-                  href={`mailto:${PERSONAL_INFO.contact.email}`}
-                  className="connect-btn-secondary"
-                >
-                  <Mail size={16} aria-hidden="true" />
-                  <span>Send Email</span>
-                  <ArrowUpRight size={15} aria-hidden="true" />
-                </a>
+          <h2 className="connect-stage-heading">
+            Let&apos;s build{' '}
+            <span className="connect-heading-accent">practical impact</span> together.
+          </h2>
 
-                <span className="visually-hidden" role="status" aria-live="polite">
-                  {copiedEmail ? 'Email address copied to clipboard' : ''}
+          <p className="connect-stage-cue">{stageCue}</p>
+
+          <div className="connect-cta-stack">
+            <a href={mailtoHref} className="connect-email-cta">
+              <span className="connect-email-address">{PERSONAL_INFO.contact.email}</span>
+              <span className="connect-email-orb" aria-hidden="true">
+                <ArrowUpRight size={20} strokeWidth={2.3} />
+              </span>
+            </a>
+
+            <div className="connect-draft-preview">
+              {connectHint?.projectTitle ? (
+                <>Prefills subject: &ldquo;{mailSubject}&rdquo;</>
+              ) : (
+                <>Opens default email app &middot; Or copy address below</>
+              )}
+            </div>
+          </div>
+
+          <div className="connect-utility-row">
+            <span className="connect-copy-group">
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className="connect-utility-pill"
+                data-copied={copyStatus === 'copied' ? '' : undefined}
+                data-failed={copyStatus === 'failed' ? '' : undefined}
+              >
+                {copyStatus === 'copied' ? (
+                  <Check size={15} aria-hidden="true" />
+                ) : (
+                  <Copy size={15} aria-hidden="true" />
+                )}
+                <span>
+                  {copyStatus === 'copied'
+                    ? 'Email copied'
+                    : copyStatus === 'failed'
+                      ? 'Copy blocked — use email pill'
+                      : 'Copy Email'}
                 </span>
-              </div>
+              </button>
+              <span className="visually-hidden" role="status">
+                {liveAnnouncement}
+              </span>
+            </span>
 
-              <div className="connect-collab-footer">
-                <div className="connect-collab-label">Open to collaborate on</div>
-                <div className="connect-collab-tags">
-                  {COLLABORATION_AREAS.map((area) => (
-                    <span key={area} className="connect-collab-tag">
-                      {area}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <a
+              href={PERSONAL_INFO.contact.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="connect-utility-pill"
+            >
+              <Github size={15} aria-hidden="true" />
+              <span>GitHub</span>
+              <ArrowUpRight size={13} className="connect-utility-arrow" aria-hidden="true" />
+            </a>
 
-            {/* Right Column: Live Context + Social Profile Cards */}
-            <div className="connect-right-col">
-              <div className="connect-context-card reveal-card">
-                <div className="connect-context-item">
-                  <MapPin size={16} color="var(--color-blue)" aria-hidden="true" />
-                  <div>
-                    <div className="connect-context-label">Location</div>
-                    <div className="connect-context-value">{PERSONAL_INFO.contact.location}</div>
-                  </div>
-                </div>
-
-                <div className="connect-context-item">
-                  <Clock size={16} color="var(--color-blue)" aria-hidden="true" />
-                  <div>
-                    <div className="connect-context-label">Local Time (IST)</div>
-                    <div className="connect-context-value">{istTime}</div>
-                  </div>
-                </div>
-
-                <div className="connect-context-item">
-                  <GraduationCap size={16} color="var(--color-blue)" aria-hidden="true" />
-                  <div>
-                    <div className="connect-context-label">Campus &amp; Community</div>
-                    <div className="connect-context-value">GRIET · GDGoC GRIET</div>
-                  </div>
-                </div>
-              </div>
-
-              {socialChannels.map((item) => (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="connect-channel-card interactive-card reveal-card"
-                >
-                  <div className="connect-channel-main">
-                    <div className="connect-channel-icon">{item.icon}</div>
-                    <div className="connect-channel-text">
-                      <div className="connect-channel-title">{item.label}</div>
-                      <div className="connect-channel-value">{item.handle}</div>
-                      <div className="connect-channel-hint">{item.hint}</div>
-                    </div>
-                  </div>
-                  <ArrowUpRight size={18} className="connect-channel-arrow" aria-hidden="true" />
-                </a>
-              ))}
-            </div>
+            <a
+              href={PERSONAL_INFO.contact.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="connect-utility-pill"
+            >
+              <Linkedin size={15} aria-hidden="true" />
+              <span>LinkedIn</span>
+              <ArrowUpRight size={13} className="connect-utility-arrow" aria-hidden="true" />
+            </a>
           </div>
         </div>
       </div>
     </section>
   );
 };
-export default ConnectSection;
