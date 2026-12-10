@@ -22,7 +22,7 @@ const DESTINATION_LABELS: Record<SectionId | PageRoute, string> = {
   experience: 'Experience',
   connect: 'Contact',
   projects: 'Projects',
-  'experience-archive': 'Experience',
+  'experience-archive': 'Experience Archive',
   certificates: 'Certificates',
 };
 
@@ -70,15 +70,13 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
   const [activeFilter, setActiveFilter] = useState<FilterCategory>('All');
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [activePreviewId, setActivePreviewId] = useState<string | null>(null);
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
+  const autoReturnOnCloseRef = useRef(false);
 
   useEffect(() => {
     if (!focusedProjectId) return;
     const match = PROJECTS_DATA.find((p) => p.id === focusedProjectId);
     if (match) {
+      autoReturnOnCloseRef.current = Boolean(returnDestination);
       setActiveFilter('All');
       setActivePreviewId(match.id);
       setSelectedProject(match);
@@ -87,7 +85,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
       for (let i = 0; i <= PROJECTS_DATA.length; i++) full[i] = 4;
       setStageMap(full);
     }
-  }, [focusedProjectId]);
+  }, [focusedProjectId, returnDestination]);
 
   const filteredProjects = useMemo(
     () => PROJECTS_DATA.filter((project) => matchesFilter(project, activeFilter)),
@@ -121,10 +119,19 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
     }
   };
 
+  const openProjectDialog = useCallback((project: ProjectItem) => {
+    autoReturnOnCloseRef.current = false;
+    setSelectedProject(project);
+  }, []);
+
   const handleCloseDialog = useCallback(() => {
     setSelectedProject(null);
     onClearFocusedProject?.();
-  }, [onClearFocusedProject]);
+    if (autoReturnOnCloseRef.current) {
+      autoReturnOnCloseRef.current = false;
+      onBackToHome();
+    }
+  }, [onBackToHome, onClearFocusedProject]);
 
   const hasStage = (idx: number, stage: SwarmStage) =>
     !isRebuilding || (stageMap[idx] ?? 0) >= STAGE_ORDER[stage];
@@ -294,7 +301,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                         ) : (
                           <button
                             type="button"
-                            onClick={() => setSelectedProject(project)}
+                            onClick={() => openProjectDialog(project)}
                             className="project-visual-shot-btn"
                             aria-label={`Open complete details for ${project.title}`}
                           >
@@ -342,7 +349,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                       <h2 className="project-card-title">
                         <button
                           type="button"
-                          onClick={() => setSelectedProject(project)}
+                          onClick={() => openProjectDialog(project)}
                           className="project-info-card-trigger"
                         >
                           {project.title}
@@ -404,7 +411,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
 
                       <button
                         type="button"
-                        onClick={() => setSelectedProject(project)}
+                        onClick={() => openProjectDialog(project)}
                         className="project-showcase-detail-hint"
                         aria-label={`Complete details for ${project.title}`}
                       >
@@ -426,6 +433,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
         onDiscussProject={
           onDiscussProject
             ? (project) => {
+                autoReturnOnCloseRef.current = false;
                 setSelectedProject(null);
                 onClearFocusedProject?.();
                 onDiscussProject(project);

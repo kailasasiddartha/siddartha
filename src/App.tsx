@@ -7,8 +7,9 @@ import { ExperienceSection } from './components/sections/ExperienceSection';
 import { ConnectHint, ConnectSection } from './components/sections/ConnectSection';
 import { preloadProjectsPage, usePortfolioNavigation } from './routes/usePortfolioNavigation';
 import { useInteractiveChrome } from './hooks/useInteractiveChrome';
-import { PERSONAL_INFO } from './config/portfolioData';
+import { PERSONAL_INFO, PROJECTS_DATA } from './config/portfolioData';
 import { ProjectItem } from './types';
+import { ProjectDetailDialog } from './components/projects/ProjectDetailDialog';
 
 const ProjectsPage = lazy(preloadProjectsPage);
 const CertificatesPage = lazy(() => import('./components/sections/CertificatesPage'));
@@ -21,6 +22,14 @@ export const App: React.FC = () => {
     isProjectsRoute,
     focusedProjectId,
     returnDestination,
+    experiencePreviewFlippedId,
+    setExperiencePreviewFlippedId,
+    experienceArchiveFlippedId,
+    setExperienceArchiveFlippedId,
+    experienceArchiveFilter,
+    setExperienceArchiveFilter,
+    certificatesFilter,
+    setCertificatesFilter,
     clearFocusedProject,
     navigateSection: handleNavigateSection,
     openProjects: handleOpenProjects,
@@ -31,8 +40,27 @@ export const App: React.FC = () => {
   } = usePortfolioNavigation();
 
   const [connectHint, setConnectHint] = useState<ConnectHint | null>(null);
+  const [quickProject, setQuickProject] = useState<ProjectItem | null>(null);
 
   useInteractiveChrome(activeRoute ?? 'home');
+
+  useEffect(() => {
+    setQuickProject(null);
+  }, [activeRoute]);
+
+  const handleOpenOrInspectProjects = useCallback(
+    (projectId?: string) => {
+      if (projectId && activeRoute !== 'projects') {
+        const match = PROJECTS_DATA.find((p) => p.id === projectId);
+        if (match) {
+          setQuickProject(match);
+          return;
+        }
+      }
+      handleOpenProjects(projectId);
+    },
+    [activeRoute, handleOpenProjects]
+  );
 
   const handleDiscussProject = useCallback(
     (project: ProjectItem) => {
@@ -113,7 +141,7 @@ export const App: React.FC = () => {
         onPreloadProjects={() => void preloadProjectsPage()}
         onNavigateSection={handleNavigateSection}
         onNavigateHome={handleBackToHome}
-        onOpenProjects={handleOpenProjects}
+        onOpenProjects={handleOpenOrInspectProjects}
       />
 
       {activeRoute === 'projects' ? (
@@ -132,7 +160,11 @@ export const App: React.FC = () => {
         <main id="main-content" tabIndex={-1} className="main-content">
           <ExperienceSection
             mode="full"
-            onOpenProjects={handleOpenProjects}
+            flippedId={experienceArchiveFlippedId}
+            onFlippedIdChange={setExperienceArchiveFlippedId}
+            activeFilter={experienceArchiveFilter}
+            onActiveFilterChange={setExperienceArchiveFilter}
+            onOpenProjects={handleOpenOrInspectProjects}
             onBack={handleBackToOrigin}
           />
         </main>
@@ -140,26 +172,30 @@ export const App: React.FC = () => {
         <main id="main-content" tabIndex={-1} className="main-content">
           <Suspense fallback={<div className="projects-loading-fallback">Loading certificates...</div>}>
             <CertificatesPage
+              activeFilter={certificatesFilter}
+              onActiveFilterChange={setCertificatesFilter}
               onBack={handleBackToOrigin}
-              onOpenProjects={handleOpenProjects}
+              onOpenProjects={handleOpenOrInspectProjects}
             />
           </Suspense>
         </main>
       ) : (
         <main id="main-content" tabIndex={-1} className="main-content">
           <HeroSection
-            onOpenProjects={handleOpenProjects}
+            onOpenProjects={handleOpenOrInspectProjects}
             onPreloadProjects={() => void preloadProjectsPage()}
             onScrollToAbout={() => handleNavigateSection('about')}
           />
-          <AboutSection onOpenProjects={handleOpenProjects} />
+          <AboutSection onOpenProjects={handleOpenOrInspectProjects} />
           <EducationSection
-            onOpenProjects={handleOpenProjects}
+            onOpenProjects={handleOpenOrInspectProjects}
             onOpenCertificates={handleOpenCertificates}
           />
           <ExperienceSection
             mode="preview"
-            onOpenProjects={handleOpenProjects}
+            flippedId={experiencePreviewFlippedId}
+            onFlippedIdChange={setExperiencePreviewFlippedId}
+            onOpenProjects={handleOpenOrInspectProjects}
             onOpenAllExperience={handleOpenExperienceArchive}
           />
           <ConnectSection
@@ -167,6 +203,17 @@ export const App: React.FC = () => {
             onClearConnectHint={() => setConnectHint(null)}
           />
         </main>
+      )}
+
+      {activeRoute !== 'projects' && (
+        <ProjectDetailDialog
+          project={quickProject}
+          onClose={() => setQuickProject(null)}
+          onDiscussProject={(project) => {
+            setQuickProject(null);
+            handleDiscussProject(project);
+          }}
+        />
       )}
 
       <footer className="site-footer">

@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ACHIEVEMENTS_DATA, CERTIFICATES_DATA } from '../../config/portfolioData';
-import { AchievementItem } from '../../types';
+import { AchievementItem, ExperienceFilter } from '../../types';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -14,12 +14,14 @@ import {
 
 interface ExperienceSectionProps {
   mode?: 'preview' | 'full';
+  flippedId?: string | null;
+  onFlippedIdChange?: (id: string | null) => void;
+  activeFilter?: ExperienceFilter;
+  onActiveFilterChange?: (filter: ExperienceFilter) => void;
   onOpenProjects?: (projectId?: string) => void;
   onOpenAllExperience?: () => void;
   onBack?: () => void;
 }
-
-type ExperienceFilter = 'All' | 'Hackathons' | 'Community & Organizing' | 'Technical Program';
 
 const FILTER_OPTIONS: Array<{ id: ExperienceFilter; label: string }> = [
   { id: 'All', label: 'All Milestones' },
@@ -38,13 +40,36 @@ function matchesExperienceFilter(item: AchievementItem, filter: ExperienceFilter
 
 export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
   mode = 'preview',
+  flippedId: controlledFlippedId,
+  onFlippedIdChange,
+  activeFilter: controlledActiveFilter,
+  onActiveFilterChange,
   onOpenProjects,
   onOpenAllExperience,
   onBack,
 }) => {
   const isFullPage = mode === 'full';
-  const [activeFilter, setActiveFilter] = useState<ExperienceFilter>('All');
-  const [flippedId, setFlippedId] = useState<string | null>(null);
+  const [localActiveFilter, setLocalActiveFilter] = useState<ExperienceFilter>('All');
+  const [localFlippedId, setLocalFlippedId] = useState<string | null>(null);
+  const activeFilter = controlledActiveFilter ?? localActiveFilter;
+  const flippedId = controlledFlippedId !== undefined ? controlledFlippedId : localFlippedId;
+
+  const setActiveFilter = (filter: ExperienceFilter) => {
+    if (onActiveFilterChange) {
+      onActiveFilterChange(filter);
+    } else {
+      setLocalActiveFilter(filter);
+    }
+  };
+
+  const setFlippedId = (next: string | null | ((prev: string | null) => string | null)) => {
+    const resolved = typeof next === 'function' ? next(flippedId) : next;
+    if (onFlippedIdChange) {
+      onFlippedIdChange(resolved);
+    } else {
+      setLocalFlippedId(resolved);
+    }
+  };
   const frontButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const backButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 

@@ -1,5 +1,8 @@
 export type SectionId = 'home' | 'about' | 'education' | 'experience' | 'connect';
 
+export type ExperienceFilter = 'All' | 'Hackathons' | 'Community & Organizing' | 'Technical Program';
+export type CertFilter = 'All' | 'Honors' | 'Hackathons' | 'Workshops & Events';
+
 export type FocusAreaId = 'ai' | 'web' | 'systems' | 'graphics';
 
 export interface InterestItem {

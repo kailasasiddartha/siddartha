@@ -1,14 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Award } from 'lucide-react';
 import { CERTIFICATES_DATA } from '../../config/portfolioData';
-import { CertificateItem } from '../../types';
+import { CertFilter, CertificateItem } from '../../types';
 
 interface CertificatesPageProps {
+  activeFilter?: CertFilter;
+  onActiveFilterChange?: (filter: CertFilter) => void;
   onBack: () => void;
   onOpenProjects?: (projectId?: string) => void;
 }
-
-type CertFilter = 'All' | 'Honors' | 'Hackathons' | 'Workshops & Events';
 
 const FILTER_OPTIONS: Array<{ id: CertFilter; label: string }> = [
   { id: 'All', label: 'All Certificates' },
@@ -29,14 +29,20 @@ function matchesCertFilter(cert: CertificateItem, filter: CertFilter): boolean {
 }
 
 export const CertificatesPage: React.FC<CertificatesPageProps> = ({
+  activeFilter: controlledFilter,
+  onActiveFilterChange,
   onBack,
   onOpenProjects,
 }) => {
-  const [activeFilter, setActiveFilter] = useState<CertFilter>('All');
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
+  const [localFilter, setLocalFilter] = useState<CertFilter>('All');
+  const activeFilter = controlledFilter ?? localFilter;
+  const setActiveFilter = (filter: CertFilter) => {
+    if (onActiveFilterChange) {
+      onActiveFilterChange(filter);
+    } else {
+      setLocalFilter(filter);
+    }
+  };
 
   const filteredCertificates = useMemo(
     () => CERTIFICATES_DATA.filter((cert) => matchesCertFilter(cert, activeFilter)),

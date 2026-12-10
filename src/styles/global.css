@@ -2778,16 +2778,6 @@ dialog::backdrop {
 .project-dialog[open] {
   display: flex;
   flex-direction: column;
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@starting-style {
-  .project-dialog[open] {
-    opacity: 0;
-    transform: translateY(10px) scale(0.98);
-  }
 }
 
 .project-dialog-header {
