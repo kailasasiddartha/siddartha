@@ -32,6 +32,7 @@ export interface ProjectItem {
   tagline: string;
   description: string;
   highlights?: string[];
+  certificates?: string[];
   event?: string;
   tags: string[];
   githubUrl?: string;
@@ -55,7 +56,9 @@ export interface CertificateItem {
   title: string;
   issuer: string;
   date: string;
+  badge?: string;
   credentialUrl?: string;
+  projectRef?: string;
   skills: string[];
   description: string;
 }
@@ -73,10 +76,16 @@ export interface AchievementItem {
   event: string;
   organization: string;
   year: string;
-  category: 'Competition Award' | 'Community & Organizing' | 'Technical Program';
+  category:
+    | 'Competition Award'
+    | 'Hackathon Build'
+    | 'Community & Organizing'
+    | 'Technical Program';
+  isFeatured?: boolean;
   isTeamAward?: boolean;
   awardBadge?: string;
   description: string;
   projectRef?: string;
+  postUrl?: string;
   fieldReport?: AchievementFieldReport;
 }

@@ -18,6 +18,7 @@ import {
 
 interface EducationSectionProps {
   onOpenProjects?: (projectId?: string) => void;
+  onOpenCertificates?: () => void;
 }
 
 interface RunwayPhase {
@@ -107,9 +108,13 @@ const APPLIED_TRACKS: AppliedTrack[] = [
   },
 ];
 
-export const EducationSection: React.FC<EducationSectionProps> = ({ onOpenProjects }) => {
+export const EducationSection: React.FC<EducationSectionProps> = ({
+  onOpenProjects,
+  onOpenCertificates,
+}) => {
   const [selectedPhaseId, setSelectedPhaseId] = useState<string>(RUNWAY_PHASES[0].id);
   const [selectedTrackId, setSelectedTrackId] = useState<string>(APPLIED_TRACKS[0].id);
+  const previewCerts = CERTIFICATES_DATA.slice(0, 3);
 
   const activePhase = RUNWAY_PHASES.find((p) => p.id === selectedPhaseId) ?? RUNWAY_PHASES[0];
   const activeTrack = APPLIED_TRACKS.find((t) => t.id === selectedTrackId) ?? APPLIED_TRACKS[0];
@@ -320,109 +325,104 @@ export const EducationSection: React.FC<EducationSectionProps> = ({ onOpenProjec
                 borderTop: '1px solid var(--border-subtle)',
               }}
             >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  marginBottom: '20px',
-                }}
-              >
-                <div
-                  aria-hidden="true"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    width: '36px',
-                    height: '36px',
-                    borderRadius: '10px',
-                    background: 'var(--color-yellow-soft)',
-                    color: 'var(--color-yellow)',
-                  }}
-                >
-                  <Award size={20} />
-                </div>
-                <h3
-                  style={{
-                    fontSize: '19px',
-                    fontWeight: 700,
-                    color: 'var(--text-primary)',
-                    letterSpacing: '-0.01em',
-                    margin: 0,
-                  }}
-                >
-                  Certificates &amp; Accreditations
-                </h3>
-              </div>
-
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))',
-                  gap: '16px',
-                }}
-              >
-                {CERTIFICATES_DATA.map((cert) => (
+              <div className="education-certs-header-row">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <div
-                    key={cert.id}
-                    className="responsive-card spotlight-surface"
+                    aria-hidden="true"
                     style={{
-                      background: 'var(--bg-card)',
-                      borderRadius: 'var(--radius-lg)',
-                      border: '1px solid var(--border-subtle)',
-                      boxShadow: 'var(--shadow-sm)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: '10px',
+                      background: 'var(--color-yellow-soft)',
+                      color: 'var(--color-yellow)',
                     }}
                   >
-                    <h4
-                      style={{
-                        fontSize: '16px',
-                        fontWeight: 700,
-                        color: 'var(--text-primary)',
-                        margin: '0 0 4px 0',
-                      }}
-                    >
-                      {cert.title}
-                    </h4>
-                    <div
-                      style={{
-                        fontSize: '13.5px',
-                        fontWeight: 600,
-                        color: 'var(--color-yellow)',
-                        marginBottom: '8px',
-                      }}
-                    >
-                      {cert.issuer} · {cert.date}
-                    </div>
-                    <p
-                      style={{
-                        fontSize: '13.5px',
-                        color: 'var(--text-secondary)',
-                        lineHeight: 1.5,
-                        marginBottom: '12px',
-                      }}
-                    >
-                      {cert.description}
-                    </p>
-                    {cert.credentialUrl && (
-                      <a
-                        href={cert.credentialUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          fontSize: '12.5px',
-                          fontWeight: 600,
-                          color: 'var(--color-yellow)',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                        }}
-                      >
-                        <span>View Credential</span>
-                        <ArrowUpRight size={13} aria-hidden="true" />
-                      </a>
-                    )}
+                    <Award size={20} />
                   </div>
+                  <h3
+                    style={{
+                      fontSize: '19px',
+                      fontWeight: 700,
+                      color: 'var(--text-primary)',
+                      letterSpacing: '-0.01em',
+                      margin: 0,
+                    }}
+                  >
+                    Highlighted Certificates &amp; Awards
+                  </h3>
+                </div>
+
+                {onOpenCertificates && CERTIFICATES_DATA.length > previewCerts.length && (
+                  <button
+                    type="button"
+                    onClick={onOpenCertificates}
+                    className="section-archive-btn section-archive-btn--yellow"
+                  >
+                    <span>View All Certificates ({CERTIFICATES_DATA.length})</span>
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              <div className="education-certs-grid">
+                {previewCerts.map((cert) => (
+                  <article
+                    key={cert.id}
+                    className="responsive-card spotlight-surface education-cert-card"
+                  >
+                    <div>
+                      <div className="education-cert-top">
+                        <span className="education-cert-date">{cert.date}</span>
+                        {cert.badge && <span className="education-cert-badge">{cert.badge}</span>}
+                      </div>
+
+                      <h4 className="education-cert-title">{cert.title}</h4>
+                      <div className="education-cert-issuer">{cert.issuer}</div>
+                      <p className="education-cert-desc">{cert.description}</p>
+                    </div>
+
+                    <div>
+                      {cert.skills.length > 0 && (
+                        <div className="education-cert-skills">
+                          {cert.skills.map((skill) => (
+                            <span key={skill} className="education-cert-skill">
+                              {skill}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {(cert.projectRef || cert.credentialUrl) && (
+                        <div className="education-cert-actions">
+                          {cert.projectRef && onOpenProjects && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenProjects(cert.projectRef)}
+                              className="education-cert-link-btn"
+                            >
+                              <span>Inspect Project</span>
+                              <ArrowUpRight size={13} aria-hidden="true" />
+                            </button>
+                          )}
+
+                          {cert.credentialUrl && (
+                            <a
+                              href={cert.credentialUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="education-cert-link-btn"
+                            >
+                              <span>View Credential</span>
+                              <ArrowUpRight size={13} aria-hidden="true" />
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </article>
                 ))}
               </div>
             </div>

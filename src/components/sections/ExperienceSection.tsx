@@ -1,33 +1,72 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { ACHIEVEMENTS_DATA } from '../../config/portfolioData';
+import { ACHIEVEMENTS_DATA, CERTIFICATES_DATA } from '../../config/portfolioData';
 import { AchievementItem } from '../../types';
-import { ArrowUpRight, Award, Calendar, FileText, Trophy, Users, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Award,
+  Calendar,
+  FileText,
+  Trophy,
+  Users,
+} from 'lucide-react';
 
 interface ExperienceSectionProps {
+  mode?: 'preview' | 'full';
   onOpenProjects?: (projectId?: string) => void;
+  onOpenAllExperience?: () => void;
+  onBack?: () => void;
 }
 
-type ExperienceFilter = 'All' | AchievementItem['category'];
+type ExperienceFilter = 'All' | 'Hackathons' | 'Community & Organizing' | 'Technical Program';
 
 const FILTER_OPTIONS: Array<{ id: ExperienceFilter; label: string }> = [
   { id: 'All', label: 'All Milestones' },
-  { id: 'Competition Award', label: 'Competitions' },
+  { id: 'Hackathons', label: 'Hackathons' },
   { id: 'Community & Organizing', label: 'Community' },
   { id: 'Technical Program', label: 'Programs' },
 ];
 
-export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ onOpenProjects }) => {
+function matchesExperienceFilter(item: AchievementItem, filter: ExperienceFilter): boolean {
+  if (filter === 'All') return true;
+  if (filter === 'Hackathons') {
+    return item.category === 'Competition Award' || item.category === 'Hackathon Build';
+  }
+  return item.category === filter;
+}
+
+export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
+  mode = 'preview',
+  onOpenProjects,
+  onOpenAllExperience,
+  onBack,
+}) => {
+  const isFullPage = mode === 'full';
   const [activeFilter, setActiveFilter] = useState<ExperienceFilter>('All');
-  const [selectedAchievement, setSelectedAchievement] = useState<AchievementItem | null>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [flippedId, setFlippedId] = useState<string | null>(null);
+  const frontButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const backButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const filteredItems = useMemo(() => {
-    if (activeFilter === 'All') return ACHIEVEMENTS_DATA;
-    return ACHIEVEMENTS_DATA.filter((item) => item.category === activeFilter);
-  }, [activeFilter]);
+    if (!isFullPage) {
+      return ACHIEVEMENTS_DATA.filter((item) => item.isFeatured).slice(0, 4);
+    }
+    return ACHIEVEMENTS_DATA.filter((item) => matchesExperienceFilter(item, activeFilter));
+  }, [activeFilter, isFullPage]);
 
   const handleFilterChange = (filter: ExperienceFilter) => {
+    const applyFilter = () => {
+      setActiveFilter(filter);
+      setFlippedId((prev) => {
+        if (!prev || filter === 'All') return prev;
+        const stillVisible = ACHIEVEMENTS_DATA.some(
+          (item) => item.id === prev && matchesExperienceFilter(item, filter)
+        );
+        return stillVisible ? prev : null;
+      });
+    };
+
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const startVT = (document as Document & {
       startViewTransition?: (cb: () => void) => { finished: Promise<void> };
@@ -35,72 +74,64 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ onOpenProj
 
     if (startVT && !reduced) {
       const t = startVT.call(document, () => {
-        flushSync(() => setActiveFilter(filter));
+        flushSync(applyFilter);
       });
       t.finished.catch(() => {});
     } else {
-      setActiveFilter(filter);
+      applyFilter();
     }
   };
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
+  const toggleFlip = (id: string, sourceFace: 'front' | 'back') => {
+    const nextFlipped = flippedId !== id;
+    const sourceBtn =
+      sourceFace === 'front' ? frontButtonRefs.current[id] : backButtonRefs.current[id];
+    const shouldMoveFocus = Boolean(sourceBtn && document.activeElement === sourceBtn);
 
-    if (selectedAchievement) {
-      if (!dialog.open) {
-        dialog.showModal();
-      }
-    } else if (dialog.open) {
-      dialog.close();
+    setFlippedId(nextFlipped ? id : null);
+
+    if (shouldMoveFocus) {
+      window.requestAnimationFrame(() => {
+        const targetBtn = nextFlipped ? backButtonRefs.current[id] : frontButtonRefs.current[id];
+        targetBtn?.focus({ preventScroll: true });
+      });
     }
-  }, [selectedAchievement]);
+  };
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    const onClose = () => {
-      dialog.returnValue = '';
-      setSelectedAchievement(null);
-    };
-    dialog.addEventListener('close', onClose);
-
-    // Light-dismiss fallback for browsers without native closedby="any" support
-    let cleanupFallback: (() => void) | undefined;
-    if (!('closedBy' in HTMLDialogElement.prototype)) {
-      let pressedOutside = false;
-      const isOutside = (e: PointerEvent) => {
-        const r = dialog.getBoundingClientRect();
-        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-      };
-      const onPointerDown = (e: PointerEvent) => {
-        pressedOutside = isOutside(e);
-      };
-      const onPointerUp = (e: PointerEvent) => {
-        if (pressedOutside && isOutside(e)) {
-          dialog.close();
-        }
-        pressedOutside = false;
-      };
-      dialog.addEventListener('pointerdown', onPointerDown);
-      dialog.addEventListener('pointerup', onPointerUp);
-      cleanupFallback = () => {
-        dialog.removeEventListener('pointerdown', onPointerDown);
-        dialog.removeEventListener('pointerup', onPointerUp);
-      };
-    }
-
-    return () => {
-      dialog.removeEventListener('close', onClose);
-      cleanupFallback?.();
-    };
-  }, []);
+  const honorCount = useMemo(
+    () => ACHIEVEMENTS_DATA.filter((item) => item.category === 'Competition Award').length,
+    []
+  );
+  const buildCount = useMemo(
+    () => ACHIEVEMENTS_DATA.filter((item) => item.category === 'Hackathon Build').length,
+    []
+  );
+  const communityCount = useMemo(
+    () =>
+      ACHIEVEMENTS_DATA.filter(
+        (item) =>
+          item.category === 'Community & Organizing' || item.category === 'Technical Program'
+      ).length,
+    []
+  );
 
   return (
-    <section id="experience" className="portfolio-section section-atmo-red">
+    <section
+      id={isFullPage ? undefined : 'experience'}
+      className={`${isFullPage ? 'projects-page-wrapper ' : ''}portfolio-section section-atmo-red`}
+      style={isFullPage ? { alignItems: 'flex-start', color: 'var(--text-primary)', zIndex: 20 } : undefined}
+    >
       <div className="section-container">
         <div className="section-inner">
+          {isFullPage && onBack && (
+            <div className="projects-topbar">
+              <button type="button" onClick={onBack} className="projects-back-btn">
+                <ArrowLeft size={18} aria-hidden="true" />
+                <span>Back to Experience</span>
+              </button>
+            </div>
+          )}
+
           <div className="section-pill">
             <span
               aria-hidden="true"
@@ -111,315 +142,282 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ onOpenProj
                 backgroundColor: 'var(--color-red)',
               }}
             />
-            03 / Experience &amp; Achievements
+            {isFullPage ? 'Full Field Reports Archive' : '03 / Experience & Achievements'}
           </div>
 
-          <h2 className="section-heading">
-            Hackathons, Community Organizing &amp; <span style={{ color: 'var(--color-red)' }}>Technical Activities</span>.
-          </h2>
+          {isFullPage ? (
+            <h1 className="section-heading">
+              Hackathons, Community Organizing &amp; <span style={{ color: 'var(--color-red)' }}>Field Reports</span>.
+            </h1>
+          ) : (
+            <h2 className="section-heading">
+              Hackathons, Community Organizing &amp; <span style={{ color: 'var(--color-red)' }}>Field Reports</span>.
+            </h2>
+          )}
 
-          <p className="section-lead" style={{ marginBottom: '26px' }}>
-            Competitive hackathons, collaborative community execution with GDGoC GRIET, and industry developer programs.
+          <p className="section-lead" style={{ marginBottom: '22px' }}>
+            {isFullPage
+              ? 'All 10 hackathons, community operations, and developer workshops—click 01/02 Report ↗ on any card to flip vertically.'
+              : 'Highlighted awards and community leadership—click 01/02 Report ↗ to flip any card, or open the full archive.'}
           </p>
 
-          {/* Interactive Category Filter Bar */}
-          <div className="experience-filter-bar" role="group" aria-label="Filter experience milestones">
-            {FILTER_OPTIONS.map((opt) => {
-              const count =
-                opt.id === 'All'
-                  ? ACHIEVEMENTS_DATA.length
-                  : ACHIEVEMENTS_DATA.filter((item) => item.category === opt.id).length;
-              const isSelected = activeFilter === opt.id;
-              return (
+          {/* Compact Telemetry Summary Strip */}
+          <div className="experience-summary-strip" aria-label="Experience highlights summary">
+            <div className="experience-summary-stat">
+              <strong>{honorCount}</strong>
+              <span>Competition Honors</span>
+            </div>
+            <div className="experience-summary-stat">
+              <strong>{buildCount}</strong>
+              <span>Hackathon Builds</span>
+            </div>
+            <div className="experience-summary-stat">
+              <strong>{communityCount}</strong>
+              <span>Community &amp; Workshops</span>
+            </div>
+            <div className="experience-summary-stat">
+              <strong>{CERTIFICATES_DATA.length}</strong>
+              <span>Verified Certificates</span>
+            </div>
+          </div>
+
+          {isFullPage ? (
+            <div className="experience-filter-bar" role="group" aria-label="Filter experience milestones">
+              {FILTER_OPTIONS.map((opt) => {
+                const count = ACHIEVEMENTS_DATA.filter((item) =>
+                  matchesExperienceFilter(item, opt.id)
+                ).length;
+                const isSelected = activeFilter === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => handleFilterChange(opt.id)}
+                    className={`experience-filter-pill ${isSelected ? 'active' : ''}`}
+                  >
+                    <span>{opt.label}</span>
+                    <span className="experience-filter-count">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            onOpenAllExperience && (
+              <div className="section-archive-cta-row">
                 <button
-                  key={opt.id}
                   type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => handleFilterChange(opt.id)}
-                  className={`experience-filter-pill ${isSelected ? 'active' : ''}`}
+                  onClick={onOpenAllExperience}
+                  className="section-archive-btn section-archive-btn--red"
                 >
-                  <span>{opt.label}</span>
-                  <span className="experience-filter-count">{count}</span>
+                  <span>View All Milestones &amp; Field Reports ({ACHIEVEMENTS_DATA.length})</span>
+                  <ArrowUpRight size={14} aria-hidden="true" />
                 </button>
+              </div>
+            )
+          )}
+
+          {/* Uniform 2-Column Editorial Flip Grid */}
+          <div className="experience-bento-grid">
+            {filteredItems.map((item) => {
+              const isFlipped = flippedId === item.id;
+              const isHonor = item.category === 'Competition Award';
+
+              const reportRows = item.fieldReport
+                ? [
+                    { label: 'Role', value: item.fieldReport.role },
+                    { label: 'Constraint', value: item.fieldReport.constraint },
+                    { label: 'Execution', value: item.fieldReport.execution },
+                    { label: 'Outcome', value: item.fieldReport.outcome },
+                  ]
+                : [];
+
+              return (
+                <article
+                  key={item.id}
+                  className={`experience-flip-card ${isHonor ? 'experience-card-honored' : ''} ${
+                    isFlipped ? 'is-flipped' : ''
+                  }`}
+                >
+                  <div className={`experience-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
+                    {/* Front Face: Milestone Overview */}
+                    <div
+                      className="experience-flip-face experience-flip-face--front responsive-card spotlight-surface reveal-card"
+                      aria-hidden={isFlipped}
+                    >
+                      <div>
+                        <div className="experience-card-top-row">
+                          <span className="experience-card-category">{item.category}</span>
+
+                          <div className="experience-card-year">
+                            <Calendar size={13} color="var(--text-muted)" aria-hidden="true" />
+                            <span>{item.year}</span>
+                          </div>
+                        </div>
+
+                        <div style={{ marginBottom: '10px' }}>
+                          <div className="experience-card-title-row">
+                            <h3 className="experience-card-title">{item.title}</h3>
+
+                            {item.awardBadge && (
+                              <span
+                                className={`experience-award-badge ${
+                                  isHonor ? 'experience-award-badge--honor' : ''
+                                }`}
+                              >
+                                {item.isTeamAward ? (
+                                  <Trophy size={12} aria-hidden="true" />
+                                ) : (
+                                  <Award size={12} aria-hidden="true" />
+                                )}
+                                <span>{item.awardBadge}</span>
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="experience-card-event">{item.event}</div>
+                          <div className="experience-card-org">{item.organization}</div>
+                        </div>
+
+                        <p className="experience-card-desc">{item.description}</p>
+                      </div>
+
+                      <footer className="experience-card-footer">
+                        <div className="experience-card-meta">
+                          {item.isTeamAward ? (
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                              <Users size={13} color="var(--text-muted)" aria-hidden="true" />
+                              <span>Team build</span>
+                            </div>
+                          ) : (
+                            <span>Individual milestone</span>
+                          )}
+                        </div>
+
+                        <div className="experience-card-actions">
+                          {item.projectRef && onOpenProjects && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenProjects(item.projectRef)}
+                              className="experience-project-link"
+                              tabIndex={isFlipped ? -1 : undefined}
+                            >
+                              <span>View Project</span>
+                              <ArrowUpRight size={13} aria-hidden="true" />
+                            </button>
+                          )}
+
+                          <button
+                            ref={(el) => {
+                              frontButtonRefs.current[item.id] = el;
+                            }}
+                            type="button"
+                            onClick={() => toggleFlip(item.id, 'front')}
+                            className="experience-folio-link"
+                            aria-expanded={isFlipped}
+                            aria-label={`Flip card to view field report for ${item.title}`}
+                            tabIndex={isFlipped ? -1 : undefined}
+                          >
+                            <span>Field Report →</span>
+                          </button>
+                        </div>
+                      </footer>
+                    </div>
+
+                    {/* Back Face: Field Report Page */}
+                    <div
+                      className="experience-flip-face experience-flip-face--back responsive-card spotlight-surface"
+                      aria-hidden={!isFlipped}
+                    >
+                      <div className="experience-back-body">
+                        <div className="experience-back-top">
+                          <div className="experience-card-top-row" style={{ marginBottom: '6px' }}>
+                            <span className="experience-back-eyebrow">
+                              <FileText size={12} aria-hidden="true" />
+                              <span>Field Report</span>
+                            </span>
+
+                            <div className="experience-card-year">
+                              <Calendar size={13} color="var(--text-muted)" aria-hidden="true" />
+                              <span>{item.year}</span>
+                            </div>
+                          </div>
+
+                          <h4 className="experience-back-title">{item.title}</h4>
+                          <p className="experience-back-subtitle">
+                            {item.event} · {item.organization}
+                          </p>
+                        </div>
+
+                        {reportRows.length > 0 ? (
+                          <dl className="experience-back-report">
+                            {reportRows.map((row) => (
+                              <div key={row.label} className="experience-back-report-item">
+                                <dt className="experience-report-label">{row.label}</dt>
+                                <dd className="experience-report-value">{row.value}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        ) : (
+                          <p className="experience-card-desc">{item.description}</p>
+                        )}
+                      </div>
+
+                      <footer className="experience-card-footer">
+                        <div className="experience-card-meta">
+                          <span>{item.awardBadge || item.category}</span>
+                        </div>
+
+                        <div className="experience-card-actions">
+                          {item.postUrl && (
+                            <a
+                              href={item.postUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="experience-project-link"
+                              tabIndex={isFlipped ? undefined : -1}
+                              aria-label={`Read LinkedIn recap for ${item.title}`}
+                            >
+                              <span>Recap Post</span>
+                              <ArrowUpRight size={13} aria-hidden="true" />
+                            </a>
+                          )}
+
+                          {item.projectRef && onOpenProjects && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenProjects(item.projectRef)}
+                              className="experience-project-link"
+                              tabIndex={isFlipped ? undefined : -1}
+                            >
+                              <span>Inspect Project</span>
+                              <ArrowUpRight size={13} aria-hidden="true" />
+                            </button>
+                          )}
+
+                          <button
+                            ref={(el) => {
+                              backButtonRefs.current[item.id] = el;
+                            }}
+                            type="button"
+                            onClick={() => toggleFlip(item.id, 'back')}
+                            className="experience-folio-link"
+                            aria-expanded={isFlipped}
+                            aria-label={`Flip back to overview for ${item.title}`}
+                            tabIndex={isFlipped ? undefined : -1}
+                          >
+                            <span>← Overview</span>
+                          </button>
+                        </div>
+                      </footer>
+                    </div>
+                  </div>
+                </article>
               );
             })}
           </div>
-
-          {/* Responsive Bento Grid */}
-          <div
-            className={
-              activeFilter === 'All'
-                ? 'experience-bento-grid'
-                : 'experience-bento-grid experience-bento-filtered'
-            }
-          >
-            {filteredItems.map((item) => (
-              <div
-                key={item.id}
-                className={`responsive-card interactive-card spotlight-surface reveal-card ${
-                  activeFilter === 'All'
-                    ? item.isTeamAward
-                      ? 'experience-card-featured'
-                      : 'experience-card-standard'
-                    : 'experience-card-filtered-item'
-                }`}
-                style={{
-                  background: 'var(--bg-card)',
-                  borderRadius: 'var(--radius-lg)',
-                  border: '1px solid var(--border-subtle)',
-                  boxShadow: 'var(--shadow-sm)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: '8px',
-                      marginBottom: '14px',
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: '11.5px',
-                        fontWeight: 700,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.06em',
-                        color: 'var(--text-muted)',
-                      }}
-                    >
-                      {item.category}
-                    </span>
-
-                    <div
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        fontSize: '12.5px',
-                        fontWeight: 600,
-                        color: 'var(--text-secondary)',
-                      }}
-                    >
-                      <Calendar size={13} color="var(--text-muted)" aria-hidden="true" />
-                      <span>{item.year}</span>
-                    </div>
-                  </div>
-
-                  <div style={{ marginBottom: '12px' }}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: '8px',
-                        marginBottom: '6px',
-                      }}
-                    >
-                      <h3
-                        style={{
-                          fontSize: '18px',
-                          fontWeight: 700,
-                          color: 'var(--text-primary)',
-                          margin: 0,
-                          letterSpacing: '-0.01em',
-                        }}
-                      >
-                        {item.title}
-                      </h3>
-
-                      {item.awardBadge && (
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '3px 9px',
-                            borderRadius: 'var(--radius-full)',
-                            background: 'var(--bg-pill)',
-                            border: '1px solid var(--border-subtle)',
-                            color: 'var(--text-secondary)',
-                            fontSize: '11.5px',
-                            fontWeight: 700,
-                          }}
-                        >
-                          {item.isTeamAward ? (
-                            <Trophy size={12} aria-hidden="true" />
-                          ) : (
-                            <Award size={12} aria-hidden="true" />
-                          )}
-                          <span>{item.awardBadge}</span>
-                        </span>
-                      )}
-                    </div>
-
-                    <div
-                      style={{
-                        fontSize: '13.5px',
-                        fontWeight: 600,
-                        color: 'var(--text-secondary)',
-                        marginBottom: '2px',
-                      }}
-                    >
-                      {item.event}
-                    </div>
-
-                    <div style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>
-                      {item.organization}
-                    </div>
-                  </div>
-
-                  <p
-                    style={{
-                      fontSize: '14px',
-                      color: 'var(--text-secondary)',
-                      lineHeight: '1.6',
-                      margin: '0 0 16px 0',
-                    }}
-                  >
-                    {item.description}
-                  </p>
-                </div>
-
-                {/* Uniform Interactive Card Footer */}
-                <div className="experience-card-footer">
-                  <div className="experience-card-meta">
-                    {item.isTeamAward && (
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                        <Users size={14} color="var(--text-muted)" aria-hidden="true" />
-                        <span>Team submission</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="experience-card-actions">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedAchievement(item)}
-                      className="experience-action-btn"
-                      aria-label={`Open field report for ${item.title}`}
-                    >
-                      <FileText size={13} aria-hidden="true" />
-                      <span>Field Report</span>
-                    </button>
-
-                    {item.projectRef && onOpenProjects && (
-                      <button
-                        type="button"
-                        onClick={() => onOpenProjects(item.projectRef)}
-                        className="experience-project-link"
-                      >
-                        <span>View Project</span>
-                        <ArrowUpRight size={13} aria-hidden="true" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
-
-      {/* Field-Report Specimen Modal */}
-      <dialog
-        ref={dialogRef}
-        className="project-dialog"
-        aria-labelledby="experience-dialog-title"
-        {...({ closedby: 'any' } as Record<string, string>)}
-      >
-        {selectedAchievement && (
-          <div className="project-dialog-inner">
-            <div className="project-dialog-header">
-              <div className="project-dialog-meta">
-                <span className="project-dialog-category experience-dialog-category">
-                  {selectedAchievement.category}
-                </span>
-                <span className="project-dialog-status">{selectedAchievement.year}</span>
-              </div>
-              <form method="dialog">
-                <button
-                  type="submit"
-                  className="project-dialog-close"
-                  aria-label="Close field report"
-                  autoFocus
-                >
-                  <X size={18} aria-hidden="true" />
-                </button>
-              </form>
-            </div>
-
-            <h1 id="experience-dialog-title" className="project-dialog-title">
-              {selectedAchievement.title}
-            </h1>
-
-            <p className="project-dialog-tagline">
-              {selectedAchievement.event} · {selectedAchievement.organization}
-            </p>
-
-            {selectedAchievement.fieldReport ? (
-              <div className="experience-report-grid">
-                <div className="experience-report-row">
-                  <div className="experience-report-label">Role</div>
-                  <div className="experience-report-value">
-                    {selectedAchievement.fieldReport.role}
-                  </div>
-                </div>
-                <div className="experience-report-row">
-                  <div className="experience-report-label">Constraint</div>
-                  <div className="experience-report-value">
-                    {selectedAchievement.fieldReport.constraint}
-                  </div>
-                </div>
-                <div className="experience-report-row">
-                  <div className="experience-report-label">Execution</div>
-                  <div className="experience-report-value">
-                    {selectedAchievement.fieldReport.execution}
-                  </div>
-                </div>
-                <div className="experience-report-row">
-                  <div className="experience-report-label">Outcome</div>
-                  <div className="experience-report-value">
-                    {selectedAchievement.fieldReport.outcome}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <p className="project-dialog-description">{selectedAchievement.description}</p>
-            )}
-
-            <div className="project-dialog-actions">
-              {selectedAchievement.projectRef && onOpenProjects && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const refId = selectedAchievement.projectRef;
-                    setSelectedAchievement(null);
-                    onOpenProjects(refId);
-                  }}
-                  className="project-btn-primary"
-                >
-                  <span>Inspect Project</span>
-                  <ArrowUpRight size={15} aria-hidden="true" />
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setSelectedAchievement(null)}
-                className="project-btn-secondary"
-              >
-                <span>Close</span>
-              </button>
-            </div>
-          </div>
-        )}
-      </dialog>
     </section>
   );
 };

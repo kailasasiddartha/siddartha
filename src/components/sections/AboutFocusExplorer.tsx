@@ -32,7 +32,7 @@ export const FOCUS_LENSES: FocusLens[] = [
     summary:
       'Multimodal perception pipelines, privacy-preserving synthetic data generation, and applied agent workflows built for measurable real-world utility.',
     approach: 'From messy real-world signals to structured, privacy-aware inference.',
-    capabilities: ['Multimodal Vision', 'Synthetic Cohorts', 'Agentic Workflows', 'Python & TypeScript'],
+    capabilities: ['Multimodal Gemini', 'Synthetic Cohorts', 'Agentic Workflows', 'React & TypeScript'],
     projectIds: ['earth-lens', 'healthgrid'],
     achievementIds: ['achieve-healthgrid', 'achieve-earthlens'],
   },
@@ -55,9 +55,9 @@ export const FOCUS_LENSES: FocusLens[] = [
     softBg: 'rgba(217, 48, 37, 0.1)',
     icon: <Shield size={15} aria-hidden="true" />,
     summary:
-      'Linux behavioral observation, threat detection, and human-in-the-loop kernel enforcement prioritizing minimal reversible actions.',
+      'Edge Linux behavioral observation, BOLA/IDOR detection, and human-governed containment backed by a SHA-256 tamper-evident audit ledger.',
     approach: 'Observe live system state, propose the smallest safe fix, confirm before acting.',
-    capabilities: ['Linux Kernel Defense', 'SOC Automation', 'Threat Modeling', 'Reversible Remediation'],
+    capabilities: ['Python & Next.js', 'Linux Containment', 'BOLA/IDOR Detection', 'SHA-256 Audit Ledger'],
     projectIds: ['kavacha'],
   },
   {

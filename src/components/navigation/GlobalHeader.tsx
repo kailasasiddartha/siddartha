@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { Sun, Moon } from 'lucide-react';
 import { KSLogo } from '../common/KSLogo';
 import { SectionId } from '../../types';
+import { PageRoute } from '../../routes/usePortfolioNavigation';
 
 interface GlobalHeaderProps {
   activeSection: SectionId;
+  activeRoute: PageRoute | null;
   isScrolled: boolean;
   isProjectsRoute: boolean;
   theme: 'light' | 'dark';
@@ -34,6 +36,7 @@ const NAV_ITEMS: NavItemDef[] = [
 
 export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
   activeSection,
+  activeRoute,
   isScrolled,
   isProjectsRoute,
   theme,
@@ -43,12 +46,15 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
   onNavigateHome,
   onOpenProjects,
 }) => {
-  const isHomeActive = !isProjectsRoute && activeSection === 'home';
+  const isHomeActive = activeRoute === null && activeSection === 'home';
   const visibleNavItems = NAV_ITEMS.filter((item) => !(item.isRoute && isHomeActive));
 
-  const activeItem = visibleNavItems.find((item) =>
-    item.isRoute ? isProjectsRoute : !isProjectsRoute && activeSection === item.sectionId
-  );
+  const activeItem = visibleNavItems.find((item) => {
+    if (item.isRoute) return isProjectsRoute;
+    if (activeRoute === 'experience-archive') return item.sectionId === 'experience';
+    if (activeRoute === 'certificates') return item.sectionId === 'education';
+    return activeRoute === null && activeSection === item.sectionId;
+  });
 
   const navRef = useRef<HTMLElement>(null);
   const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -104,10 +110,10 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
 
   return (
     <header
-      className={`floating-navbar-wrapper ${isScrolled || isProjectsRoute ? 'scrolled' : ''}`}
+      className={`floating-navbar-wrapper ${isScrolled || activeRoute !== null ? 'scrolled' : ''}`}
       role="banner"
     >
-      {!isProjectsRoute && <div className="scroll-progress-bar" aria-hidden="true" />}
+      {activeRoute === null && <div className="scroll-progress-bar" aria-hidden="true" />}
 
       <div className="floating-navbar-inner">
         <div className="floating-logo-area">

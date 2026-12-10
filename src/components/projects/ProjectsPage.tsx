@@ -1,17 +1,30 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, ExternalLink, Github } from 'lucide-react';
 import { PROJECTS_DATA } from '../../config/portfolioData';
-import { ProjectItem } from '../../types';
+import { ProjectItem, SectionId } from '../../types';
+import { PageRoute } from '../../routes/usePortfolioNavigation';
 import { SwarmRebuildOverlay, SwarmStage } from './SwarmRebuildOverlay';
 import { ProjectDetailDialog } from './ProjectDetailDialog';
 import { ProjectPreviewStage } from './ProjectPreviewStage';
 
 interface ProjectsPageProps {
   focusedProjectId?: string | null;
+  returnDestination?: SectionId | PageRoute | null;
   onClearFocusedProject?: () => void;
   onBackToHome: () => void;
   onDiscussProject?: (project: ProjectItem) => void;
 }
+
+const DESTINATION_LABELS: Record<SectionId | PageRoute, string> = {
+  home: 'Home',
+  about: 'About',
+  education: 'Education',
+  experience: 'Experience',
+  connect: 'Contact',
+  projects: 'Projects',
+  'experience-archive': 'Experience',
+  certificates: 'Certificates',
+};
 
 type FilterCategory = 'All' | 'AI & Data' | 'Web Apps' | '3D & Systems';
 
@@ -37,6 +50,7 @@ const STAGE_ORDER: Record<SwarmStage, number> = {
 
 export const ProjectsPage: React.FC<ProjectsPageProps> = ({
   focusedProjectId,
+  returnDestination,
   onClearFocusedProject,
   onBackToHome,
   onDiscussProject,
@@ -138,7 +152,9 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
               className="projects-back-btn"
             >
               <ArrowLeft size={18} aria-hidden="true" />
-              <span>Back to Home</span>
+              <span>
+                {returnDestination ? `Back to ${DESTINATION_LABELS[returnDestination]}` : 'Back to Home'}
+              </span>
             </button>
           </div>
 

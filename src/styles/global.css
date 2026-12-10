@@ -1442,7 +1442,7 @@ button:focus-visible, a:focus-visible {
   }
 }
 
-/* Experience Interactive Filter Bar, Bento & Field-Report Modal */
+/* Experience Interactive Filter Bar, Bento & Flip Cards */
 .experience-filter-bar {
   display: flex;
   flex-wrap: wrap;
@@ -1481,22 +1481,45 @@ button:focus-visible, a:focus-visible {
   opacity: 0.78;
 }
 
+.experience-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.experience-summary-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.experience-summary-stat strong {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--color-red);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.experience-summary-stat span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
 .experience-bento-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
 }
 
-.experience-bento-filtered {
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-}
-
-.experience-card-featured {
-  grid-column: span 3;
-}
-
-.experience-card-standard {
-  grid-column: span 2;
+.experience-card-honored .experience-flip-face--front {
+  border-top: 2px solid color-mix(in srgb, var(--color-red) 55%, var(--border-subtle));
 }
 
 .experience-card-footer {
@@ -1537,12 +1560,216 @@ button:focus-visible, a:focus-visible {
   font-weight: 600;
   color: var(--text-primary);
   cursor: pointer;
-  transition: border-color 0.16s ease, color 0.16s ease, transform 0.15s ease;
+  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease, transform 0.15s ease;
 }
 
 .experience-action-btn:hover {
   border-color: color-mix(in srgb, var(--color-red) 45%, var(--border-subtle));
   color: var(--color-red);
+}
+
+.experience-folio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-pill);
+  border: 1px solid var(--border-subtle);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+}
+
+.experience-folio-pill:hover,
+.experience-folio-pill--active {
+  border-color: color-mix(in srgb, var(--color-red) 55%, var(--border-subtle));
+  color: var(--color-red);
+  background: color-mix(in srgb, var(--color-red) 7%, var(--bg-pill));
+}
+
+.experience-folio-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-red);
+  padding: 4px 2px;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+}
+
+.experience-folio-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.experience-award-badge--honor {
+  background: color-mix(in srgb, var(--color-red) 10%, var(--bg-pill));
+  border-color: color-mix(in srgb, var(--color-red) 35%, var(--border-subtle));
+  color: var(--color-red);
+}
+
+/* Education Certificates & Project Credential Pill */
+.education-certs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(285px, 100%), 1fr));
+  gap: 16px;
+}
+
+.education-cert-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.education-cert-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.education-cert-date {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.education-cert-badge {
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  background: var(--color-yellow-soft);
+  color: var(--color-yellow);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.education-cert-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 4px 0;
+  line-height: 1.35;
+}
+
+.education-cert-issuer {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-yellow);
+  margin-bottom: 8px;
+}
+
+.education-cert-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.education-cert-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.education-cert-skill {
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--bg-pill);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.education-cert-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.education-cert-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-yellow);
+  padding: 2px 0;
+}
+
+.education-certs-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.education-cert-filter.active {
+  background: color-mix(in srgb, var(--color-yellow) 14%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--color-yellow) 48%, var(--border-subtle));
+  color: var(--color-yellow);
+}
+
+.section-archive-cta-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 18px;
+}
+
+.section-archive-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-full);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.15s ease;
+}
+
+.section-archive-btn--yellow {
+  color: var(--color-yellow);
+  border-color: color-mix(in srgb, var(--color-yellow) 36%, var(--border-subtle));
+}
+
+.section-archive-btn--yellow:hover {
+  background: color-mix(in srgb, var(--color-yellow) 10%, var(--bg-card));
+  border-color: var(--color-yellow);
+}
+
+.section-archive-btn--red {
+  color: var(--color-red);
+  border-color: color-mix(in srgb, var(--color-red) 36%, var(--border-subtle));
+}
+
+.section-archive-btn--red:hover {
+  background: color-mix(in srgb, var(--color-red) 10%, var(--bg-card));
+  border-color: var(--color-red);
 }
 
 .experience-project-link {
@@ -1555,51 +1782,218 @@ button:focus-visible, a:focus-visible {
   padding: 4px 2px;
 }
 
-.experience-dialog-category {
-  color: var(--color-red);
+/* 3D Vertical Index Flip Card Container & Faces */
+.experience-flip-card {
+  perspective: 1200px;
+  min-width: 0;
+  translate: 0 0;
+  transition: translate var(--transition-fast);
 }
 
-.experience-report-grid {
+.experience-flip-card:hover {
+  translate: 0 -2px;
+}
+
+.experience-flip-inner {
+  display: grid;
+  grid-template-areas: 'flip-face';
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(0deg);
+  transition: transform 0.52s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.experience-flip-inner.is-flipped {
+  transform: rotateX(180deg);
+}
+
+.experience-flip-face {
+  grid-area: flip-face;
+  min-width: 0;
+  height: 100%;
+  padding: 24px 26px;
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.experience-flip-card:hover .experience-flip-face {
+  border-color: var(--border-light);
+  box-shadow: var(--shadow-md);
+}
+
+.experience-flip-face--front {
+  transform: rotateX(0deg);
+}
+
+.experience-flip-face--back {
+  transform: rotateX(180deg);
+  background: color-mix(in srgb, var(--color-red) 3%, var(--bg-card));
+}
+
+.experience-flip-inner.is-flipped .experience-flip-face--front,
+.experience-flip-inner:not(.is-flipped) .experience-flip-face--back {
+  pointer-events: none;
+}
+
+.experience-flip-inner.is-flipped .experience-flip-face--front.spotlight-surface::after,
+.experience-flip-inner:not(.is-flipped) .experience-flip-face--back.spotlight-surface::after {
+  opacity: 0;
+}
+
+.experience-card-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.experience-card-category {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.experience-card-year {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.experience-card-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.experience-card-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.experience-award-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  background: var(--bg-pill);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.experience-card-event {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 2px;
+}
+
+.experience-card-org {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.experience-card-desc {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin: 0;
+}
+
+.experience-back-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-bottom: 22px;
 }
 
-.experience-report-row {
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: var(--bg-pill);
-  background: color-mix(in srgb, var(--bg-pill) 65%, var(--bg-card));
-  border: 1px solid var(--border-subtle);
+.experience-back-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-red);
+}
+
+.experience-back-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 3px 0;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.experience-back-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.experience-back-report {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.experience-back-report-item {
+  padding: 4px 0 4px 10px;
+  border-left: 2px solid color-mix(in srgb, var(--color-red) 45%, var(--border-subtle));
 }
 
 .experience-report-label {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-red);
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 .experience-report-value {
-  font-size: 13.5px;
+  margin: 0;
+  font-size: 12.5px;
   color: var(--text-secondary);
-  line-height: 1.55;
+  line-height: 1.48;
 }
 
 @media (max-width: 960px) {
-  .experience-bento-grid {
+  .experience-summary-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .experience-card-featured,
-  .experience-card-standard {
-    grid-column: span 1;
+  .experience-back-report {
+    grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .experience-bento-grid {
     grid-template-columns: 1fr;
   }
@@ -1618,10 +2012,12 @@ button:focus-visible, a:focus-visible {
 }
 
 .section-atmo-yellow {
+  --chapter-accent: var(--color-yellow);
   background-image: radial-gradient(ellipse 70% 40% at 50% 0%, rgba(180, 83, 9, 0.05), transparent 72%);
 }
 
 .section-atmo-red {
+  --chapter-accent: var(--color-red);
   background-image: radial-gradient(ellipse 70% 40% at 50% 0%, rgba(217, 48, 37, 0.05), transparent 72%);
 }
 
@@ -3120,6 +3516,26 @@ dialog::backdrop {
   .project-card.swarm-built:hover {
     transform: none;
     scale: none;
+  }
+  .experience-flip-card,
+  .experience-flip-card:hover {
+    translate: none;
+    transition: none;
+  }
+  .experience-flip-inner {
+    transition: none;
+    transform: none !important;
+    transform-style: flat;
+  }
+  .experience-flip-face--front,
+  .experience-flip-face--back {
+    transform: none !important;
+    backface-visibility: visible;
+    -webkit-backface-visibility: visible;
+  }
+  .experience-flip-inner.is-flipped .experience-flip-face--front,
+  .experience-flip-inner:not(.is-flipped) .experience-flip-face--back {
+    display: none;
   }
   .swarm-click-ripple {
     animation: none;

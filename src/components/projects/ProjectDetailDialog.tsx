@@ -127,6 +127,20 @@ export const ProjectDetailDialog: React.FC<ProjectDetailDialogProps> = ({
             </div>
           )}
 
+          {project.certificates && project.certificates.length > 0 && (
+            <div className="project-dialog-highlights">
+              <h2 className="project-dialog-subhead">Verified Certificates</h2>
+              <ul>
+                {project.certificates.map((cert) => (
+                  <li key={cert}>
+                    <Award size={15} aria-hidden="true" />
+                    <span>{cert}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div className="project-dialog-tags">
             {project.tags.map((tag) => (
               <span key={tag} className="project-dialog-tag">

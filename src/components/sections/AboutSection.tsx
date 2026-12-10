@@ -12,7 +12,7 @@ const SNAPSHOT_TAGS: Array<{ label: string; focusId: FocusAreaId; telemetry: str
   { label: 'AI/ML', focusId: 'ai', telemetry: 'Multimodal CV & synthetic clinical cohorts' },
   { label: 'TypeScript', focusId: 'web', telemetry: 'Strict typed SPAs across all flagship UIs' },
   { label: 'React', focusId: 'web', telemetry: 'Interactive client interfaces & state engines' },
-  { label: 'WebGL2', focusId: 'graphics', telemetry: '262,144 GPU drift particles in AAVARTA' },
+  { label: 'WebGL2', focusId: 'graphics', telemetry: '262,144 GPU drift particles in Aavarata' },
   { label: 'Linux', focusId: 'systems', telemetry: 'Live kernel SOC defense in Kavacha' },
 ];
 

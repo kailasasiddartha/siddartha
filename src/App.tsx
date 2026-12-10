@@ -11,22 +11,28 @@ import { PERSONAL_INFO } from './config/portfolioData';
 import { ProjectItem } from './types';
 
 const ProjectsPage = lazy(preloadProjectsPage);
+const CertificatesPage = lazy(() => import('./components/sections/CertificatesPage'));
 
 export const App: React.FC = () => {
   const {
     activeSection,
+    activeRoute,
     isScrolled,
     isProjectsRoute,
     focusedProjectId,
+    returnDestination,
     clearFocusedProject,
     navigateSection: handleNavigateSection,
     openProjects: handleOpenProjects,
+    openExperienceArchive: handleOpenExperienceArchive,
+    openCertificates: handleOpenCertificates,
     backToHome: handleBackToHome,
+    backToOrigin: handleBackToOrigin,
   } = usePortfolioNavigation();
 
   const [connectHint, setConnectHint] = useState<ConnectHint | null>(null);
 
-  useInteractiveChrome(isProjectsRoute ? 'projects' : 'home');
+  useInteractiveChrome(activeRoute ?? 'home');
 
   const handleDiscussProject = useCallback(
     (project: ProjectItem) => {
@@ -76,10 +82,16 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    document.title = isProjectsRoute
-      ? 'Projects — Siddartha Kailasa'
-      : 'Siddartha Kailasa — Portfolio';
-  }, [isProjectsRoute]);
+    if (activeRoute === 'projects') {
+      document.title = 'Projects — Siddartha Kailasa';
+    } else if (activeRoute === 'experience-archive') {
+      document.title = 'Experience & Field Reports — Siddartha Kailasa';
+    } else if (activeRoute === 'certificates') {
+      document.title = 'Certificates — Siddartha Kailasa';
+    } else {
+      document.title = 'Siddartha Kailasa — Portfolio';
+    }
+  }, [activeRoute]);
 
   const handleToggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
@@ -93,6 +105,7 @@ export const App: React.FC = () => {
 
       <GlobalHeader
         activeSection={activeSection}
+        activeRoute={activeRoute}
         isScrolled={isScrolled}
         isProjectsRoute={isProjectsRoute}
         theme={theme}
@@ -103,14 +116,32 @@ export const App: React.FC = () => {
         onOpenProjects={handleOpenProjects}
       />
 
-      {isProjectsRoute ? (
+      {activeRoute === 'projects' ? (
         <main id="main-content" tabIndex={-1} className="main-content">
           <Suspense fallback={<div className="projects-loading-fallback">Loading showcase...</div>}>
             <ProjectsPage
               focusedProjectId={focusedProjectId}
+              returnDestination={returnDestination}
               onClearFocusedProject={clearFocusedProject}
-              onBackToHome={handleBackToHome}
+              onBackToHome={handleBackToOrigin}
               onDiscussProject={handleDiscussProject}
+            />
+          </Suspense>
+        </main>
+      ) : activeRoute === 'experience-archive' ? (
+        <main id="main-content" tabIndex={-1} className="main-content">
+          <ExperienceSection
+            mode="full"
+            onOpenProjects={handleOpenProjects}
+            onBack={handleBackToOrigin}
+          />
+        </main>
+      ) : activeRoute === 'certificates' ? (
+        <main id="main-content" tabIndex={-1} className="main-content">
+          <Suspense fallback={<div className="projects-loading-fallback">Loading certificates...</div>}>
+            <CertificatesPage
+              onBack={handleBackToOrigin}
+              onOpenProjects={handleOpenProjects}
             />
           </Suspense>
         </main>
@@ -122,8 +153,15 @@ export const App: React.FC = () => {
             onScrollToAbout={() => handleNavigateSection('about')}
           />
           <AboutSection onOpenProjects={handleOpenProjects} />
-          <EducationSection onOpenProjects={handleOpenProjects} />
-          <ExperienceSection onOpenProjects={handleOpenProjects} />
+          <EducationSection
+            onOpenProjects={handleOpenProjects}
+            onOpenCertificates={handleOpenCertificates}
+          />
+          <ExperienceSection
+            mode="preview"
+            onOpenProjects={handleOpenProjects}
+            onOpenAllExperience={handleOpenExperienceArchive}
+          />
           <ConnectSection
             connectHint={connectHint}
             onClearConnectHint={() => setConnectHint(null)}
