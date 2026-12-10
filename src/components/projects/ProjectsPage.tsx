@@ -205,27 +205,25 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
             })}
           </div>
 
-          {/* Projects Grid */}
-          <div className="projects-grid">
+          {/* Alternating Showcase Rows: Live App Photo + Clickable Info */}
+          <div className="projects-showcase-list">
             {filteredProjects.map((project, idx) => {
               const contentBuilt = hasStage(idx + 1, 'content');
               const isCardLive = contentBuilt && activePreviewId === project.id && !selectedProject;
+              const isReversed = idx % 2 === 1;
+              const frameHost = project.liveUrl
+                ? project.liveUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')
+                : `github.com/kailasasiddartha/${project.id}`;
+
               return (
                 <article
                   key={project.id}
                   data-swarm-box={activeFilter === 'All' ? idx + 1 : undefined}
-                  className={`responsive-card swarm-target project-card spotlight-surface ${
-                    focusedProjectId === project.id ? 'project-card-highlighted' : ''
-                  } ${hasStage(idx + 1, 'box') ? 'swarm-built' : 'swarm-wireframe'}`}
-                  style={{
-                    background: 'var(--bg-card)',
-                    borderRadius: 'var(--radius-lg)',
-                    border: '1px solid var(--border-subtle)',
-                    boxShadow: 'var(--shadow-sm)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                  }}
+                  className={`swarm-target project-card project-showcase-row spotlight-surface ${
+                    isReversed ? 'is-reversed' : ''
+                  } ${focusedProjectId === project.id ? 'project-card-highlighted' : ''} ${
+                    hasStage(idx + 1, 'box') ? 'swarm-built' : 'swarm-wireframe'
+                  }`}
                   onPointerEnter={(e) => {
                     if (e.pointerType !== 'touch' && contentBuilt) {
                       setActivePreviewId(project.id);
@@ -247,155 +245,163 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                     }
                   }}
                 >
-                  <div className="project-card-body">
+                  {/* Visual Showcase Side: Live Web App Photo or Interactive Stage */}
+                  <div
+                    data-swarm-part="content"
+                    className={`swarm-part project-visual-col ${
+                      contentBuilt ? 'swarm-part-visible' : 'swarm-part-hidden'
+                    }`}
+                  >
+                    <div className="project-browser-frame">
+                      <div className="project-browser-bar">
+                        <div className="project-browser-dots" aria-hidden="true">
+                          <span />
+                          <span />
+                          <span />
+                        </div>
+                        <span className="project-browser-url">{frameHost}</span>
+                        <span className="project-browser-badge">
+                          {project.previewImage ? 'Live App' : 'Interactive'}
+                        </span>
+                      </div>
+
+                      {project.previewImage ? (
+                        project.liveUrl ? (
+                          <a
+                            href={project.liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="project-visual-shot-btn"
+                            aria-label={`Open live site for ${project.title}`}
+                          >
+                            <img
+                              src={project.previewImage}
+                              alt={`${project.title} live web application screenshot`}
+                              loading="lazy"
+                              className="project-visual-img"
+                            />
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedProject(project)}
+                            className="project-visual-shot-btn"
+                            aria-label={`Open complete details for ${project.title}`}
+                          >
+                            <img
+                              src={project.previewImage}
+                              alt={`${project.title} live web application screenshot`}
+                              loading="lazy"
+                              className="project-visual-img"
+                            />
+                          </button>
+                        )
+                      ) : (
+                        <div className="project-visual-interactive-wrap">
+                          <ProjectPreviewStage
+                            projectId={project.id}
+                            variant="compact"
+                            isActive={isCardLive}
+                            onActivate={() => {
+                              if (contentBuilt) {
+                                setActivePreviewId(project.id);
+                              }
+                            }}
+                            onToggleActive={() => {
+                              if (!contentBuilt) return;
+                              setActivePreviewId((prev) => (prev === project.id ? null : project.id));
+                            }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Info Side: Clicking anywhere on info opens complete details */}
+                  <div className="project-info-col">
                     <div
-                      data-swarm-part="content"
-                      className={`swarm-part project-card-content ${
+                      className={`swarm-part project-info-main ${
                         contentBuilt ? 'swarm-part-visible' : 'swarm-part-hidden'
                       }`}
                     >
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '8px',
-                          marginBottom: '14px',
-                        }}
-                      >
-                        <span
-                          style={{
-                            fontSize: '12px',
-                            fontWeight: 700,
-                            letterSpacing: '0.06em',
-                            textTransform: 'uppercase',
-                            color: 'var(--color-green)',
-                          }}
-                        >
-                          {project.category}
-                        </span>
-                        <span
-                          style={{
-                            padding: '4px 10px',
-                            borderRadius: 'var(--radius-full)',
-                            background: 'var(--bg-pill)',
-                            fontSize: '11px',
-                            fontWeight: 600,
-                            color: 'var(--text-secondary)',
-                          }}
-                        >
-                          {project.status}
-                        </span>
+                      <div className="project-info-meta-row">
+                        <span className="project-info-category">{project.category}</span>
+                        <span className="project-info-status">{project.status}</span>
                       </div>
 
-                      <h2 className="project-card-title">{project.title}</h2>
+                      <h2 className="project-card-title">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedProject(project)}
+                          className="project-info-card-trigger"
+                        >
+                          {project.title}
+                        </button>
+                      </h2>
+
+                      {project.event && <div className="project-info-event">{project.event}</div>}
 
                       <p className="project-card-tagline">{project.tagline}</p>
 
-                      <p className="project-card-desc">{project.description}</p>
-
-                      <div className="project-caseback-slot">
-                        <ProjectPreviewStage
-                          projectId={project.id}
-                          variant="compact"
-                          isActive={isCardLive}
-                          onActivate={() => {
-                            if (contentBuilt) {
-                              setActivePreviewId(project.id);
-                            }
-                          }}
-                          onToggleActive={() => {
-                            if (!contentBuilt) return;
-                            setActivePreviewId((prev) => (prev === project.id ? null : project.id));
-                          }}
-                        />
-                      </div>
+                      <p className="project-showcase-desc">{project.description}</p>
                     </div>
 
-                    {/* Tech Badges */}
                     <div
                       data-swarm-part="tags"
-                      className={`swarm-part ${
+                      className={`swarm-part project-showcase-tags ${
                         hasStage(idx + 1, 'tags') ? 'swarm-part-visible' : 'swarm-part-hidden'
                       }`}
-                      style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: '6px',
-                        marginBottom: '20px',
-                      }}
                     >
                       {project.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          style={{
-                            padding: '4px 10px',
-                            background: 'var(--bg-pill)',
-                            border: '1px solid var(--border-subtle)',
-                            borderRadius: 'var(--radius-full)',
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            color: 'var(--text-secondary)',
-                          }}
-                        >
+                        <span key={tag} className="project-showcase-tag">
                           {tag}
                         </span>
                       ))}
                     </div>
-                  </div>
 
-                  {/* Action Buttons */}
-                  <div
-                    data-swarm-part="links"
-                    className={`swarm-part ${
-                      hasStage(idx + 1, 'links') ? 'swarm-part-visible' : 'swarm-part-hidden'
-                    }`}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: '10px',
-                      paddingTop: '18px',
-                      borderTop: '1px solid var(--border-subtle)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-                      {project.githubUrl && (
-                        <a
-                          href={project.githubUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="project-btn-secondary"
-                        >
-                          <Github size={15} aria-hidden="true" />
-                          <span>Repository</span>
-                        </a>
-                      )}
-
-                      {project.liveUrl && (
-                        <a
-                          href={project.liveUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`${project.title} Live Site`}
-                          className="project-btn-primary"
-                        >
-                          <ExternalLink size={15} aria-hidden="true" />
-                          <span>Live Site</span>
-                        </a>
-                      )}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProject(project)}
-                      className="project-btn-case"
-                      aria-label={`View case study for ${project.title}`}
+                    <div
+                      data-swarm-part="links"
+                      className={`swarm-part project-showcase-actions ${
+                        hasStage(idx + 1, 'links') ? 'swarm-part-visible' : 'swarm-part-hidden'
+                      }`}
                     >
-                      <span>Case Study</span>
-                      <ArrowUpRight size={14} aria-hidden="true" />
-                    </button>
+                      <div className="project-showcase-ext-links">
+                        {project.githubUrl && (
+                          <a
+                            href={project.githubUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="project-btn-secondary"
+                          >
+                            <Github size={15} aria-hidden="true" />
+                            <span>Repository</span>
+                          </a>
+                        )}
+
+                        {project.liveUrl && (
+                          <a
+                            href={project.liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`${project.title} Live Site`}
+                            className="project-btn-primary"
+                          >
+                            <ExternalLink size={15} aria-hidden="true" />
+                            <span>Live Site</span>
+                          </a>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProject(project)}
+                        className="project-showcase-detail-hint"
+                        aria-label={`Complete details for ${project.title}`}
+                      >
+                        <span>Complete Details</span>
+                        <ArrowUpRight size={14} aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 </article>
               );

@@ -33,6 +33,7 @@ export interface ProjectItem {
   description: string;
   highlights?: string[];
   certificates?: string[];
+  previewImage?: string;
   event?: string;
   tags: string[];
   githubUrl?: string;
