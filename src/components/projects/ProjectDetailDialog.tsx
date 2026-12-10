@@ -64,8 +64,33 @@ export const ProjectDetailDialog: React.FC<ProjectDetailDialogProps> = ({
       };
     }
 
+    const handleWheel = (e: WheelEvent) => {
+      const body = dialog.querySelector<HTMLElement>('.project-dialog-body');
+      if (!body || !body.contains(e.target as Node) || body.scrollHeight <= body.clientHeight + 1) {
+        e.preventDefault();
+        return;
+      }
+      const atTop = body.scrollTop <= 0 && e.deltaY < 0;
+      const atBottom = body.scrollTop + body.clientHeight >= body.scrollHeight - 1 && e.deltaY > 0;
+      if (atTop || atBottom) {
+        e.preventDefault();
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      const body = dialog.querySelector<HTMLElement>('.project-dialog-body');
+      if (!body || !body.contains(e.target as Node) || body.scrollHeight <= body.clientHeight + 1) {
+        e.preventDefault();
+      }
+    };
+
+    dialog.addEventListener('wheel', handleWheel, { passive: false });
+    dialog.addEventListener('touchmove', handleTouchMove, { passive: false });
+
     return () => {
       dialog.removeEventListener('close', handleClose);
+      dialog.removeEventListener('wheel', handleWheel);
+      dialog.removeEventListener('touchmove', handleTouchMove);
       cleanupFallback?.();
     };
   }, [onClose]);

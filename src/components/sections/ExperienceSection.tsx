@@ -1,5 +1,4 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { ACHIEVEMENTS_DATA, CERTIFICATES_DATA } from '../../config/portfolioData';
 import { AchievementItem, ExperienceFilter } from '../../types';
 import {
@@ -81,30 +80,14 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
   }, [activeFilter, isFullPage]);
 
   const handleFilterChange = (filter: ExperienceFilter) => {
-    const applyFilter = () => {
-      setActiveFilter(filter);
-      setFlippedId((prev) => {
-        if (!prev || filter === 'All') return prev;
-        const stillVisible = ACHIEVEMENTS_DATA.some(
-          (item) => item.id === prev && matchesExperienceFilter(item, filter)
-        );
-        return stillVisible ? prev : null;
-      });
-    };
-
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const startVT = (document as Document & {
-      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
-    }).startViewTransition;
-
-    if (startVT && !reduced) {
-      const t = startVT.call(document, () => {
-        flushSync(applyFilter);
-      });
-      t.finished.catch(() => {});
-    } else {
-      applyFilter();
-    }
+    setActiveFilter(filter);
+    setFlippedId((prev) => {
+      if (!prev || filter === 'All') return prev;
+      const stillVisible = ACHIEVEMENTS_DATA.some(
+        (item) => item.id === prev && matchesExperienceFilter(item, filter)
+      );
+      return stillVisible ? prev : null;
+    });
   };
 
   const toggleFlip = (id: string, sourceFace: 'front' | 'back') => {
@@ -182,8 +165,8 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
 
           <p className="section-lead" style={{ marginBottom: '22px' }}>
             {isFullPage
-              ? 'All 10 hackathons, community operations, and developer workshops—click 01/02 Report ↗ on any card to flip vertically.'
-              : 'Highlighted awards and community leadership—click 01/02 Report ↗ to flip any card, or open the full archive.'}
+              ? 'All 10 hackathons, community operations, and developer workshops—click Field Report → on any card to flip.'
+              : 'Highlighted awards and community leadership—click Field Report → to flip any card, or open the full archive.'}
           </p>
 
           {/* Compact Telemetry Summary Strip */}

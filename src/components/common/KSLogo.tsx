@@ -1,6 +1,6 @@
 import React from 'react';
 
-export interface KSLogoProps {
+interface KSLogoProps {
   className?: string;
   theme?: 'light' | 'dark';
   color?: string;

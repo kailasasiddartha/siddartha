@@ -5,7 +5,7 @@ import { CertFilter, ExperienceFilter, SectionId } from '../types';
 export type PageRoute = 'projects' | 'experience-archive' | 'certificates';
 type Destination = SectionId | PageRoute;
 
-export interface ReturnAnchor {
+interface ReturnAnchor {
   destination: Destination;
   scrollY: number;
 }

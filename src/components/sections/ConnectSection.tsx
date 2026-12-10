@@ -9,14 +9,14 @@ import {
 } from 'lucide-react';
 import { PERSONAL_INFO } from '../../config/portfolioData';
 
-export const COLLABORATION_AREAS = [
+const COLLABORATION_AREAS = [
   'Hackathon Teams',
   'AI & Agentic Prototypes',
   'Full-Stack Web Apps',
   'Systems & Security',
 ] as const;
 
-export type CollaborationArea = (typeof COLLABORATION_AREAS)[number];
+type CollaborationArea = (typeof COLLABORATION_AREAS)[number];
 
 export interface ConnectHint {
   area?: CollaborationArea;

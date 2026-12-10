@@ -1,9 +1,9 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Activity, Eye, Layers, ShieldAlert, ShieldCheck, Users } from 'lucide-react';
 
-export type ProjectPreviewVariant = 'compact' | 'dialog';
+type ProjectPreviewVariant = 'compact' | 'dialog';
 
-export interface ProjectPreviewStageProps {
+interface ProjectPreviewStageProps {
   projectId: string;
   variant?: ProjectPreviewVariant;
   isActive?: boolean;
