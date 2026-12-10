@@ -34,6 +34,11 @@ export interface ProjectItem {
   highlights?: string[];
   certificates?: string[];
   previewImage?: string;
+  previewImagesByTime?: {
+    morning: string;
+    afternoon: string;
+    evening: string;
+  };
   event?: string;
   tags: string[];
   githubUrl?: string;

@@ -395,7 +395,12 @@ export const PROJECTS_DATA: ProjectItem[] = [
       "AAROHAN'25 (Pragnya 2025) — Certificate of Participation (GRIET IEEE Student Branch)",
     ],
     tags: ['React', 'JavaScript', 'Vite', 'Framer Motion', 'EdTech', 'FinTech'],
-    previewImage: '/projects/finteens.jpg',
+    previewImage: '/projects/finteens-evening.jpg',
+    previewImagesByTime: {
+      morning: '/projects/finteens-morning.jpg',
+      afternoon: '/projects/finteens-afternoon.jpg',
+      evening: '/projects/finteens-evening.jpg',
+    },
     githubUrl: 'https://github.com/kailasasiddartha/FinTeens',
     liveUrl: 'https://kailasasiddartha.github.io/FinTeens/',
     category: 'Web Applications & EdTech',

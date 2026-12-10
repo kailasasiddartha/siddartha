@@ -28,6 +28,15 @@ const DESTINATION_LABELS: Record<SectionId | PageRoute, string> = {
 
 type FilterCategory = 'All' | 'AI & Data' | 'Web Apps' | '3D & Systems';
 
+function getTimeAwarePreviewImage(project: ProjectItem, hour: number): string | undefined {
+  if (project.previewImagesByTime) {
+    if (hour >= 5 && hour < 12) return project.previewImagesByTime.morning;
+    if (hour >= 12 && hour < 17) return project.previewImagesByTime.afternoon;
+    return project.previewImagesByTime.evening;
+  }
+  return project.previewImage;
+}
+
 const FILTER_OPTIONS: FilterCategory[] = ['All', 'AI & Data', 'Web Apps', '3D & Systems'];
 
 function matchesFilter(project: ProjectItem, filter: FilterCategory): boolean {
@@ -214,6 +223,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
               const frameHost = project.liveUrl
                 ? project.liveUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')
                 : `github.com/kailasasiddartha/${project.id}`;
+              const previewSrc = getTimeAwarePreviewImage(project, new Date().getHours());
 
               return (
                 <article
@@ -261,11 +271,11 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                         </div>
                         <span className="project-browser-url">{frameHost}</span>
                         <span className="project-browser-badge">
-                          {project.previewImage ? 'Live App' : 'Interactive'}
+                          {previewSrc ? 'Live App' : 'Interactive'}
                         </span>
                       </div>
 
-                      {project.previewImage ? (
+                      {previewSrc ? (
                         project.liveUrl ? (
                           <a
                             href={project.liveUrl}
@@ -275,7 +285,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                             aria-label={`Open live site for ${project.title}`}
                           >
                             <img
-                              src={project.previewImage}
+                              src={previewSrc}
                               alt={`${project.title} live web application screenshot`}
                               loading="lazy"
                               className="project-visual-img"
@@ -289,7 +299,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                             aria-label={`Open complete details for ${project.title}`}
                           >
                             <img
-                              src={project.previewImage}
+                              src={previewSrc}
                               alt={`${project.title} live web application screenshot`}
                               loading="lazy"
                               className="project-visual-img"

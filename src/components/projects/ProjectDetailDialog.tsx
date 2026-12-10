@@ -97,57 +97,61 @@ export const ProjectDetailDialog: React.FC<ProjectDetailDialogProps> = ({
           </div>
 
           <div className="project-dialog-body">
-            <h1 id="project-dialog-title" className="project-dialog-title">
-              {project.title}
-            </h1>
+            <div className="project-dialog-col-main">
+              <h1 id="project-dialog-title" className="project-dialog-title">
+                {project.title}
+              </h1>
 
-            <p className="project-dialog-tagline">{project.tagline}</p>
+              <p className="project-dialog-tagline">{project.tagline}</p>
 
-            {project.event && (
-              <div className="project-dialog-event">
-                <Award size={15} aria-hidden="true" />
-                <span>{project.event}</span>
+              {project.event && (
+                <div className="project-dialog-event">
+                  <Award size={15} aria-hidden="true" />
+                  <span>{project.event}</span>
+                </div>
+              )}
+
+              <p className="project-dialog-description">{project.description}</p>
+
+              <ProjectPreviewStage projectId={project.id} variant="dialog" isActive={Boolean(project)} />
+            </div>
+
+            <div className="project-dialog-col-details">
+              {project.highlights && project.highlights.length > 0 && (
+                <div className="project-dialog-highlights">
+                  <h2 className="project-dialog-subhead">Key Highlights</h2>
+                  <ul>
+                    {project.highlights.map((hl) => (
+                      <li key={hl}>
+                        <CheckCircle2 size={15} aria-hidden="true" />
+                        <span>{hl}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {project.certificates && project.certificates.length > 0 && (
+                <div className="project-dialog-highlights">
+                  <h2 className="project-dialog-subhead">Verified Certificates</h2>
+                  <ul>
+                    {project.certificates.map((cert) => (
+                      <li key={cert}>
+                        <Award size={15} aria-hidden="true" />
+                        <span>{cert}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="project-dialog-tags">
+                {project.tags.map((tag) => (
+                  <span key={tag} className="project-dialog-tag">
+                    {tag}
+                  </span>
+                ))}
               </div>
-            )}
-
-            <p className="project-dialog-description">{project.description}</p>
-
-            <ProjectPreviewStage projectId={project.id} variant="dialog" isActive={Boolean(project)} />
-
-            {project.highlights && project.highlights.length > 0 && (
-              <div className="project-dialog-highlights">
-                <h2 className="project-dialog-subhead">Key Highlights</h2>
-                <ul>
-                  {project.highlights.map((hl) => (
-                    <li key={hl}>
-                      <CheckCircle2 size={15} aria-hidden="true" />
-                      <span>{hl}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {project.certificates && project.certificates.length > 0 && (
-              <div className="project-dialog-highlights">
-                <h2 className="project-dialog-subhead">Verified Certificates</h2>
-                <ul>
-                  {project.certificates.map((cert) => (
-                    <li key={cert}>
-                      <Award size={15} aria-hidden="true" />
-                      <span>{cert}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <div className="project-dialog-tags">
-              {project.tags.map((tag) => (
-                <span key={tag} className="project-dialog-tag">
-                  {tag}
-                </span>
-              ))}
             </div>
           </div>
 

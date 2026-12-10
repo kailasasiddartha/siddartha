@@ -2753,7 +2753,7 @@ button:focus-visible, a:focus-visible {
 /* Native Project Case-Study Modal (<dialog>) */
 .project-dialog {
   margin: auto;
-  width: min(720px, calc(100vw - 32px));
+  width: min(980px, calc(100vw - 40px));
   max-height: calc(100dvh - 48px);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
@@ -2796,7 +2796,7 @@ dialog::backdrop {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 18px 28px 14px;
+  padding: 14px 26px 12px;
   border-bottom: 1px solid var(--border-subtle);
   background: var(--bg-card);
 }
@@ -2808,7 +2808,20 @@ dialog::backdrop {
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
-  padding: 22px 28px;
+  padding: 20px 26px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.project-dialog-col-main,
+.project-dialog-col-details {
+  min-width: 0;
+}
+
+.project-dialog-col-main .preview-stage {
+  margin-bottom: 0;
 }
 
 .project-dialog-meta {
@@ -2946,12 +2959,12 @@ dialog::backdrop {
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 14px 28px 18px;
+  padding: 12px 26px 16px;
   border-top: 1px solid var(--border-subtle);
   background: var(--bg-card);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 780px) {
   .projects-page-wrapper {
     padding-top: 96px;
   }
@@ -2963,6 +2976,8 @@ dialog::backdrop {
     padding: 14px 18px 12px;
   }
   .project-dialog-body {
+    grid-template-columns: 1fr;
+    gap: 18px;
     padding: 18px;
   }
   .project-dialog-actions {
