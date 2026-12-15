@@ -196,7 +196,7 @@ export function updateCableTubeGeometry(
   const end = new THREE.Vector3(0, CABLE_BOTTOM_ANCHOR_Y, 0);
 
   const curve = new THREE.CatmullRomCurve3([start, tangentTop, mid, approach, end]);
-  const nextGeometry = new THREE.TubeGeometry(curve, 20, 0.036, 12, false);
+  const nextGeometry = new THREE.TubeGeometry(curve, 20, 0.048, 12, false);
   const prevGeometry = cableMesh.geometry;
   cableMesh.geometry = nextGeometry;
   prevGeometry.dispose();
@@ -635,7 +635,7 @@ function buildUsbCable(
     new THREE.Vector3(0, CABLE_BOTTOM_ANCHOR_Y, 0),
   ]);
   const cableMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(initialCurve, 20, 0.036, 12, false),
+    new THREE.TubeGeometry(initialCurve, 20, 0.048, 12, false),
     materials.cable,
   );
   scene.add(cableMesh);
