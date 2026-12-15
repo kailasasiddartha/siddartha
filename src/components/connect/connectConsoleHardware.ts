@@ -300,11 +300,11 @@ function createSmileyTexture(track: TrackDisposable): THREE.CanvasTexture {
   return tex;
 }
 
-function createRoundedRectPlaneGeometry(
+function createRoundedRectShape(
   width: number,
   height: number,
   radius: number,
-): THREE.ShapeGeometry {
+): THREE.Shape {
   const w = width / 2;
   const h = height / 2;
   const r = Math.min(radius, w, h);
@@ -318,8 +318,17 @@ function createRoundedRectPlaneGeometry(
   shape.quadraticCurveTo(-w, h, -w, h - r);
   shape.lineTo(-w, -h + r);
   shape.quadraticCurveTo(-w, -h, -w + r, -h);
+  return shape;
+}
 
-  const geom = new THREE.ShapeGeometry(shape, 16);
+function createRoundedRectPlaneGeometry(
+  width: number,
+  height: number,
+  radius: number,
+): THREE.ShapeGeometry {
+  const w = width / 2;
+  const h = height / 2;
+  const geom = new THREE.ShapeGeometry(createRoundedRectShape(width, height, radius), 32);
   const pos = geom.attributes.position;
   const uvs = new Float32Array(pos.count * 2);
   for (let i = 0; i < pos.count; i++) {
@@ -366,9 +375,15 @@ function buildChassisAndScreen(
   rearSeamMesh.position.set(0, -0.22, -0.231);
   consoleGroup.add(rearSeamMesh);
 
-  const bezelGeom = track(new RoundedBoxGeometry(2.02, 1.40, 0.024, 8, 0.08));
+  const bezelGeom = track(
+    new THREE.ExtrudeGeometry(createRoundedRectShape(2.04, 1.42, 0.09), {
+      depth: 0.018,
+      bevelEnabled: false,
+      curveSegments: 32,
+    }),
+  );
   const bezelMesh = new THREE.Mesh(bezelGeom, materials.bezel);
-  bezelMesh.position.set(0, SCREEN_CENTER_Y, 0.221);
+  bezelMesh.position.set(0, SCREEN_CENTER_Y, 0.215);
   consoleGroup.add(bezelMesh);
   registerInteractive(bezelMesh, 'body');
 

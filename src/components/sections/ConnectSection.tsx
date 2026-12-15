@@ -447,14 +447,6 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
       id="connect"
       className="portfolio-section connect-stage-section connect-video-stage"
     >
-      <div className="connect-ambient-particles" aria-hidden="true">
-        <span className="connect-particle connect-particle-sq" style={{ top: '34%', left: '25%' }} />
-        <span className="connect-particle connect-particle-dot" style={{ top: '24%', left: '37%' }} />
-        <span className="connect-particle connect-particle-dot" style={{ top: '35%', right: '29%' }} />
-        <span className="connect-particle connect-particle-dot" style={{ bottom: '23%', left: '27%' }} />
-        <span className="connect-particle connect-particle-dot" style={{ bottom: '20%', right: '30%' }} />
-        <span className="connect-particle connect-particle-star" style={{ bottom: '12%', right: '8%' }} />
-      </div>
       <div className="section-container connect-stage-container">
         <div className="connect-stage-content reveal-card">
           <h2 className="connect-stage-heading">Get in touch</h2>
