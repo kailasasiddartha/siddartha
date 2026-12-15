@@ -489,9 +489,6 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
           </div>
 
           <div className="connect-cable-dock" data-state={powerState}>
-            {powerState !== 'standby' && (
-              <span className="connect-cable-stem" aria-hidden="true" />
-            )}
             <button
               type="button"
               onClick={handleTogglePower}
