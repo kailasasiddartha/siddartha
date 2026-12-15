@@ -3419,8 +3419,8 @@ dialog::backdrop {
 
 /* Site Footer */
 .site-footer {
-  border-top: 1px solid var(--border-subtle);
-  background-color: var(--bg-primary);
+  border-top: none;
+  background: transparent;
   position: relative;
   z-index: 10;
 }
