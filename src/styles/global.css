@@ -641,10 +641,10 @@ button:focus-visible, a:focus-visible {
   transition: background 0.25s ease;
 }
 
-/* Clean solid header matching footer across all pages and themes (no gradient shade) */
+/* Keep floating header transparent with no box or shade */
 .floating-navbar-wrapper.scrolled {
-  background-color: var(--bg-primary);
-  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
+  border-bottom: none;
 }
 
 .floating-navbar-inner {
