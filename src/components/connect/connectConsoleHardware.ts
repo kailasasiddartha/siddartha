@@ -375,18 +375,6 @@ function buildChassisAndScreen(
   rearSeamMesh.position.set(0, -0.22, -0.231);
   consoleGroup.add(rearSeamMesh);
 
-  const bezelGeom = track(
-    new THREE.ExtrudeGeometry(createRoundedRectShape(2.04, 1.42, 0.09), {
-      depth: 0.018,
-      bevelEnabled: false,
-      curveSegments: 32,
-    }),
-  );
-  const bezelMesh = new THREE.Mesh(bezelGeom, materials.bezel);
-  bezelMesh.position.set(0, SCREEN_CENTER_Y, 0.215);
-  consoleGroup.add(bezelMesh);
-  registerInteractive(bezelMesh, 'body');
-
   const screenGeom = track(createRoundedRectPlaneGeometry(1.94, 1.34, 0.06));
   const screenMesh = new THREE.Mesh(screenGeom, materials.screen);
   screenMesh.position.set(0, SCREEN_CENTER_Y, 0.235);
