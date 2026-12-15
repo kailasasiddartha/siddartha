@@ -3,17 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="light" />
     <script>
       (function () {
-        var theme = 'light';
         try {
-          var saved = localStorage.getItem('sk_portfolio_theme');
-          if (saved === 'dark' || saved === 'light') theme = saved;
+          localStorage.removeItem('sk_portfolio_theme');
         } catch (e) {}
-        document.documentElement.setAttribute('data-theme', theme);
-        var meta = document.querySelector('meta[name="color-scheme"]');
-        if (meta) meta.setAttribute('content', theme);
+        document.documentElement.setAttribute('data-theme', 'light');
       })();
     </script>
     <link rel="icon" type="image/png" href="/favicon.png?v=2" />

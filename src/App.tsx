@@ -73,37 +73,12 @@ export const App: React.FC = () => {
     [handleNavigateSection]
   );
 
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    try {
-      const saved = localStorage.getItem('sk_portfolio_theme');
-      if (saved === 'dark' || saved === 'light') return saved;
-    } catch {
-      // Storage can be blocked by browser privacy settings.
-    }
-    return 'light';
-  });
-
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.setAttribute('data-theme', 'light');
     const meta = document.querySelector('meta[name="color-scheme"]');
     if (meta) {
-      meta.setAttribute('content', theme);
+      meta.setAttribute('content', 'light');
     }
-    try {
-      localStorage.setItem('sk_portfolio_theme', theme);
-    } catch {
-      // Ignore storage errors under strict privacy settings.
-    }
-  }, [theme]);
-
-  useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === 'sk_portfolio_theme' && (e.newValue === 'light' || e.newValue === 'dark')) {
-        setTheme(e.newValue);
-      }
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   useEffect(() => {
@@ -118,10 +93,6 @@ export const App: React.FC = () => {
     }
   }, [activeRoute]);
 
-  const handleToggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  }, []);
-
   return (
     <div className="app-shell">
       <a href="#main-content" className="skip-link visually-hidden">
@@ -133,8 +104,6 @@ export const App: React.FC = () => {
         activeRoute={activeRoute}
         isScrolled={isScrolled}
         isProjectsRoute={isProjectsRoute}
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
         onPreloadProjects={() => void preloadProjectsPage()}
         onNavigateSection={handleNavigateSection}
         onNavigateHome={handleBackToHome}
@@ -192,7 +161,7 @@ export const App: React.FC = () => {
           <ConnectSection
             connectHint={connectHint}
             onClearConnectHint={() => setConnectHint(null)}
-            theme={theme}
+            theme="light"
           />
         </main>
       )}

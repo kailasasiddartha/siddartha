@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Sun, Moon } from 'lucide-react';
 import { KSLogo } from '../common/KSLogo';
 import { SectionId } from '../../types';
 import { PageRoute } from '../../routes/usePortfolioNavigation';
@@ -9,8 +8,6 @@ interface GlobalHeaderProps {
   activeRoute: PageRoute | null;
   isScrolled: boolean;
   isProjectsRoute: boolean;
-  theme: 'light' | 'dark';
-  onToggleTheme: () => void;
   onPreloadProjects?: () => void;
   onNavigateSection: (section: SectionId) => void;
   onNavigateHome: () => void;
@@ -39,8 +36,6 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
   activeRoute,
   isScrolled,
   isProjectsRoute,
-  theme,
-  onToggleTheme,
   onPreloadProjects,
   onNavigateSection,
   onNavigateHome,
@@ -125,7 +120,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
             aria-label="Siddartha Kailasa Home"
             className="floating-logo-link"
           >
-            <KSLogo className="ks-brand-logo" theme={theme} />
+            <KSLogo className="ks-brand-logo" theme="light" />
           </a>
         </div>
 
@@ -162,19 +157,6 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
               );
             })}
           </nav>
-
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
-            className="floating-theme-toggle"
-          >
-            {theme === 'dark' ? (
-              <Sun size={16} strokeWidth={2.2} aria-hidden="true" />
-            ) : (
-              <Moon size={16} strokeWidth={2.2} aria-hidden="true" />
-            )}
-          </button>
         </div>
       </div>
     </header>
