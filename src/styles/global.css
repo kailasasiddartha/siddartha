@@ -2008,8 +2008,8 @@ button:focus-visible, a:focus-visible {
 
 #connect.connect-video-stage,
 [data-theme='dark'] #connect.connect-video-stage {
-  background-color: #EA3A18;
-  background-image: radial-gradient(ellipse 75% 60% at 50% 42%, #F34B24 0%, #EA3A18 58%, #D62C0D 100%);
+  background-color: #FF3B14;
+  background-image: radial-gradient(ellipse 75% 60% at 50% 44%, #FF5228 0%, #FF3B14 58%, #E62C08 100%);
 }
 
 /* Connect Section: Interactive 3D Console Stage */
@@ -2146,8 +2146,8 @@ button:focus-visible, a:focus-visible {
 .connect-console-stage {
   position: relative;
   width: 100%;
-  max-width: 720px;
-  height: clamp(340px, 52vw, 460px);
+  max-width: 780px;
+  height: clamp(420px, 60vh, 540px);
   border-radius: 24px;
   overflow: hidden;
   outline: none;

@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
-  CONSOLE_ACTIONS,
   SCREEN_HEIGHT,
   SCREEN_WIDTH,
   hitTestScreenUv,
@@ -9,6 +8,7 @@ import {
   type ConnectTopic,
   type ConsoleActionId,
   type ConsolePowerState,
+  type ConsoleTriggerId,
 } from './connectConsoleModel';
 import {
   CAMERA_FOV_DEG,
@@ -22,7 +22,6 @@ import {
   clamp,
   clampDragYawOffset,
   computeCameraPlacement,
-  normalizeActionIndex,
   stepSpring,
   type ConsoleTheme,
   type InteractiveTargetKey,
@@ -49,7 +48,7 @@ export interface ConnectConsoleControllerProps {
   onTogglePower: () => void;
   onMoveSelection: (delta: 1 | -1) => void;
   onCycleTopic: (delta: 1 | -1) => void;
-  onTriggerAction: (actionId: ConsoleActionId) => void;
+  onTriggerAction: (actionId: ConsoleTriggerId) => void;
   onClearProjectHint: () => void;
   onContextLost: () => void;
 }
@@ -135,9 +134,9 @@ function dispatchConsoleClick(
       triggerButtonPress('dpad-right');
       current.onCycleTopic(1);
       break;
-    case 'btn-email':
-      triggerButtonPress('btn-email');
-      current.onTriggerAction('email');
+    case 'btn-instagram':
+      triggerButtonPress('btn-instagram');
+      current.onTriggerAction('instagram');
       break;
     case 'btn-linkedin':
       triggerButtonPress('btn-linkedin');
@@ -147,14 +146,6 @@ function dispatchConsoleClick(
       triggerButtonPress('btn-github');
       current.onTriggerAction('github');
       break;
-    case 'dpad-ok': {
-      triggerButtonPress('dpad-ok');
-      const action = CONSOLE_ACTIONS[normalizeActionIndex(current.selectedIndex)];
-      if (action) {
-        current.onTriggerAction(action.id);
-      }
-      break;
-    }
     case 'dial':
       triggerButtonPress('dial');
       current.onCycleTopic(1);
@@ -280,6 +271,7 @@ export function createConnectConsoleController(
   const {
     consoleGroup,
     dialGroup,
+    usbPlugGroup,
     cableMesh,
     interactiveMeshes,
     raycastTargets,
@@ -517,8 +509,10 @@ export function createConnectConsoleController(
 
     consoleGroup.rotation.set(pitch, yaw, roll);
     dialGroup.rotation.z = dialAngle;
-    cableMesh.visible = current.powerState !== 'standby';
-    if (cableMesh.visible) {
+    const isPlugged = current.powerState !== 'standby';
+    usbPlugGroup.visible = isPlugged;
+    cableMesh.visible = isPlugged;
+    if (isPlugged) {
       syncCableToPose();
     }
 

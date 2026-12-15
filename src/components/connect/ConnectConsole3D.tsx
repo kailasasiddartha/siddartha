@@ -2,8 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import {
   CONNECT_TOPICS,
   type ConnectTopic,
-  type ConsoleActionId,
   type ConsolePowerState,
+  type ConsoleTriggerId,
 } from './connectConsoleModel';
 import {
   createConnectConsoleController,
@@ -23,7 +23,7 @@ export interface ConnectConsole3DProps {
   onTogglePower: () => void;
   onMoveSelection: (delta: 1 | -1) => void;
   onCycleTopic: (delta: 1 | -1) => void;
-  onTriggerAction: (actionId: ConsoleActionId) => void;
+  onTriggerAction: (actionId: ConsoleTriggerId) => void;
   onClearProjectHint: () => void;
   onContextLost: () => void;
 }

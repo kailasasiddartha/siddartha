@@ -27,6 +27,7 @@ export const PERSONAL_INFO: PersonalInfo = {
     email: 'kailasasiddartha@gmail.com',
     github: 'https://github.com/kailasasiddartha',
     linkedin: 'https://www.linkedin.com/in/siddarthakailasa',
+    instagram: 'https://www.instagram.com/siddartha_kailasa/',
     location: 'Hyderabad, India',
     availability: 'Open to technical discussions, hackathons & project collaborations'
   }

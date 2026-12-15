@@ -14,6 +14,7 @@ export interface ContactInfo {
   email: string;
   github: string;
   linkedin: string;
+  instagram: string;
   location: string;
   availability: string;
 }

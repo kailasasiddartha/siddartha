@@ -44,6 +44,7 @@ export interface ConsoleMaterials {
 export interface HardwareRig {
   consoleGroup: THREE.Group;
   dialGroup: THREE.Group;
+  usbPlugGroup: THREE.Group;
   cableMesh: THREE.Mesh;
   interactiveMeshes: Map<THREE.Object3D, InteractiveTargetKey>;
   raycastTargets: THREE.Object3D[];
@@ -107,11 +108,11 @@ function createRoundedRectLipGeometry(
 export function createConsoleMaterials(): ConsoleMaterials {
   return {
     chassis: new THREE.MeshPhysicalMaterial({
-      color: '#1A1C23',
-      roughness: 0.4,
-      metalness: 0.12,
-      clearcoat: 0.16,
-      clearcoatRoughness: 0.42,
+      color: '#FF4A14',
+      roughness: 0.34,
+      metalness: 0.04,
+      clearcoat: 0.24,
+      clearcoatRoughness: 0.32,
     }),
     bezel: new THREE.MeshStandardMaterial({
       color: '#0D0F14',
@@ -219,13 +220,13 @@ export function applyConsoleThemeMaterials(
 }
 
 export function addStudioLights(scene: THREE.Scene): void {
-  const hemiLight = new THREE.HemisphereLight('#F8FAFC', '#1E293B', 0.45);
-  const keyLight = new THREE.DirectionalLight('#FFFFFF', 1.35);
-  keyLight.position.set(3.2, 4.5, 5.2);
-  const rimLight = new THREE.DirectionalLight('#93C5FD', 0.95);
-  rimLight.position.set(-3.8, 2.0, -3.2);
-  const fillLight = new THREE.DirectionalLight('#CBD5E1', 0.42);
-  fillLight.position.set(0.8, -3.2, 3.0);
+  const hemiLight = new THREE.HemisphereLight('#FFF5EE', '#3B180E', 0.38);
+  const keyLight = new THREE.DirectionalLight('#FFF8F2', 1.15);
+  keyLight.position.set(3.0, 4.2, 5.4);
+  const rimLight = new THREE.DirectionalLight('#FFD6C2', 0.65);
+  rimLight.position.set(-3.6, 2.2, -2.8);
+  const fillLight = new THREE.DirectionalLight('#FFE4D6', 0.32);
+  fillLight.position.set(0.8, -3.0, 3.0);
   scene.add(hemiLight, keyLight, rimLight, fillLight);
 }
 
@@ -261,14 +262,17 @@ function createButtonIconTexture(
     ctx.clearRect(0, 0, 128, 128);
     ctx.strokeStyle = '#FFF8F2';
     ctx.fillStyle = '#FFF8F2';
-    ctx.lineWidth = 6;
-    if (symbol === 'email') {
-      ctx.strokeRect(26, 36, 76, 56);
+    ctx.lineWidth = 7;
+    if (symbol === 'instagram') {
       ctx.beginPath();
-      ctx.moveTo(26, 40);
-      ctx.lineTo(64, 68);
-      ctx.lineTo(102, 40);
+      ctx.roundRect(28, 28, 72, 72, 20);
       ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(64, 64, 17, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(85, 43, 4.5, 0, Math.PI * 2);
+      ctx.fill();
     } else if (symbol === 'linkedin') {
       ctx.font = '800 56px "Plus Jakarta Sans", sans-serif';
       ctx.textAlign = 'center';
@@ -395,28 +399,21 @@ function buildDpadAndSpeaker(
   track: TrackDisposable,
   registerInteractive: RegisterInteractive,
   controlMotion: Record<PressableControlKey, ControlMotionState>,
-  _dummy: THREE.Object3D,
 ): void {
-  const btnWellGeom = track(new THREE.CylinderGeometry(0.118, 0.122, 0.01, 24));
-  const btnGeom = track(new THREE.CylinderGeometry(0.104, 0.108, 0.048, 24));
-  const iconPlaneGeom = track(new THREE.PlaneGeometry(0.13, 0.13));
+  const btnGeom = track(new THREE.CylinderGeometry(0.106, 0.112, 0.048, 28));
+  const iconPlaneGeom = track(new THREE.PlaneGeometry(0.135, 0.135));
 
   const socialButtons: Array<{
-    key: 'btn-email' | 'btn-linkedin' | 'btn-github';
-    symbol: 'email' | 'linkedin' | 'github';
+    key: 'btn-instagram' | 'btn-linkedin' | 'btn-github';
+    symbol: 'instagram' | 'linkedin' | 'github';
     x: number;
   }> = [
-    { key: 'btn-email', symbol: 'email', x: -0.82 },
-    { key: 'btn-linkedin', symbol: 'linkedin', x: -0.54 },
-    { key: 'btn-github', symbol: 'github', x: -0.26 },
+    { key: 'btn-instagram', symbol: 'instagram', x: -0.82 },
+    { key: 'btn-linkedin', symbol: 'linkedin', x: -0.53 },
+    { key: 'btn-github', symbol: 'github', x: -0.24 },
   ];
 
   socialButtons.forEach((spec) => {
-    const well = new THREE.Mesh(btnWellGeom, materials.recess);
-    well.rotation.x = Math.PI / 2;
-    well.position.set(spec.x, DPAD_CENTER_Y, 0.168);
-    consoleGroup.add(well);
-
     const btnGroup = new THREE.Group();
     btnGroup.position.set(spec.x, DPAD_CENTER_Y, 0.184);
     const btnMesh = new THREE.Mesh(btnGeom, materials.button);
@@ -500,26 +497,19 @@ function buildRotaryDial(
   track: TrackDisposable,
   registerInteractive: RegisterInteractive,
   controlMotion: Record<PressableControlKey, ControlMotionState>,
-  _dummy: THREE.Object3D,
 ): THREE.Group {
-  const dialWellGeom = track(new THREE.CylinderGeometry(0.39, 0.4, 0.012, 48));
-  const dialWell = new THREE.Mesh(dialWellGeom, materials.recess);
-  dialWell.rotation.x = Math.PI / 2;
-  dialWell.position.set(DIAL_CENTER_X, DIAL_CENTER_Y, 0.168);
-  consoleGroup.add(dialWell);
-
   const dialGroup = new THREE.Group();
-  dialGroup.position.set(DIAL_CENTER_X, DIAL_CENTER_Y, 0.176);
+  dialGroup.position.set(DIAL_CENTER_X, DIAL_CENTER_Y, 0.174);
   consoleGroup.add(dialGroup);
 
-  const dialBodyGeom = track(new THREE.CylinderGeometry(0.355, 0.37, 0.075, 48));
+  const dialBodyGeom = track(new THREE.CylinderGeometry(0.365, 0.38, 0.075, 48));
   const dialBodyMesh = new THREE.Mesh(dialBodyGeom, materials.dial);
   dialBodyMesh.rotation.x = Math.PI / 2;
   dialBodyMesh.position.z = 0.032;
 
-  const dialNotchGeom = track(new RoundedBoxGeometry(0.036, 0.095, 0.012, 2, 0.012));
+  const dialNotchGeom = track(new RoundedBoxGeometry(0.03, 0.085, 0.01, 2, 0.01));
   const dialNotchMesh = new THREE.Mesh(dialNotchGeom, materials.dialNotch);
-  dialNotchMesh.position.set(0, 0.21, 0.07);
+  dialNotchMesh.position.set(0, 0.22, 0.07);
 
   dialGroup.add(dialBodyMesh, dialNotchMesh);
   registerInteractive(dialBodyMesh, 'dial');
@@ -533,7 +523,7 @@ function buildRotaryDial(
   consoleGroup.add(sideWheelMesh);
   registerInteractive(sideWheelMesh, 'dial');
 
-  controlMotion.dial = { target: dialGroup, restZ: 0.176, offsetZ: 0, velZ: 0 };
+  controlMotion.dial = { target: dialGroup, restZ: 0.174, offsetZ: 0, velZ: 0 };
   return dialGroup;
 }
 
@@ -542,21 +532,29 @@ function buildUsbCable(
   consoleGroup: THREE.Group,
   materials: ConsoleMaterials,
   track: TrackDisposable,
-): THREE.Mesh {
-  const usbCollarGeom = track(new RoundedBoxGeometry(0.32, 0.09, 0.16, 3, 0.03));
+): { usbPlugGroup: THREE.Group; cableMesh: THREE.Mesh } {
+  // Flush USB-C slot visible on bottom chassis when unplugged
+  const usbPortGeom = track(new RoundedBoxGeometry(0.24, 0.02, 0.09, 2, 0.008));
+  const usbPortMesh = new THREE.Mesh(usbPortGeom, materials.detail);
+  usbPortMesh.position.set(0, -1.325, 0);
+  consoleGroup.add(usbPortMesh);
+
+  const usbPlugGroup = new THREE.Group();
+  const usbCollarGeom = track(new RoundedBoxGeometry(0.3, 0.09, 0.15, 3, 0.03));
   const usbCollarMesh = new THREE.Mesh(usbCollarGeom, materials.cableCollar);
   usbCollarMesh.position.set(0, -1.36, 0);
-  consoleGroup.add(usbCollarMesh);
 
   // Top radius 0.064 meets collar; bottom radius 0.044 tapers cleanly to the 0.034 cable
   const usbBootGeom = track(new THREE.CylinderGeometry(0.064, 0.044, 0.12, 16));
   const usbBootMesh = new THREE.Mesh(usbBootGeom, materials.cableCollar);
   usbBootMesh.position.set(0, -1.44, 0);
-  consoleGroup.add(usbBootMesh);
+
+  usbPlugGroup.add(usbCollarMesh, usbBootMesh);
+  consoleGroup.add(usbPlugGroup);
 
   const initialCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, -1.43, 0),
-    new THREE.Vector3(0, -1.86, 0),
+    new THREE.Vector3(0, -1.78, 0),
     new THREE.Vector3(0, CABLE_BOTTOM_ANCHOR_Y, 0),
   ]);
   const cableMesh = new THREE.Mesh(
@@ -564,7 +562,7 @@ function buildUsbCable(
     materials.cable,
   );
   scene.add(cableMesh);
-  return cableMesh;
+  return { usbPlugGroup, cableMesh };
 }
 
 export function buildConsoleHardwareRig(
@@ -583,7 +581,6 @@ export function buildConsoleHardwareRig(
   };
 
   const controlMotion = {} as Record<PressableControlKey, ControlMotionState>;
-  const dummy = new THREE.Object3D();
 
   buildChassisAndScreen(consoleGroup, materials, track, registerInteractive);
   buildDpadAndSpeaker(
@@ -592,7 +589,6 @@ export function buildConsoleHardwareRig(
     track,
     registerInteractive,
     controlMotion,
-    dummy,
   );
   buildPowerAndLed(
     consoleGroup,
@@ -607,13 +603,18 @@ export function buildConsoleHardwareRig(
     track,
     registerInteractive,
     controlMotion,
-    dummy,
   );
-  const cableMesh = buildUsbCable(scene, consoleGroup, materials, track);
+  const { usbPlugGroup, cableMesh } = buildUsbCable(
+    scene,
+    consoleGroup,
+    materials,
+    track,
+  );
 
   return {
     consoleGroup,
     dialGroup,
+    usbPlugGroup,
     cableMesh,
     interactiveMeshes,
     raycastTargets,

@@ -16,6 +16,7 @@ export type ConnectTopic = (typeof CONNECT_TOPICS)[number];
 export type ConsolePowerState = 'standby' | 'booting' | 'active';
 
 export type ConsoleActionId = 'email' | 'copy' | 'github' | 'linkedin';
+export type ConsoleTriggerId = ConsoleActionId | 'instagram';
 
 export interface ConsoleActionItem {
   id: ConsoleActionId;

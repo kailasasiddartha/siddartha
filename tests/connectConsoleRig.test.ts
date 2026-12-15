@@ -78,7 +78,7 @@ describe('stepSpring', () => {
 });
 
 describe('computeCameraPlacement', () => {
-  it('anchors the bottom of the viewport at y = -2.22 across portrait and landscape aspect ratios', () => {
+  it('anchors the bottom of the viewport at y = -2.02 across portrait and landscape aspect ratios', () => {
     const tanHalfFov = Math.tan(((CAMERA_FOV_DEG / 2) * Math.PI) / 180);
     const aspects = [0.45, 0.75, 1, 1.33, 1.78, 2.4];
 
@@ -87,9 +87,9 @@ describe('computeCameraPlacement', () => {
       const halfVisibleHeight = zCam * tanHalfFov;
       const halfVisibleWidth = halfVisibleHeight * aspect;
 
-      expect(camY - halfVisibleHeight).toBeCloseTo(-2.22, 6);
-      expect(halfVisibleHeight).toBeGreaterThanOrEqual(1.95 - 1e-6);
-      expect(halfVisibleWidth).toBeGreaterThanOrEqual(1.58 - 1e-6);
+      expect(camY - halfVisibleHeight).toBeCloseTo(-2.02, 6);
+      expect(halfVisibleHeight).toBeGreaterThanOrEqual(1.62 - 1e-6);
+      expect(halfVisibleWidth).toBeGreaterThanOrEqual(1.48 - 1e-6);
     }
 
     const portrait = computeCameraPlacement(0.5);
@@ -123,8 +123,8 @@ describe('console theme and LED palette helpers', () => {
     const light = getConsoleThemePalette('light');
     const dark = getConsoleThemePalette('dark');
 
-    expect(light.chassis).toBe('#FF6B35');
-    expect(dark.chassis).toBe('#FF6328');
+    expect(light.chassis).toBe('#FF4A14');
+    expect(dark.chassis).toBe('#F5420E');
     expect(light.recess).not.toBe(dark.recess);
     expect(light.bezel).not.toBe(dark.bezel);
     expect(light.cable).not.toBe(dark.cable);
@@ -155,19 +155,19 @@ describe('console theme and LED palette helpers', () => {
 
   it('returns power-state dial notch visual states', () => {
     expect(getConsoleDialNotchVisualState('standby')).toEqual({
-      color: '#64748B',
+      color: '#34363E',
       emissive: '#000000',
       emissiveIntensity: 0,
     });
     expect(getConsoleDialNotchVisualState('booting')).toEqual({
-      color: '#60A5FA',
-      emissive: '#3B82F6',
-      emissiveIntensity: 0.35,
+      color: '#525560',
+      emissive: '#FF6B35',
+      emissiveIntensity: 0.15,
     });
     expect(getConsoleDialNotchVisualState('active')).toEqual({
-      color: '#34D399',
-      emissive: '#34D399',
-      emissiveIntensity: 0.45,
+      color: '#6E7280',
+      emissive: '#000000',
+      emissiveIntensity: 0,
     });
   });
 });

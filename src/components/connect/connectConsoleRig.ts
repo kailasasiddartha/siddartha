@@ -9,7 +9,7 @@ export type PressableControlKey =
   | 'dpad-left'
   | 'dpad-right'
   | 'dpad-ok'
-  | 'btn-email'
+  | 'btn-instagram'
   | 'btn-linkedin'
   | 'btn-github'
   | 'dial';
@@ -54,28 +54,28 @@ export interface CameraPlacement {
 
 export const THEME_PALETTES: Record<ConsoleTheme, ThemePalette> = {
   light: {
-    chassis: '#FF6B35',
+    chassis: '#FF4A14',
     bezel: '#151518',
-    recess: '#D9440D',
-    button: '#222328',
-    okButton: '#2C2D34',
+    recess: '#222328',
+    button: '#1F2025',
+    okButton: '#2B2C33',
     dial: '#222328',
     dialCap: '#1A1B20',
-    detail: '#1A1A1E',
-    cableCollar: '#1E1E23',
-    cable: '#18181C',
+    detail: '#16161A',
+    cableCollar: '#1A1B20',
+    cable: '#141418',
   },
   dark: {
-    chassis: '#FF6328',
+    chassis: '#F5420E',
     bezel: '#121215',
-    recess: '#C93D0A',
-    button: '#1F2025',
-    okButton: '#292A30',
+    recess: '#1D1E23',
+    button: '#1D1E23',
+    okButton: '#282930',
     dial: '#1F2025',
     dialCap: '#16171B',
-    detail: '#16161A',
-    cableCollar: '#1A1A1F',
-    cable: '#141418',
+    detail: '#141418',
+    cableCollar: '#18191E',
+    cable: '#121216',
   },
 };
 
@@ -86,8 +86,8 @@ export const HOVER_PARALLAX_RAD = (6 * Math.PI) / 180;
 export const STANDBY_YAW = -0.16;
 export const STANDBY_ROLL = 0.08;
 export const CAMERA_FOV_DEG = 34;
-export const CAMERA_BOTTOM_ANCHOR_Y = -2.22;
-export const CABLE_BOTTOM_ANCHOR_Y = -2.3;
+export const CAMERA_BOTTOM_ANCHOR_Y = -2.02;
+export const CABLE_BOTTOM_ANCHOR_Y = -2.1;
 export const THROTTLED_FRAME_MS = 1000 / 24;
 export const DIAL_STEP_RAD = Math.PI / 4;
 
@@ -161,9 +161,9 @@ export function stepSpring(
  */
 export function computeCameraPlacement(aspect: number): CameraPlacement {
   const tanHalfFov = Math.tan(((CAMERA_FOV_DEG / 2) * Math.PI) / 180);
-  const requiredZForHeight = 1.95 / tanHalfFov;
+  const requiredZForHeight = 1.62 / tanHalfFov;
   const safeAspect = Number.isFinite(aspect) && aspect > 0.1 ? aspect : 1;
-  const requiredZForWidth = 1.58 / (tanHalfFov * safeAspect);
+  const requiredZForWidth = 1.48 / (tanHalfFov * safeAspect);
   const zCam = Math.max(requiredZForHeight, requiredZForWidth);
   const halfVisibleHeight = zCam * tanHalfFov;
   const camY = CAMERA_BOTTOM_ANCHOR_Y + halfVisibleHeight;
@@ -206,21 +206,21 @@ export function getConsoleDialNotchVisualState(
 ): DialNotchVisualState {
   if (powerState === 'standby') {
     return {
-      color: '#64748B',
+      color: '#34363E',
       emissive: '#000000',
       emissiveIntensity: 0,
     };
   }
   if (powerState === 'booting') {
     return {
-      color: '#60A5FA',
-      emissive: '#3B82F6',
-      emissiveIntensity: 0.35,
+      color: '#525560',
+      emissive: '#FF6B35',
+      emissiveIntensity: 0.15,
     };
   }
   return {
-    color: '#34D399',
-    emissive: '#34D399',
-    emissiveIntensity: 0.45,
+    color: '#6E7280',
+    emissive: '#000000',
+    emissiveIntensity: 0,
   };
 }

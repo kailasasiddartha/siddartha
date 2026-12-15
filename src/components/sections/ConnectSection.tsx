@@ -7,11 +7,12 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Power } from 'lucide-react';
+import { X } from 'lucide-react';
 import { PERSONAL_INFO } from '../../config/portfolioData';
 import {
   buildConnectMailDraft,
   CONSOLE_ACTIONS,
+  CONNECT_TOPICS,
   cycleConnectTopic,
   detectWebGLSupport,
   moveConsoleSelection,
@@ -19,8 +20,8 @@ import {
   resolveTopicOnHintChange,
   type CollaborationArea,
   type ConnectTopic,
-  type ConsoleActionId,
   type ConsolePowerState,
+  type ConsoleTriggerId,
 } from '../connect/connectConsoleModel';
 
 export type { CollaborationArea };
@@ -293,7 +294,7 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
   }, [onClearConnectHint]);
 
   const handleTriggerAction = useCallback(
-    (actionId: ConsoleActionId) => {
+    (actionId: ConsoleTriggerId) => {
       if (actionId === 'copy') {
         void handleCopyEmail();
         return;
@@ -308,6 +309,10 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
       }
       if (actionId === 'linkedin') {
         window.open(PERSONAL_INFO.contact.linkedin, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      if (actionId === 'instagram') {
+        window.open(PERSONAL_INFO.contact.instagram, '_blank', 'noopener,noreferrer');
       }
     },
     [handleCopyEmail, mailDraft.mailtoHref],
@@ -382,19 +387,46 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
         <div className="connect-fallback-standby">
           <p className="connect-fallback-standby-title">Stay tuned</p>
           <p className="connect-fallback-standby-sub">
-            Power on the console or use the direct links below to reach out.
+            Select &ldquo;plug in cable&rdquo; below to boot Connect OS.
           </p>
-          <button
-            type="button"
-            onClick={handleTogglePower}
-            className="connect-fallback-power-btn"
-          >
-            <Power size={15} aria-hidden="true" />
-            <span>Power On Console</span>
-          </button>
         </div>
       ) : (
         <div className="connect-fallback-menu">
+          {connectHint?.projectTitle && (
+            <div className="connect-project-chip">
+              <span>Re: {connectHint.projectTitle}</span>
+              {onClearConnectHint && (
+                <button
+                  type="button"
+                  onClick={handleClearProjectHint}
+                  className="connect-project-clear"
+                  aria-label="Clear project reference"
+                >
+                  <X size={13} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
+
+          <div
+            className="connect-topic-strip"
+            role="group"
+            aria-label="Collaboration topic"
+          >
+            {CONNECT_TOPICS.map((topic) => (
+              <button
+                key={topic}
+                type="button"
+                onClick={() => setActiveTopic(topic)}
+                className="connect-topic-chip"
+                aria-pressed={activeTopic === topic}
+                data-active={activeTopic === topic ? '' : undefined}
+              >
+                {topic}
+              </button>
+            ))}
+          </div>
+
           {CONSOLE_ACTIONS.map((action, index) => {
             const isSelected = selectedIndex === index;
             return (
@@ -538,6 +570,13 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
               rel="noopener noreferrer"
             >
               LinkedIn
+            </a>
+            <a
+              href={PERSONAL_INFO.contact.instagram}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Instagram
             </a>
             <span role="status">{liveAnnouncement}</span>
           </div>
