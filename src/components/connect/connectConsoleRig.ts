@@ -66,7 +66,7 @@ export const THEME_PALETTES: Record<ConsoleTheme, ThemePalette> = {
     dial: '#171717',
     dialCap: '#171717',
     detail: '#111111',
-    cableCollar: '#171717',
+    cableCollar: '#2563EB',
     cable: '#111111',
   },
   dark: {
@@ -78,7 +78,7 @@ export const THEME_PALETTES: Record<ConsoleTheme, ThemePalette> = {
     dial: '#171717',
     dialCap: '#171717',
     detail: '#111111',
-    cableCollar: '#171717',
+    cableCollar: '#2563EB',
     cable: '#111111',
   },
 };
@@ -92,7 +92,7 @@ export const STANDBY_PITCH = -0.14;
 export const STANDBY_ROLL = 0.1;
 export const CAMERA_FOV_DEG = 34;
 export const CAMERA_BOTTOM_ANCHOR_Y = -1.70;
-export const CABLE_BOTTOM_ANCHOR_Y = -1.78;
+export const CABLE_BOTTOM_ANCHOR_Y = -2.2;
 export const THROTTLED_FRAME_MS = 1000 / 24;
 export const DIAL_STEP_RAD = Math.PI / 2;
 

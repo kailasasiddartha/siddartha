@@ -559,13 +559,8 @@ function buildRotaryDial(
   dialBodyMesh.rotation.x = Math.PI / 2;
   dialBodyMesh.position.z = 0.05;
 
-  const dialDashGeom = track(new RoundedBoxGeometry(0.026, 0.095, 0.014, 2, 0.008));
-  const dialDashMesh = new THREE.Mesh(dialDashGeom, materials.dialNotch);
-  dialDashMesh.position.set(0, 0.20, 0.106);
-
-  dialGroup.add(dialBodyMesh, dialDashMesh);
+  dialGroup.add(dialBodyMesh);
   registerInteractive(dialBodyMesh, 'dial');
-  registerInteractive(dialDashMesh, 'dial');
 
   // Deeply ridged black scroll wheel on +X edge
   const sideWheelGroup = new THREE.Group();
