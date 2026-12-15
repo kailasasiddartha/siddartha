@@ -617,14 +617,14 @@ function buildUsbCable(
   consoleGroup.add(usbRimMesh, usbPortMesh);
 
   const usbPlugGroup = new THREE.Group();
-  const usbCollarGeom = track(new RoundedBoxGeometry(0.3, 0.09, 0.15, 3, 0.03));
+  const usbCollarGeom = track(new RoundedBoxGeometry(0.32, 0.14, 0.17, 4, 0.04));
   const usbCollarMesh = new THREE.Mesh(usbCollarGeom, materials.cableCollar);
-  usbCollarMesh.position.set(0, -1.41, 0);
+  usbCollarMesh.position.set(0, -1.43, 0);
 
-  // Top radius 0.064 meets collar; bottom radius 0.044 tapers cleanly to the 0.036 cable
-  const usbBootGeom = track(new THREE.CylinderGeometry(0.064, 0.044, 0.12, 16));
+  // Top radius 0.08 meets collar; bottom radius 0.052 tapers cleanly to the 0.048 cable
+  const usbBootGeom = track(new THREE.CylinderGeometry(0.08, 0.052, 0.14, 20));
   const usbBootMesh = new THREE.Mesh(usbBootGeom, materials.cableCollar);
-  usbBootMesh.position.set(0, -1.49, 0);
+  usbBootMesh.position.set(0, -1.53, 0);
 
   usbPlugGroup.add(usbCollarMesh, usbBootMesh);
   consoleGroup.add(usbPlugGroup);

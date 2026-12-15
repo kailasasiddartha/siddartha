@@ -67,7 +67,7 @@ export const THEME_PALETTES: Record<ConsoleTheme, ThemePalette> = {
     dialCap: '#171717',
     detail: '#111111',
     cableCollar: '#2563EB',
-    cable: '#111111',
+    cable: '#1D4ED8',
   },
   dark: {
     chassis: '#2563EB',
@@ -79,7 +79,7 @@ export const THEME_PALETTES: Record<ConsoleTheme, ThemePalette> = {
     dialCap: '#171717',
     detail: '#111111',
     cableCollar: '#2563EB',
-    cable: '#111111',
+    cable: '#1D4ED8',
   },
 };
 

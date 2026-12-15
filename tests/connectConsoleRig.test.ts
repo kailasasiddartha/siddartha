@@ -127,7 +127,7 @@ describe('console theme and LED palette helpers', () => {
     expect(dark.chassis).toBe('#2563EB');
     expect(light.recess).toBe('#1D4ED8');
     expect(light.bezel).toBe('#262932');
-    expect(light.cable).toBe('#111111');
+    expect(light.cable).toBe('#1D4ED8');
   });
 
   it('returns theme-aware standby LED styling and clamped booting/active LED intensity', () => {
