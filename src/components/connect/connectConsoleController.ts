@@ -550,7 +550,7 @@ export function createConnectConsoleController(
     usbPlugGroup.position.y = plugOffsetY;
     glassMesh.visible = !isPlugged;
     usbPlugGroup.visible = isPlugged || plugOffsetY > -0.34;
-    cableMesh.visible = false;
+    cableMesh.visible = isPlugged || plugOffsetY > -0.34;
     if (usbPlugGroup.visible) {
       syncCableToPose();
     }

@@ -135,9 +135,11 @@ export function createConsoleMaterials(): ConsoleMaterials {
       metalness: 0.14,
     }),
     cable: new THREE.MeshStandardMaterial({
-      color: '#2E3442',
-      roughness: 0.62,
-      metalness: 0.06,
+      color: '#3B82F6',
+      roughness: 0.35,
+      metalness: 0.08,
+      transparent: true,
+      opacity: 0.72,
     }),
   };
 }
