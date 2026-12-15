@@ -643,7 +643,7 @@ button:focus-visible, a:focus-visible {
 
 /* Soft top edge fade once scrolled so underlying content stays readable without a box bar */
 .floating-navbar-wrapper.scrolled {
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg-primary) 88%, transparent) 0%, transparent 100%);
+  background: linear-gradient(to bottom, var(--bg-primary) 72%, transparent 100%);
 }
 
 .floating-navbar-inner {
