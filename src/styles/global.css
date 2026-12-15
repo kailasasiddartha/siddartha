@@ -4205,7 +4205,7 @@ dialog::backdrop {
 .cert-folder-slot {
   position: relative;
   z-index: calc(var(--stack-index, 0) + 1);
-  margin-top: -22px;
+  margin-top: -78px;
 }
 
 .cert-folder-slot:first-child {
@@ -4227,7 +4227,7 @@ dialog::backdrop {
 
 .cert-folder-btn:hover,
 .cert-folder-btn:focus-visible {
-  transform: translateY(-22px);
+  transform: translateY(-20px);
   outline: none;
 }
 
@@ -4238,12 +4238,12 @@ dialog::backdrop {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
   left: var(--tab-left, 8%);
   min-width: clamp(190px, 27%, 280px);
   max-width: 78%;
+  height: 36px;
   margin-bottom: -1px;
-  padding: 10px 22px 9px;
+  padding: 0 22px;
   border-radius: 13px 13px 0 0;
   background: var(--folder-bg);
   color: var(--folder-ink);
@@ -4258,10 +4258,6 @@ dialog::backdrop {
   text-overflow: ellipsis;
 }
 
-.cert-folder-tab-icon {
-  flex-shrink: 0;
-}
-
 .cert-folder-tab-label {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4270,13 +4266,9 @@ dialog::backdrop {
 .cert-folder-sheet {
   position: relative;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  display: block;
   width: 100%;
-  min-height: 54px;
-  padding: 14px 26px 28px;
+  height: 82px;
   border-radius: 16px 16px 0 0;
   background: var(--folder-bg);
   background-image: repeating-linear-gradient(
@@ -4290,58 +4282,7 @@ dialog::backdrop {
 }
 
 .cert-folder-slot:last-child .cert-folder-sheet {
-  min-height: 110px;
-  align-items: flex-start;
-  padding-top: 24px;
-  padding-bottom: 34px;
-}
-
-.cert-folder-sheet-info {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.cert-folder-btn:hover .cert-folder-sheet-info,
-.cert-folder-btn:focus-visible .cert-folder-sheet-info,
-.cert-folder-slot:last-child .cert-folder-sheet-info {
-  opacity: 0.92;
-  transform: translateY(0);
-}
-
-.cert-folder-sheet-issuer {
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.cert-folder-sheet-badge {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.24);
-}
-
-.cert-folder-sheet-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.cert-folder-btn:hover .cert-folder-sheet-cta,
-.cert-folder-btn:focus-visible .cert-folder-sheet-cta,
-.cert-folder-slot:last-child .cert-folder-sheet-cta {
-  opacity: 0.95;
-  transform: translateY(0);
+  height: 112px;
 }
 
 /* Warm Manila & Deep Navy Folder Palette matching reference */

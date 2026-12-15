@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  Award,
   X,
 } from 'lucide-react';
 import { CERTIFICATES_DATA } from '../../config/portfolioData';
@@ -173,9 +172,6 @@ export const CertificatesSection: React.FC<CertificatesSectionProps> = ({
                 ? 'cert-folder--front'
                 : `cert-folder--tone-${stackIdx % 6}`;
               const tabOffset = TAB_OFFSETS[stackIdx % TAB_OFFSETS.length];
-              const isHonor = ['Telangana State Winner', '2nd Place', 'Top 10 Finalist'].includes(
-                cert.badge ?? '',
-              );
 
               return (
                 <div
@@ -194,32 +190,12 @@ export const CertificatesSection: React.FC<CertificatesSectionProps> = ({
                       className="cert-folder-tab"
                       style={{ '--tab-left': tabOffset } as React.CSSProperties}
                     >
-                      {isHonor && (
-                        <Award
-                          size={12}
-                          className="cert-folder-tab-icon"
-                          aria-hidden="true"
-                        />
-                      )}
                       <span className="cert-folder-tab-label">
                         {cert.tabLabel ?? cert.title}
                       </span>
                     </span>
 
-                    <span className="cert-folder-sheet">
-                      <span className="cert-folder-sheet-info">
-                        <span className="cert-folder-sheet-issuer">
-                          {cert.issuer} &middot; {cert.date}
-                        </span>
-                        {cert.badge && (
-                          <span className="cert-folder-sheet-badge">{cert.badge}</span>
-                        )}
-                      </span>
-                      <span className="cert-folder-sheet-cta">
-                        <span>Open viewer</span>
-                        <ArrowUpRight size={13} aria-hidden="true" />
-                      </span>
-                    </span>
+                    <span className="cert-folder-sheet" />
                   </button>
                 </div>
               );
