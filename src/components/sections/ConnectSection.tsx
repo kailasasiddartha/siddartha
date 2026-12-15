@@ -12,7 +12,6 @@ import { PERSONAL_INFO } from '../../config/portfolioData';
 import {
   buildConnectMailDraft,
   CONSOLE_ACTIONS,
-  CONNECT_TOPICS,
   cycleConnectTopic,
   detectWebGLSupport,
   moveConsoleSelection,
@@ -371,7 +370,7 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
             ? 'STANDBY'
             : powerState === 'booting'
               ? 'BOOTING…'
-              : activeTopic.toUpperCase()}
+              : 'ACTIVE'}
         </span>
       </div>
 
@@ -399,25 +398,6 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
               )}
             </div>
           )}
-
-          <div
-            className="connect-topic-strip"
-            role="group"
-            aria-label="Collaboration topic"
-          >
-            {CONNECT_TOPICS.map((topic) => (
-              <button
-                key={topic}
-                type="button"
-                onClick={() => setActiveTopic(topic)}
-                className="connect-topic-chip"
-                aria-pressed={activeTopic === topic}
-                data-active={activeTopic === topic ? '' : undefined}
-              >
-                {topic}
-              </button>
-            ))}
-          </div>
 
           {CONSOLE_ACTIONS.map((action, index) => {
             const isSelected = selectedIndex === index;

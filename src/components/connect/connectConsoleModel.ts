@@ -364,7 +364,9 @@ function drawStandbyState(
 function drawBootingState(
   ctx: CanvasRenderingContext2D,
   bootProgress: number,
+  theme: 'light' | 'dark',
 ): void {
+  const isLight = theme === 'light';
   const progress = clamp01(bootProgress);
   const cx = SCREEN_WIDTH / 2;
   const cy = SCREEN_HEIGHT / 2;
@@ -372,7 +374,7 @@ function drawBootingState(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  ctx.fillStyle = '#FFF8F2';
+  ctx.fillStyle = isLight ? '#111215' : '#FFF8F2';
   ctx.font = `700 60px 'Caveat', ${FONT_SANS}`;
   ctx.fillText('Stay tuned', cx, cy - 18);
 
@@ -381,7 +383,7 @@ function drawBootingState(
   const barX = cx - barWidth / 2;
   const barY = cy + 44;
 
-  ctx.fillStyle = 'rgba(255, 248, 242, 0.14)';
+  ctx.fillStyle = isLight ? 'rgba(17, 18, 21, 0.14)' : 'rgba(255, 248, 242, 0.14)';
   drawRoundedRectPath(ctx, barX, barY, barWidth, barHeight, 3);
   ctx.fill();
 
@@ -467,7 +469,10 @@ function drawActiveHeader(
     );
   }
 
-  ctx.fillStyle = 'rgba(255, 248, 242, 0.12)';
+  ctx.fillStyle =
+    params.theme === 'light'
+      ? 'rgba(17, 18, 21, 0.12)'
+      : 'rgba(255, 248, 242, 0.12)';
   ctx.fillRect(56, 198, 912, 1.5);
 }
 
@@ -478,28 +483,44 @@ function drawActionRow(
   isSelected: boolean,
   isHovered: boolean,
   copyStatus: ConsoleScreenRenderParams['copyStatus'],
+  theme: 'light' | 'dark',
 ): void {
+  const isLight = theme === 'light';
   ctx.save();
   if (isHovered || isSelected) {
-    ctx.shadowColor = 'rgba(255, 107, 43, 0.25)';
+    ctx.shadowColor = isLight
+      ? 'rgba(255, 82, 24, 0.16)'
+      : 'rgba(255, 107, 43, 0.25)';
     ctx.shadowBlur = isHovered ? 16 : 10;
   }
 
   if (isSelected && isHovered) {
-    ctx.fillStyle = 'rgba(255, 107, 43, 0.24)';
+    ctx.fillStyle = isLight
+      ? 'rgba(255, 82, 24, 0.14)'
+      : 'rgba(255, 107, 43, 0.24)';
   } else if (isSelected) {
-    ctx.fillStyle = 'rgba(255, 107, 43, 0.16)';
+    ctx.fillStyle = isLight
+      ? 'rgba(255, 82, 24, 0.09)'
+      : 'rgba(255, 107, 43, 0.16)';
   } else if (isHovered) {
-    ctx.fillStyle = 'rgba(255, 248, 242, 0.09)';
+    ctx.fillStyle = isLight
+      ? 'rgba(17, 18, 21, 0.05)'
+      : 'rgba(255, 248, 242, 0.09)';
   } else {
-    ctx.fillStyle = 'rgba(255, 248, 242, 0.045)';
+    ctx.fillStyle = isLight
+      ? '#FFFFFF'
+      : 'rgba(255, 248, 242, 0.045)';
   }
 
   ctx.strokeStyle = isSelected
-    ? '#FF6B2B'
+    ? isLight
+      ? '#FF5218'
+      : '#FF6B2B'
     : isHovered
-      ? 'rgba(255, 138, 84, 0.6)'
-      : 'rgba(255, 248, 242, 0.12)';
+      ? 'rgba(255, 107, 43, 0.6)'
+      : isLight
+        ? '#E2E5EC'
+        : 'rgba(255, 248, 242, 0.12)';
   ctx.lineWidth = isSelected || isHovered ? 2 : 1.25;
 
   drawRoundedRectPath(ctx, row.x, row.y, row.width, row.height, 16);
@@ -508,29 +529,36 @@ function drawActionRow(
   ctx.restore();
 
   const centerY = row.y + row.height / 2;
+  const accent = isLight ? '#FF5218' : '#FF6B2B';
 
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   if (isSelected) {
-    ctx.fillStyle = '#FF6B2B';
+    ctx.fillStyle = accent;
     ctx.font = `700 28px ${FONT_SANS}`;
     ctx.fillText('▸', row.x + 28, centerY);
   }
 
-  ctx.fillStyle = isSelected ? '#FF6B2B' : '#FFF8F2';
+  ctx.fillStyle = isSelected ? accent : isLight ? '#111215' : '#FFF8F2';
   ctx.font = `700 38px ${FONT_SANS}`;
   ctx.fillText(action.label, row.x + 68, row.y + 64);
 
-  ctx.fillStyle = isSelected ? '#F5EDE6' : '#B4B4BE';
+  ctx.fillStyle = isSelected
+    ? isLight
+      ? '#3F4552'
+      : '#F5EDE6'
+    : isLight
+      ? '#525866'
+      : '#B4B4BE';
   ctx.font = `500 24px ${FONT_SANS}`;
   ctx.fillText(action.sublabel, row.x + 68, row.y + 120);
 
   if (action.id === 'copy') {
     if (copyStatus === 'copied') {
       drawBadgePill(ctx, row.x + row.width - 156, centerY - 21, 128, 42, 'Copied!', {
-        fill: 'rgba(52, 211, 153, 0.2)',
-        stroke: '#34D399',
-        text: '#34D399',
+        fill: isLight ? 'rgba(16, 185, 129, 0.14)' : 'rgba(52, 211, 153, 0.2)',
+        stroke: isLight ? '#059669' : '#34D399',
+        text: isLight ? '#059669' : '#34D399',
       });
     } else if (copyStatus === 'failed') {
       drawBadgePill(
@@ -543,14 +571,14 @@ function drawActionRow(
         {
           fill: 'rgba(248, 113, 113, 0.16)',
           stroke: '#F87171',
-          text: '#FCA5A5',
+          text: isLight ? '#DC2626' : '#FCA5A5',
         },
       );
     } else {
       drawBadgePill(ctx, row.x + row.width - 134, centerY - 21, 106, 42, 'COPY', {
-        fill: 'rgba(255, 248, 242, 0.08)',
-        stroke: 'rgba(255, 248, 242, 0.22)',
-        text: '#FFF8F2',
+        fill: isLight ? '#ECEEF2' : 'rgba(255, 248, 242, 0.08)',
+        stroke: isLight ? '#D4D8E1' : 'rgba(255, 248, 242, 0.22)',
+        text: isLight ? '#111215' : '#FFF8F2',
       });
     }
     return;
@@ -559,13 +587,21 @@ function drawActionRow(
   drawBadgePill(ctx, row.x + row.width - 130, centerY - 21, 102, 42, '↗', {
     fill:
       isSelected || isHovered
-        ? 'rgba(255, 107, 43, 0.24)'
-        : 'rgba(255, 248, 242, 0.08)',
+        ? isLight
+          ? 'rgba(255, 82, 24, 0.14)'
+          : 'rgba(255, 107, 43, 0.24)'
+        : isLight
+          ? '#ECEEF2'
+          : 'rgba(255, 248, 242, 0.08)',
     stroke:
       isSelected || isHovered
-        ? 'rgba(255, 107, 43, 0.7)'
-        : 'rgba(255, 248, 242, 0.22)',
-    text: '#FFF8F2',
+        ? isLight
+          ? 'rgba(255, 82, 24, 0.65)'
+          : 'rgba(255, 107, 43, 0.7)'
+        : isLight
+          ? '#D4D8E1'
+          : 'rgba(255, 248, 242, 0.22)',
+    text: isLight ? (isSelected || isHovered ? '#FF5218' : '#111215') : '#FFF8F2',
   });
 }
 
@@ -573,6 +609,7 @@ function drawActiveState(
   ctx: CanvasRenderingContext2D,
   params: ConsoleScreenRenderParams,
 ): void {
+  const isLight = params.theme === 'light';
   drawActiveHeader(ctx, params);
 
   const selectedIndex = normalizeIndex(params.selectedIndex, CONSOLE_ACTIONS.length);
@@ -586,9 +623,9 @@ function drawActiveState(
     PAGE_TOGGLE_RECT.height,
     `${page + 1} / ${totalPages}  ${page === 0 ? '▾' : '▴'}`,
     {
-      fill: 'rgba(255, 248, 242, 0.07)',
-      stroke: 'rgba(255, 248, 242, 0.22)',
-      text: '#E5DDD5',
+      fill: isLight ? '#ECEEF2' : 'rgba(255, 248, 242, 0.07)',
+      stroke: isLight ? '#D4D8E1' : 'rgba(255, 248, 242, 0.22)',
+      text: isLight ? '#111215' : '#E5DDD5',
     },
   );
 
@@ -602,21 +639,22 @@ function drawActiveState(
       selectedIndex === index,
       params.hoveredActionId === action.id,
       params.copyStatus,
+      params.theme,
     );
   });
 
-  ctx.fillStyle = '#34D399';
+  ctx.fillStyle = isLight ? '#059669' : '#34D399';
   ctx.beginPath();
   ctx.arc(62, 728, 3.5, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#94A3B8';
+  ctx.fillStyle = isLight ? '#525866' : '#94A3B8';
   ctx.font = `600 12px ${FONT_MONO}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText('AVAILABLE FOR BUILDS', 74, 728);
 
-  ctx.fillStyle = '#64748B';
+  ctx.fillStyle = isLight ? '#6B7280' : '#64748B';
   ctx.textAlign = 'right';
   ctx.fillText('HYDERABAD · INDIA', 968, 728);
 }
@@ -643,7 +681,7 @@ export function renderConsoleScreen(
     if (params.powerState === 'standby') {
       drawStandbyState(ctx, params.pulsePhase);
     } else if (params.powerState === 'booting') {
-      drawBootingState(ctx, params.bootProgress);
+      drawBootingState(ctx, params.bootProgress, params.theme);
     } else {
       drawActiveState(ctx, params);
     }
