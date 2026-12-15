@@ -4207,7 +4207,7 @@ dialog::backdrop {
 
 .cert-folder-btn:hover,
 .cert-folder-btn:focus-visible {
-  transform: translateY(-24px);
+  transform: translateY(-26px);
   outline: none;
 }
 
@@ -4273,7 +4273,7 @@ dialog::backdrop {
 .cert-hover-card {
   position: absolute;
   right: 20px;
-  top: 6px;
+  top: -18px;
   z-index: 4;
   display: inline-flex;
   align-items: center;
@@ -4297,7 +4297,7 @@ dialog::backdrop {
 .cert-folder-btn:hover .cert-hover-card,
 .cert-folder-btn:focus-visible .cert-hover-card {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: translateY(-6px) scale(1);
 }
 
 .cert-hover-thumb {

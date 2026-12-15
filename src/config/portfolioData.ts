@@ -56,7 +56,7 @@ export const CERTIFICATES_DATA: CertificateItem[] = [
     issuer: 'GDG On Campus · Fr. CRCE (IIC)',
     date: '2026',
     badge: 'Telangana State Winner',
-    assetUrl: '/certificates/bit-n-build-26.pdf',
+    assetUrl: '/certificates/bit-n-build-26.png',
     skills: ['Team Klytos', 'Product Engineering', 'Rapid Prototyping'],
     description: "Awarded Telangana State Winner as part of Team Klytos at the Around the World Bit N Build '26 International Hackathon."
   },
