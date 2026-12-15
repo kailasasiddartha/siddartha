@@ -30,6 +30,7 @@ React 18 + TypeScript + Vite + Three.js portfolio application.
   - `HeroSection.tsx` — Landing hero section.
   - `AboutSection.tsx` — About section.
   - `AboutFocusExplorer.tsx` — Interactive focus explorer within About.
+  - `ProjectsShelfSection.tsx` — Interactive spine-to-cover Projects shelf below About.
   - `ExperienceSection.tsx` — Work experience timeline/cards.
   - `EducationSection.tsx` — Education section.
   - `CertificatesSection.tsx` — Stacked file-folder Certifications cabinet & modal viewer.
@@ -37,6 +38,7 @@ React 18 + TypeScript + Vite + Three.js portfolio application.
   - `ConnectSection.tsx` — Contact / Connect section.
 - **Projects (`src/components/projects/`)**
   - `ProjectsPage.tsx` — Projects exhibition/listing page.
+  - `ProjectBookDialog.tsx` — Interactive 3D page-turning project book reader modal.
   - `ProjectDetailDialog.tsx` — Project detail modal/dialog.
   - `ProjectPreviewStage.tsx` — Interactive project preview stage.
   - `SwarmRebuildOverlay.tsx` — Swarm rebuild overlay effect.

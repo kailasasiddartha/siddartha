@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import { GlobalHeader } from './components/navigation/GlobalHeader';
 import { HeroSection } from './components/sections/HeroSection';
 import { AboutSection } from './components/sections/AboutSection';
+import { ProjectsShelfSection } from './components/sections/ProjectsShelfSection';
 import { EducationSection } from './components/sections/EducationSection';
 import { ExperienceSection } from './components/sections/ExperienceSection';
 import { CertificatesSection } from './components/sections/CertificatesSection';
@@ -153,6 +154,7 @@ export const App: React.FC = () => {
             onScrollToAbout={() => handleNavigateSection('about')}
           />
           <AboutSection onOpenProjects={handleOpenOrInspectProjects} />
+          <ProjectsShelfSection onOpenProjects={handleOpenOrInspectProjects} />
           <EducationSection onOpenProjects={handleOpenOrInspectProjects} />
           <CertificatesSection
             id="certifications"

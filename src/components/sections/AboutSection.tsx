@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { EDUCATION_DATA, PERSONAL_INFO, PROJECTS_DATA } from '../../config/portfolioData';
-import { Cpu, Globe, Shield, Terminal, ArrowUpRight, GraduationCap, MapPin, Users } from 'lucide-react';
+import { EDUCATION_DATA, PERSONAL_INFO } from '../../config/portfolioData';
+import { Cpu, Globe, Shield, Terminal, GraduationCap, MapPin, Users } from 'lucide-react';
 import { FocusAreaId } from '../../types';
 import { AboutFocusExplorer, FOCUS_LENSES } from './AboutFocusExplorer';
 
@@ -28,7 +28,6 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenProjects }) =>
     <Terminal size={18} color="var(--color-green)" aria-hidden="true" />,
   ];
 
-  const featuredProjects = PROJECTS_DATA.filter((proj) => proj.status === 'Featured');
   const primaryEdu = EDUCATION_DATA[0];
   const activeLens = FOCUS_LENSES.find((l) => l.id === activeFocusId) ?? FOCUS_LENSES[0];
 
@@ -145,7 +144,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenProjects }) =>
           />
 
           {/* Synchronized Technical Interests Grid */}
-          <div style={{ marginBottom: '40px' }}>
+          <div>
             <div className="about-section-subrow">
               <h3 className="subsection-kicker" style={{ margin: 0 }}>
                 Primary Technical Interests
@@ -178,194 +177,6 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenProjects }) =>
                     <span className="about-interest-title">{item.title}</span>
                     <span className="about-interest-desc">{item.description}</span>
                   </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Highlighted Featured Project Work */}
-          <div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '8px',
-                marginBottom: '16px',
-              }}
-            >
-              <h3 className="subsection-kicker" style={{ margin: 0 }}>
-                Key Focus Projects
-              </h3>
-              <a
-                href="#projects"
-                onClick={(e) => {
-                  if (onOpenProjects) {
-                    e.preventDefault();
-                    onOpenProjects();
-                  }
-                }}
-                style={{
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  color: 'var(--color-green)',
-                  textDecoration: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
-              >
-                <span>View Full Showcase ({PROJECTS_DATA.length})</span>
-                <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
-            </div>
-
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
-                gap: '16px',
-              }}
-            >
-              {featuredProjects.map((proj) => {
-                const isLensMatch = activeLens.projectIds.includes(proj.id);
-                return (
-                  <div
-                    key={proj.id}
-                    className={`interactive-card spotlight-surface reveal-card about-featured-card ${
-                      isLensMatch ? 'about-featured-match' : ''
-                    }`}
-                    style={{
-                      background: 'var(--bg-card)',
-                      padding: '22px',
-                      borderRadius: 'var(--radius-md)',
-                      border: '1px solid var(--border-subtle)',
-                      boxShadow: 'var(--shadow-sm)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <div>
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '8px',
-                          marginBottom: '8px',
-                        }}
-                      >
-                        <h4
-                          style={{
-                            fontSize: '16px',
-                            fontWeight: 700,
-                            color: 'var(--text-primary)',
-                            margin: 0,
-                          }}
-                        >
-                          {proj.title}
-                        </h4>
-                        <span
-                          className={`about-featured-cat ${isLensMatch ? 'matched' : ''}`}
-                        >
-                          {isLensMatch ? activeLens.label : proj.category}
-                        </span>
-                      </div>
-                      <p
-                        style={{
-                          fontSize: '13.5px',
-                          color: 'var(--text-secondary)',
-                          lineHeight: 1.5,
-                          marginBottom: '14px',
-                        }}
-                      >
-                        {proj.description}
-                      </p>
-                    </div>
-
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '14px' }}>
-                      {proj.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          style={{
-                            fontSize: '11px',
-                            padding: '2px 7px',
-                            borderRadius: 'var(--radius-sm)',
-                            background: 'var(--bg-surface)',
-                            color: 'var(--text-muted)',
-                            border: '1px solid var(--border-subtle)',
-                          }}
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '12px',
-                        paddingTop: '12px',
-                        borderTop: '1px solid var(--border-subtle)',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        {proj.githubUrl && (
-                          <a
-                            href={proj.githubUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`${proj.title} on GitHub`}
-                            style={{
-                              fontSize: '12px',
-                              fontWeight: 600,
-                              color: 'var(--text-secondary)',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                            }}
-                          >
-                            <span>GitHub</span>
-                            <ArrowUpRight size={13} aria-hidden="true" />
-                          </a>
-                        )}
-                        {proj.liveUrl && (
-                          <a
-                            href={proj.liveUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`${proj.title} Live Site`}
-                            style={{
-                              fontSize: '12px',
-                              fontWeight: 600,
-                              color: 'var(--color-green)',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                            }}
-                          >
-                            <span>Live Site</span>
-                            <ArrowUpRight size={13} aria-hidden="true" />
-                          </a>
-                        )}
-                      </div>
-
-                      {onOpenProjects && (
-                        <button
-                          type="button"
-                          onClick={() => onOpenProjects(proj.id)}
-                          className="about-details-btn"
-                        >
-                          <span>Inspect</span>
-                          <ArrowUpRight size={13} aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
                 );
               })}
             </div>
