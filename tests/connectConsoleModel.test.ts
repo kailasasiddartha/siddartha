@@ -157,7 +157,7 @@ describe('renderConsoleScreen', () => {
       theme: 'dark',
       pulsePhase: 0.5,
     });
-    expect(standby.recorded.fillStyles).toContain('#1D1E22');
+    expect(standby.recorded.fillStyles).toContain('#28292E');
 
     const booting = createMockCanvasContext();
     renderConsoleScreen(booting.ctx, {

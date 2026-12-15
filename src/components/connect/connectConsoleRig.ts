@@ -10,7 +10,7 @@ export type PressableControlKey =
   | 'dpad-right'
   | 'dpad-ok'
   | 'btn-instagram'
-  | 'btn-linkedin'
+  | 'btn-email'
   | 'btn-github'
   | 'dial';
 

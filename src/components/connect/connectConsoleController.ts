@@ -140,9 +140,9 @@ function dispatchConsoleClick(
       triggerButtonPress('btn-instagram');
       current.onTriggerAction('instagram');
       break;
-    case 'btn-linkedin':
-      triggerButtonPress('btn-linkedin');
-      current.onTriggerAction('linkedin');
+    case 'btn-email':
+      triggerButtonPress('btn-email');
+      current.onTriggerAction('email');
       break;
     case 'btn-github':
       triggerButtonPress('btn-github');

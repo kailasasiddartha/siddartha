@@ -276,32 +276,20 @@ function createButtonIconTexture(
       ctx.beginPath();
       ctx.arc(170, 86, 9, 0, Math.PI * 2);
       ctx.fill();
-    } else if (symbol === 'linkedin') {
+    } else if (symbol === 'email') {
+      // Crisp chat / message bubble icon
       ctx.beginPath();
-      ctx.roundRect(50, 50, 156, 156, 28);
+      ctx.roundRect(48, 58, 160, 114, 28);
       ctx.fill();
-      ctx.fillStyle = '#25262B';
-      // 'i' dot + stem
       ctx.beginPath();
-      ctx.arc(92, 92, 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillRect(82, 114, 20, 62);
-      // 'n'
-      ctx.beginPath();
-      ctx.moveTo(122, 176);
-      ctx.lineTo(122, 114);
-      ctx.lineTo(141, 114);
-      ctx.lineTo(141, 124);
-      ctx.quadraticCurveTo(152, 111, 166, 112);
-      ctx.quadraticCurveTo(186, 114, 186, 140);
-      ctx.lineTo(186, 176);
-      ctx.lineTo(166, 176);
-      ctx.lineTo(166, 142);
-      ctx.quadraticCurveTo(166, 130, 154, 130);
-      ctx.quadraticCurveTo(142, 130, 142, 143);
-      ctx.lineTo(142, 176);
+      ctx.moveTo(86, 170);
+      ctx.lineTo(74, 204);
+      ctx.lineTo(124, 170);
       ctx.closePath();
       ctx.fill();
+      ctx.fillStyle = '#25262B';
+      ctx.fillRect(82, 96, 92, 13);
+      ctx.fillRect(82, 126, 66, 13);
     } else {
       // GitHub Octocat mark
       ctx.beginPath();
@@ -367,10 +355,10 @@ function createGlassSheenTexture(track: TrackDisposable): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.clearRect(0, 0, 512, 384);
-    const grad = ctx.createLinearGradient(512, 0, 180, 320);
-    grad.addColorStop(0, 'rgba(255, 255, 255, 0.38)');
-    grad.addColorStop(0.45, 'rgba(255, 255, 255, 0.12)');
-    grad.addColorStop(0.55, 'rgba(255, 255, 255, 0.01)');
+    const grad = ctx.createLinearGradient(512, 0, 170, 320);
+    grad.addColorStop(0, 'rgba(255, 255, 255, 0.52)');
+    grad.addColorStop(0.45, 'rgba(255, 255, 255, 0.16)');
+    grad.addColorStop(0.55, 'rgba(255, 255, 255, 0.02)');
     grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -441,21 +429,28 @@ function buildChassisAndScreen(
   glassMesh.position.set(0, SCREEN_CENTER_Y, 0.24);
   consoleGroup.add(glassMesh);
 
-  // Corner Phillips screws (+)
-  const screwGeom = track(new THREE.CylinderGeometry(0.036, 0.036, 0.006, 16));
-  const screwSlotGeom = track(new THREE.BoxGeometry(0.038, 0.008, 0.008));
+  // Corner metallic grey Phillips screws (+)
+  const screwMat = track(
+    new THREE.MeshStandardMaterial({
+      color: '#6E727A',
+      roughness: 0.32,
+      metalness: 0.55,
+    }),
+  );
+  const screwGeom = track(new THREE.CylinderGeometry(0.04, 0.04, 0.008, 18));
+  const screwSlotGeom = track(new THREE.BoxGeometry(0.044, 0.01, 0.008));
   [
     [-1.02, -1.16],
     [1.02, -1.16],
   ].forEach(([sx, sy]) => {
-    const screw = new THREE.Mesh(screwGeom, materials.detail);
+    const screw = new THREE.Mesh(screwGeom, screwMat);
     screw.rotation.x = Math.PI / 2;
-    screw.position.set(sx, sy, 0.23);
-    const slotH = new THREE.Mesh(screwSlotGeom, materials.okButton);
-    slotH.position.set(sx, sy, 0.232);
-    const slotV = new THREE.Mesh(screwSlotGeom, materials.okButton);
+    screw.position.set(sx, sy, 0.231);
+    const slotH = new THREE.Mesh(screwSlotGeom, materials.detail);
+    slotH.position.set(sx, sy, 0.233);
+    const slotV = new THREE.Mesh(screwSlotGeom, materials.detail);
     slotV.rotation.z = Math.PI / 2;
-    slotV.position.set(sx, sy, 0.232);
+    slotV.position.set(sx, sy, 0.233);
     consoleGroup.add(screw, slotH, slotV);
   });
 
@@ -488,12 +483,12 @@ function buildDpadAndSpeaker(
   const iconPlaneGeom = track(new THREE.PlaneGeometry(0.135, 0.135));
 
   const socialButtons: Array<{
-    key: 'btn-instagram' | 'btn-linkedin' | 'btn-github';
-    symbol: 'instagram' | 'linkedin' | 'github';
+    key: 'btn-instagram' | 'btn-email' | 'btn-github';
+    symbol: 'instagram' | 'email' | 'github';
     x: number;
   }> = [
     { key: 'btn-instagram', symbol: 'instagram', x: -0.82 },
-    { key: 'btn-linkedin', symbol: 'linkedin', x: -0.53 },
+    { key: 'btn-email', symbol: 'email', x: -0.53 },
     { key: 'btn-github', symbol: 'github', x: -0.24 },
   ];
 
@@ -561,10 +556,10 @@ function buildPowerAndLed(
   registerInteractive: RegisterInteractive,
   controlMotion: Record<PressableControlKey, ControlMotionState>,
 ): void {
-  // Dual side-mounted power/rocker buttons tucked cleanly into right (+X) edge
+  // Dual protruding side-mounted power/rocker buttons on right (+X) edge
   const powerGroup = new THREE.Group();
-  powerGroup.position.set(1.245, -0.4, 0);
-  const powerBtnGeom = track(new RoundedBoxGeometry(0.08, 0.16, 0.12, 4, 0.032));
+  powerGroup.position.set(1.29, -0.42, 0);
+  const powerBtnGeom = track(new RoundedBoxGeometry(0.11, 0.16, 0.13, 4, 0.032));
   const topPowerMesh = new THREE.Mesh(powerBtnGeom, materials.button);
   topPowerMesh.position.y = 0.12;
   const botPowerMesh = new THREE.Mesh(powerBtnGeom, materials.button);
@@ -593,26 +588,42 @@ function buildRotaryDial(
   dialGroup.position.set(DIAL_CENTER_X, DIAL_CENTER_Y, 0.234);
   consoleGroup.add(dialGroup);
 
-  const dialBodyGeom = track(new THREE.CylinderGeometry(0.365, 0.38, 0.075, 48));
+  // Completely flat/unmarked top surface matching reference
+  const dialBodyGeom = track(new THREE.CylinderGeometry(0.37, 0.385, 0.075, 48));
   const dialBodyMesh = new THREE.Mesh(dialBodyGeom, materials.dial);
   dialBodyMesh.rotation.x = Math.PI / 2;
   dialBodyMesh.position.z = 0.032;
 
-  const dialNotchGeom = track(new RoundedBoxGeometry(0.03, 0.085, 0.01, 2, 0.01));
-  const dialNotchMesh = new THREE.Mesh(dialNotchGeom, materials.dialNotch);
-  dialNotchMesh.position.set(0, 0.22, 0.07);
-
-  dialGroup.add(dialBodyMesh, dialNotchMesh);
+  dialGroup.add(dialBodyMesh);
   registerInteractive(dialBodyMesh, 'dial');
-  registerInteractive(dialNotchMesh, 'dial');
 
-  // Side-mounted rotary wheel tucked smoothly into +X edge
-  const sideWheelGeom = track(new THREE.CylinderGeometry(0.16, 0.16, 0.09, 32));
+  // Distinctly protruding ridged wheel on +X edge
+  const sideWheelGroup = new THREE.Group();
+  sideWheelGroup.position.set(1.31, 0.08, 0);
+  const sideWheelGeom = track(new THREE.CylinderGeometry(0.18, 0.18, 0.11, 32));
   const sideWheelMesh = new THREE.Mesh(sideWheelGeom, materials.dial);
   sideWheelMesh.rotation.z = Math.PI / 2;
-  sideWheelMesh.position.set(1.26, 0.08, 0);
-  consoleGroup.add(sideWheelMesh);
+  sideWheelGroup.add(sideWheelMesh);
+
+  const ridgeGeom = track(new THREE.BoxGeometry(0.112, 0.016, 0.016));
+  const ridgeCount = 20;
+  const sideRidges = track(
+    new THREE.InstancedMesh(ridgeGeom, materials.detail, ridgeCount),
+  );
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < ridgeCount; i++) {
+    const angle = (i / ridgeCount) * Math.PI * 2;
+    dummy.position.set(0, Math.cos(angle) * 0.178, Math.sin(angle) * 0.178);
+    dummy.rotation.set(angle, 0, 0);
+    dummy.updateMatrix();
+    sideRidges.setMatrixAt(i, dummy.matrix);
+  }
+  sideRidges.instanceMatrix.needsUpdate = true;
+  sideWheelGroup.add(sideRidges);
+
+  consoleGroup.add(sideWheelGroup);
   registerInteractive(sideWheelMesh, 'side-wheel');
+  registerInteractive(sideRidges, 'side-wheel');
 
   controlMotion.dial = { target: dialGroup, restZ: 0.234, offsetZ: 0, velZ: 0 };
   return dialGroup;

@@ -348,25 +348,15 @@ function drawOledBackground(
   ctx: CanvasRenderingContext2D,
   _theme: 'light' | 'dark',
 ): void {
-  ctx.fillStyle = '#1D1E22';
+  ctx.fillStyle = '#28292E';
   ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 }
 
 function drawStandbyState(
-  ctx: CanvasRenderingContext2D,
-  pulsePhase: number | undefined,
+  _ctx: CanvasRenderingContext2D,
+  _pulsePhase: number | undefined,
 ): void {
-  const phase = clamp01(pulsePhase ?? 0.5);
-  const pulse = 0.4 + 0.6 * (0.5 - 0.5 * Math.cos(phase * Math.PI * 2));
-  const cx = SCREEN_WIDTH / 2;
-  const cy = SCREEN_HEIGHT / 2;
-
-  ctx.save();
-  ctx.fillStyle = `rgba(255, 248, 242, ${(0.12 + 0.16 * pulse).toFixed(3)})`;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  // Clean smooth dark-grey glass surface matching reference
 }
 
 function drawBootingState(

@@ -2120,13 +2120,13 @@ button:focus-visible, a:focus-visible {
 }
 
 .connect-video-stage .connect-stage-heading {
-  font-family: 'Caveat', cursive, var(--font-main);
-  font-size: clamp(44px, 6.2vw, 68px);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1;
+  font-family: 'Nothing You Could Do', 'Caveat', cursive, var(--font-main);
+  font-size: clamp(38px, 5vw, 56px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
   color: #FFF8F2;
-  margin: 0 0 10px;
+  margin: 0 0 8px;
 }
 
 .connect-video-stage .connect-stage-cue {
@@ -2163,11 +2163,46 @@ button:focus-visible, a:focus-visible {
   left: 50%;
   transform: translateX(-50%);
   width: 240px;
-  height: 22px;
+  height: 24px;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0) 72%);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0) 72%);
   pointer-events: none;
   transition: opacity 0.35s ease;
+}
+
+.connect-ambient-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.connect-particle {
+  position: absolute;
+  opacity: 0.72;
+}
+
+.connect-particle-sq {
+  width: 6px;
+  height: 6px;
+  border-radius: 1.5px;
+  background: #FFF8F2;
+  box-shadow: 0 0 8px rgba(255, 248, 242, 0.5);
+}
+
+.connect-particle-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 224, 194, 0.55);
+}
+
+.connect-particle-star {
+  width: 16px;
+  height: 16px;
+  background: rgba(255, 248, 242, 0.75);
+  clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
 }
 
 .connect-console-stage[data-state='active']::after {
@@ -2376,16 +2411,16 @@ button:focus-visible, a:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 9px;
-  min-height: 40px;
-  padding: 7px 24px;
+  min-height: 38px;
+  padding: 6px 24px;
   border-radius: var(--radius-full);
-  background: rgba(255, 248, 242, 0.08);
-  border: 1.5px solid rgba(255, 248, 242, 0.58);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+  background: transparent;
+  border: 1px solid rgba(255, 248, 242, 0.52);
+  box-shadow: none;
   color: #FFF8F2;
-  font-family: 'Caveat', cursive, var(--font-main);
-  font-size: 21px;
-  font-weight: 600;
+  font-family: 'Nothing You Could Do', 'Caveat', cursive, var(--font-main);
+  font-size: 18px;
+  font-weight: 400;
   letter-spacing: 0.01em;
   cursor: pointer;
   transition:
