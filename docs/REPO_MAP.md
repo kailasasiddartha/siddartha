@@ -32,7 +32,8 @@ React 18 + TypeScript + Vite + Three.js portfolio application.
   - `AboutFocusExplorer.tsx` — Interactive focus explorer within About.
   - `ExperienceSection.tsx` — Work experience timeline/cards.
   - `EducationSection.tsx` — Education section.
-  - `CertificatesPage.tsx` — Certificates view.
+  - `CertificatesSection.tsx` — Stacked file-folder Certifications cabinet & modal viewer.
+  - `CertificatesPage.tsx` — Filterable Certificates archive view.
   - `ConnectSection.tsx` — Contact / Connect section.
 - **Projects (`src/components/projects/`)**
   - `ProjectsPage.tsx` — Projects exhibition/listing page.

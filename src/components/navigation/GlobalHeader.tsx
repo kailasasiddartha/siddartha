@@ -29,7 +29,7 @@ const NAV_ITEMS: NavItemDef[] = [
   { id: 'home', label: 'Home', color: 'var(--text-primary)', sectionId: 'home' },
   { id: 'about', label: 'About', color: 'var(--color-green)', sectionId: 'about' },
   { id: 'education', label: 'Education', color: 'var(--color-yellow)', sectionId: 'education' },
-  { id: 'experience', label: 'Experience', color: 'var(--color-red)', sectionId: 'experience' },
+  { id: 'certifications', label: 'Certifications', color: '#E38F6E', sectionId: 'certifications' },
   { id: 'contact', label: 'Contact', color: '#FF5218', sectionId: 'connect' },
   { id: 'projects', label: 'Projects', color: 'var(--color-green)', isRoute: true },
 ];

@@ -19,6 +19,7 @@ const DESTINATION_LABELS: Record<SectionId | PageRoute, string> = {
   home: 'Home',
   about: 'About',
   education: 'Education',
+  certifications: 'Certifications',
   experience: 'Experience',
   connect: 'Contact',
   projects: 'Projects',

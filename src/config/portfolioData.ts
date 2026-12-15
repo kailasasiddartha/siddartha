@@ -52,18 +52,22 @@ export const CERTIFICATES_DATA: CertificateItem[] = [
   {
     id: 'cert-bitnbuild',
     title: "Bit N Build '26 International Hackathon — State-Level Winner",
+    tabLabel: "Bit N Build '26 · Winner",
     issuer: 'GDG On Campus · Fr. CRCE (IIC)',
     date: '2026',
     badge: 'Telangana State Winner',
+    assetUrl: '/certificates/bit-n-build-26.pdf',
     skills: ['Team Klytos', 'Product Engineering', 'Rapid Prototyping'],
     description: "Awarded Telangana State Winner as part of Team Klytos at the Around the World Bit N Build '26 International Hackathon."
   },
   {
     id: 'cert-convergence',
     title: 'Software Hackathon (Healthcare) — 2nd Place',
+    tabLabel: 'Convergence 2K26 · 2nd',
     issuer: 'VNRVJIET · Convergence 2K26',
     date: 'Sep 18–19, 2026',
     badge: '2nd Place',
+    assetUrl: '/certificates/convergence-2k26.jpg',
     projectRef: 'healthgrid',
     skills: ['Synthetic Data', 'Causal Modeling', 'Healthcare AI'],
     description: 'Secured 2nd place in the Healthcare Domain at VNRVJIET Convergence 2K26 for building HealthGrid with Team Klytos.'
@@ -71,69 +75,59 @@ export const CERTIFICATES_DATA: CertificateItem[] = [
   {
     id: 'cert-techsprint-top10',
     title: 'TechSprint Hackathon — Top 10 Teams',
+    tabLabel: 'TechSprint · Top 10',
     issuer: 'GDGoC GRIET & Hack2Skill',
     date: 'Dec 2025 – Jan 2026',
     badge: 'Top 10 Finalist',
+    assetUrl: '/certificates/techsprint-top10.jpg',
     projectRef: 'earth-lens',
     skills: ['Google Gemini', 'React', 'Firebase', 'PWA'],
     description: 'Selected among the Top 10 Teams (Team Metaminds, Dec 28, 2025 – Jan 19, 2026) out of 75+ submissions for EarthLens.'
   },
   {
-    id: 'cert-sih-griet',
-    title: 'Smart India Hackathon 2026 — GRIET Internal Hackathon',
-    issuer: 'GRIET Dept. of CSE & Free Software Wing',
-    date: '2026',
-    badge: 'Appreciation',
-    projectRef: 'kavacha',
-    skills: ['Linux Kernel', 'BOLA/IDOR Defense', 'Python', 'Next.js'],
-    description: 'Certificate of Appreciation for Team Klytos participating in the GRIET Internal Hackathon for SIH 2026 with Kavacha.'
-  },
-  {
     id: 'cert-tech-horizon',
     title: 'Tech Horizon 2.0 — National Level Hackathon',
+    tabLabel: 'Tech Horizon 2.0',
     issuer: 'IEEE-SMC Society · Guru Nanak Institutions (GNITC)',
     date: 'Oct 9–10, 2026',
     badge: 'Participant',
+    assetUrl: '/certificates/tech-horizon-2.jpg',
     projectRef: 'aavarta',
     skills: ['Three.js', 'WebGL2', 'TypeScript', 'Simulation'],
     description: 'Participated in the Tech Horizon 2.0 National Level Hackathon at Guru Nanak Institutions Technical Campus presenting Aavarata.'
   },
   {
-    id: 'cert-pragnya',
-    title: "AAROHAN'25 — Pragnya 2025",
-    issuer: 'GRIET IEEE Student Branch',
-    date: '2025',
+    id: 'cert-oscode-sih',
+    title: 'OSCode Decode SIH 2026 Hackathon',
+    tabLabel: 'OSCode Decode SIH',
+    issuer: 'OSCode Community · SIH 2026 Track',
+    date: '2026',
     badge: 'Participant',
-    projectRef: 'finteens',
-    skills: ['FinTech', 'React', 'Frontend Integration'],
-    description: "Participated in AAROHAN'25, the flagship event of Pragnya 2025 at GRIET, building FinTeens."
+    assetUrl: '/certificates/oscode-decode-sih.jpg',
+    skills: ['Open Source', 'Architecture', 'Rapid Prototyping'],
+    description: 'Certificate of Participation in the OSCode Decode SIH 2026 hackathon challenge.'
   },
   {
     id: 'cert-devfest',
     title: 'DevFest Hyderabad 2026',
+    tabLabel: 'DevFest Hyderabad',
     issuer: 'Google Developer Groups (GDG) Hyderabad',
     date: 'Oct 24, 2026',
     badge: 'Attendee',
+    assetUrl: '/certificates/devfest-hyderabad-26.jpg',
     skills: ['Agentic SDLC', 'Cloud & GKE', 'Gemini', 'Android'],
     description: 'Certificate of Participation for attending DevFest 2026 at JRC Convention, Hyderabad across AI, Cloud, and Android tracks.'
   },
   {
     id: 'cert-cosmos',
     title: 'COSMOS 2026 — 2-Day Technical Workshop (Hawkins Lab)',
+    tabLabel: 'COSMOS 2026 · Workshop',
     issuer: 'GDGoC GRIET',
     date: 'Mar 25–26, 2026',
     badge: 'Completed',
+    assetUrl: '/certificates/cosmos-2026.jpg',
     skills: ['Firebase Backend', 'Antigravity Concepts', 'AI Agents'],
     description: 'Completed the 2-day hands-on technical workshop (Hawkins Lab) organized by GDGoC GRIET.'
-  },
-  {
-    id: 'cert-codestorm',
-    title: "Freshers' CodeStorm 2K26 (8-Hour National Hackathon)",
-    issuer: 'Narsimha Reddy Engineering College',
-    date: 'Apr 25, 2026',
-    badge: 'Appreciation',
-    skills: ['Rapid Prototyping', 'Team Sprint'],
-    description: "Participated in Freshers' CodeStorm 2K26, an 8-hour national-level hackathon."
   }
 ];
 

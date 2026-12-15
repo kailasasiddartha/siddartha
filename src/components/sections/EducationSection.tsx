@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import {
   ACHIEVEMENTS_DATA,
-  CERTIFICATES_DATA,
   EDUCATION_DATA,
   PROJECTS_DATA,
 } from '../../config/portfolioData';
 import {
   ArrowUpRight,
-  Award,
   Calendar,
   CheckCircle,
   Compass,
@@ -18,7 +16,6 @@ import {
 
 interface EducationSectionProps {
   onOpenProjects?: (projectId?: string) => void;
-  onOpenCertificates?: () => void;
 }
 
 interface RunwayPhase {
@@ -110,11 +107,9 @@ const APPLIED_TRACKS: AppliedTrack[] = [
 
 export const EducationSection: React.FC<EducationSectionProps> = ({
   onOpenProjects,
-  onOpenCertificates,
 }) => {
   const [selectedPhaseId, setSelectedPhaseId] = useState<string>(RUNWAY_PHASES[0].id);
   const [selectedTrackId, setSelectedTrackId] = useState<string>(APPLIED_TRACKS[0].id);
-  const previewCerts = CERTIFICATES_DATA.slice(0, 3);
 
   const activePhase = RUNWAY_PHASES.find((p) => p.id === selectedPhaseId) ?? RUNWAY_PHASES[0];
   const activeTrack = APPLIED_TRACKS.find((t) => t.id === selectedTrackId) ?? APPLIED_TRACKS[0];
@@ -316,117 +311,6 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
             </aside>
           </div>
 
-          {/* Certificates & Accreditations (rendered automatically when populated) */}
-          {CERTIFICATES_DATA.length > 0 && (
-            <div
-              style={{
-                marginTop: '48px',
-                paddingTop: '36px',
-                borderTop: '1px solid var(--border-subtle)',
-              }}
-            >
-              <div className="education-certs-header-row">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div
-                    aria-hidden="true"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '10px',
-                      background: 'var(--color-yellow-soft)',
-                      color: 'var(--color-yellow)',
-                    }}
-                  >
-                    <Award size={20} />
-                  </div>
-                  <h3
-                    style={{
-                      fontSize: '19px',
-                      fontWeight: 700,
-                      color: 'var(--text-primary)',
-                      letterSpacing: '-0.01em',
-                      margin: 0,
-                    }}
-                  >
-                    Highlighted Certificates &amp; Awards
-                  </h3>
-                </div>
-
-                {onOpenCertificates && CERTIFICATES_DATA.length > previewCerts.length && (
-                  <button
-                    type="button"
-                    onClick={onOpenCertificates}
-                    className="section-archive-btn section-archive-btn--yellow"
-                  >
-                    <span>View All Certificates ({CERTIFICATES_DATA.length})</span>
-                    <ArrowUpRight size={14} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-
-              <div className="education-certs-grid">
-                {previewCerts.map((cert) => (
-                  <article
-                    key={cert.id}
-                    className="responsive-card spotlight-surface education-cert-card"
-                  >
-                    <div>
-                      <div className="education-cert-top">
-                        <span className="education-cert-date">{cert.date}</span>
-                        {cert.badge && <span className="education-cert-badge">{cert.badge}</span>}
-                      </div>
-
-                      <h4 className="education-cert-title">{cert.title}</h4>
-                      <div className="education-cert-issuer">{cert.issuer}</div>
-                      <p className="education-cert-desc">{cert.description}</p>
-                    </div>
-
-                    <div>
-                      {cert.skills.length > 0 && (
-                        <div className="education-cert-skills">
-                          {cert.skills.map((skill) => (
-                            <span key={skill} className="education-cert-skill">
-                              {skill}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-
-                      {(cert.projectRef || cert.credentialUrl) && (
-                        <div className="education-cert-actions">
-                          {cert.projectRef && onOpenProjects && (
-                            <button
-                              type="button"
-                              onClick={() => onOpenProjects(cert.projectRef)}
-                              className="education-cert-link-btn"
-                            >
-                              <span>Inspect Project</span>
-                              <ArrowUpRight size={13} aria-hidden="true" />
-                            </button>
-                          )}
-
-                          {cert.credentialUrl && (
-                            <a
-                              href={cert.credentialUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="education-cert-link-btn"
-                            >
-                              <span>View Credential</span>
-                              <ArrowUpRight size={13} aria-hidden="true" />
-                            </a>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </section>

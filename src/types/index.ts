@@ -1,4 +1,4 @@
-export type SectionId = 'home' | 'about' | 'education' | 'experience' | 'connect';
+export type SectionId = 'home' | 'about' | 'education' | 'certifications' | 'experience' | 'connect';
 
 export type ExperienceFilter = 'All' | 'Hackathons' | 'Community & Organizing' | 'Technical Program';
 export type CertFilter = 'All' | 'Honors' | 'Hackathons' | 'Workshops & Events';
@@ -64,10 +64,13 @@ export interface EducationItem {
 export interface CertificateItem {
   id: string;
   title: string;
+  tabLabel?: string;
   issuer: string;
   date: string;
   badge?: string;
   credentialUrl?: string;
+  driveFileId?: string;
+  assetUrl?: string;
   projectRef?: string;
   skills: string[];
   description: string;

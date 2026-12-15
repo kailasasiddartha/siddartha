@@ -21,13 +21,14 @@ const VALID_DESTINATIONS: Destination[] = [
   'home',
   'about',
   'education',
+  'certifications',
   'experience',
   'connect',
   'projects',
   'experience-archive',
   'certificates',
 ];
-const SECTIONS: SectionId[] = ['home', 'about', 'education', 'experience', 'connect'];
+const SECTIONS: SectionId[] = ['home', 'about', 'education', 'certifications', 'connect'];
 
 export const preloadProjectsPage = () => import('../components/projects/ProjectsPage');
 

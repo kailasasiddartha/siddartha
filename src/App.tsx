@@ -4,6 +4,7 @@ import { HeroSection } from './components/sections/HeroSection';
 import { AboutSection } from './components/sections/AboutSection';
 import { EducationSection } from './components/sections/EducationSection';
 import { ExperienceSection } from './components/sections/ExperienceSection';
+import { CertificatesSection } from './components/sections/CertificatesSection';
 import { ConnectHint, ConnectSection } from './components/sections/ConnectSection';
 import { preloadProjectsPage, usePortfolioNavigation } from './routes/usePortfolioNavigation';
 import { useInteractiveChrome } from './hooks/useInteractiveChrome';
@@ -22,8 +23,6 @@ export const App: React.FC = () => {
     isProjectsRoute,
     focusedProjectId,
     returnDestination,
-    experiencePreviewFlippedId,
-    setExperiencePreviewFlippedId,
     experienceArchiveFlippedId,
     setExperienceArchiveFlippedId,
     experienceArchiveFilter,
@@ -33,8 +32,6 @@ export const App: React.FC = () => {
     clearFocusedProject,
     navigateSection: handleNavigateSection,
     openProjects: handleOpenProjects,
-    openExperienceArchive: handleOpenExperienceArchive,
-    openCertificates: handleOpenCertificates,
     backToHome: handleBackToHome,
     backToOrigin: handleBackToOrigin,
   } = usePortfolioNavigation();
@@ -187,16 +184,10 @@ export const App: React.FC = () => {
             onScrollToAbout={() => handleNavigateSection('about')}
           />
           <AboutSection onOpenProjects={handleOpenOrInspectProjects} />
-          <EducationSection
+          <EducationSection onOpenProjects={handleOpenOrInspectProjects} />
+          <CertificatesSection
+            id="certifications"
             onOpenProjects={handleOpenOrInspectProjects}
-            onOpenCertificates={handleOpenCertificates}
-          />
-          <ExperienceSection
-            mode="preview"
-            flippedId={experiencePreviewFlippedId}
-            onFlippedIdChange={setExperiencePreviewFlippedId}
-            onOpenProjects={handleOpenOrInspectProjects}
-            onOpenAllExperience={handleOpenExperienceArchive}
           />
           <ConnectSection
             connectHint={connectHint}
