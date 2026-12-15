@@ -375,7 +375,18 @@ function buildChassisAndScreen(
   rearSeamMesh.position.set(0, -0.22, -0.231);
   consoleGroup.add(rearSeamMesh);
 
-  const screenGeom = track(createRoundedRectPlaneGeometry(2.16, 1.48, 0.08));
+  const bezelGeom = track(
+    new THREE.ExtrudeGeometry(createRoundedRectShape(2.14, 1.48, 0.095), {
+      depth: 0.016,
+      bevelEnabled: false,
+      curveSegments: 32,
+    }),
+  );
+  const bezelMesh = new THREE.Mesh(bezelGeom, materials.bezel);
+  bezelMesh.position.set(0, SCREEN_CENTER_Y, 0.217);
+  consoleGroup.add(bezelMesh);
+
+  const screenGeom = track(createRoundedRectPlaneGeometry(2.06, 1.40, 0.075));
   const screenMesh = new THREE.Mesh(screenGeom, materials.screen);
   screenMesh.position.set(0, SCREEN_CENTER_Y, 0.235);
   consoleGroup.add(screenMesh);
@@ -389,16 +400,16 @@ function buildChassisAndScreen(
       toneMapped: false,
     }),
   );
-  const glassGeom = track(createRoundedRectPlaneGeometry(2.16, 1.48, 0.08));
+  const glassGeom = track(createRoundedRectPlaneGeometry(2.06, 1.40, 0.075));
   const glassMesh = new THREE.Mesh(glassGeom, glassMat);
   glassMesh.position.set(0, SCREEN_CENTER_Y, 0.24);
   consoleGroup.add(glassMesh);
 
-  // Corner metallic grey Phillips screws (+) seated in circular recesses
+  // Corner metallic grey (#A3A3A3) Phillips screws (+) seated in circular recesses
   const screwMat = track(
     new THREE.MeshStandardMaterial({
-      color: '#8D939E',
-      roughness: 0.28,
+      color: '#A3A3A3',
+      roughness: 0.3,
       metalness: 0.65,
     }),
   );
@@ -510,11 +521,25 @@ function buildDpadAndSpeaker(
 }
 
 function buildPowerAndLed(
-  _consoleGroup: THREE.Group,
-  _materials: ConsoleMaterials,
-  _track: TrackDisposable,
+  consoleGroup: THREE.Group,
+  materials: ConsoleMaterials,
+  track: TrackDisposable,
+  registerInteractive: RegisterInteractive,
+  controlMotion: Record<PressableControlKey, ControlMotionState>,
 ): void {
-  // Status LED removed so no dark speck appears on the top-right bezel corner in standby
+  // Dual protruding rounded side buttons on right (+X) edge
+  const powerGroup = new THREE.Group();
+  powerGroup.position.set(1.29, -0.42, 0);
+  const powerBtnGeom = track(new RoundedBoxGeometry(0.11, 0.16, 0.13, 6, 0.048));
+  const topPowerMesh = new THREE.Mesh(powerBtnGeom, materials.button);
+  topPowerMesh.position.y = 0.12;
+  const botPowerMesh = new THREE.Mesh(powerBtnGeom, materials.button);
+  botPowerMesh.position.y = -0.12;
+  powerGroup.add(topPowerMesh, botPowerMesh);
+  consoleGroup.add(powerGroup);
+  registerInteractive(topPowerMesh, 'power');
+  registerInteractive(botPowerMesh, 'power');
+  controlMotion.power = { target: powerGroup, restZ: 0, offsetZ: 0, velZ: 0 };
 }
 
 function buildRotaryDial(
@@ -541,6 +566,34 @@ function buildRotaryDial(
   dialGroup.add(dialBodyMesh, dialDashMesh);
   registerInteractive(dialBodyMesh, 'dial');
   registerInteractive(dialDashMesh, 'dial');
+
+  // Deeply ridged black scroll wheel on +X edge
+  const sideWheelGroup = new THREE.Group();
+  sideWheelGroup.position.set(1.31, 0.08, 0);
+  const sideWheelGeom = track(new THREE.CylinderGeometry(0.185, 0.185, 0.12, 48));
+  const sideWheelMesh = new THREE.Mesh(sideWheelGeom, materials.dial);
+  sideWheelMesh.rotation.z = Math.PI / 2;
+  sideWheelGroup.add(sideWheelMesh);
+
+  const ridgeGeom = track(new THREE.BoxGeometry(0.122, 0.022, 0.022));
+  const ridgeCount = 24;
+  const sideRidges = track(
+    new THREE.InstancedMesh(ridgeGeom, materials.detail, ridgeCount),
+  );
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < ridgeCount; i++) {
+    const angle = (i / ridgeCount) * Math.PI * 2;
+    dummy.position.set(0, Math.cos(angle) * 0.178, Math.sin(angle) * 0.178);
+    dummy.rotation.set(angle, 0, 0);
+    dummy.updateMatrix();
+    sideRidges.setMatrixAt(i, dummy.matrix);
+  }
+  sideRidges.instanceMatrix.needsUpdate = true;
+  sideWheelGroup.add(sideRidges);
+
+  consoleGroup.add(sideWheelGroup);
+  registerInteractive(sideWheelMesh, 'side-wheel');
+  registerInteractive(sideRidges, 'side-wheel');
 
   controlMotion.dial = { target: dialGroup, restZ: 0.234, offsetZ: 0, velZ: 0 };
   return dialGroup;
@@ -624,7 +677,13 @@ export function buildConsoleHardwareRig(
     registerInteractive,
     controlMotion,
   );
-  buildPowerAndLed(consoleGroup, materials, track);
+  buildPowerAndLed(
+    consoleGroup,
+    materials,
+    track,
+    registerInteractive,
+    controlMotion,
+  );
   const dialGroup = buildRotaryDial(
     consoleGroup,
     materials,
