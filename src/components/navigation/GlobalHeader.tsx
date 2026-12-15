@@ -46,8 +46,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
   onNavigateHome,
   onOpenProjects,
 }) => {
-  const isHomeActive = activeRoute === null && activeSection === 'home';
-  const visibleNavItems = NAV_ITEMS.filter((item) => !(item.isRoute && isHomeActive));
+  const visibleNavItems = NAV_ITEMS;
 
   const activeItem = visibleNavItems.find((item) => {
     if (item.isRoute) return isProjectsRoute;
