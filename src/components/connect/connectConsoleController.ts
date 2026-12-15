@@ -15,6 +15,7 @@ import {
   DRAG_THRESHOLD_PX,
   HOVER_PARALLAX_RAD,
   PITCH_MAX,
+  STANDBY_PITCH,
   STANDBY_ROLL,
   STANDBY_YAW,
   THROTTLED_FRAME_MS,
@@ -291,7 +292,7 @@ export function createConnectConsoleController(
   } = buildConsoleHardwareRig(scene, materials, track);
 
   let yaw = getProps().powerState === 'standby' ? STANDBY_YAW : 0;
-  let pitch = getProps().powerState === 'standby' ? -0.07 : 0;
+  let pitch = getProps().powerState === 'standby' ? STANDBY_PITCH : 0;
   let roll = getProps().powerState === 'standby' ? STANDBY_ROLL : 0;
   let yawVel = 0;
   let pitchVel = 0;
@@ -450,7 +451,7 @@ export function createConnectConsoleController(
     const baseYaw = isStandby ? STANDBY_YAW : 0;
     const baseRoll = isStandby ? STANDBY_ROLL : 0;
 
-    const basePitch = isStandby ? -0.07 : 0;
+    const basePitch = isStandby ? STANDBY_PITCH : 0;
     const targetYaw = isDragging
       ? clamp(baseYaw + dragYawOffset, -YAW_MAX, YAW_MAX)
       : clamp(

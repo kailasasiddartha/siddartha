@@ -349,6 +349,36 @@ function createSmileyTexture(track: TrackDisposable): THREE.CanvasTexture {
   return tex;
 }
 
+function createRoundedRectPlaneGeometry(
+  width: number,
+  height: number,
+  radius: number,
+): THREE.ShapeGeometry {
+  const w = width / 2;
+  const h = height / 2;
+  const r = Math.min(radius, w, h);
+  const shape = new THREE.Shape();
+  shape.moveTo(-w + r, -h);
+  shape.lineTo(w - r, -h);
+  shape.quadraticCurveTo(w, -h, w, -h + r);
+  shape.lineTo(w, h - r);
+  shape.quadraticCurveTo(w, h, w - r, h);
+  shape.lineTo(-w + r, h);
+  shape.quadraticCurveTo(-w, h, -w, h - r);
+  shape.lineTo(-w, -h + r);
+  shape.quadraticCurveTo(-w, -h, -w + r, -h);
+
+  const geom = new THREE.ShapeGeometry(shape, 16);
+  const pos = geom.attributes.position;
+  const uvs = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    uvs[i * 2] = (pos.getX(i) + w) / width;
+    uvs[i * 2 + 1] = (pos.getY(i) + h) / height;
+  }
+  geom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  return geom;
+}
+
 function createGlassSheenTexture(track: TrackDisposable): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -357,9 +387,9 @@ function createGlassSheenTexture(track: TrackDisposable): THREE.CanvasTexture {
   if (ctx) {
     ctx.clearRect(0, 0, 512, 384);
     const grad = ctx.createLinearGradient(512, 0, 170, 320);
-    grad.addColorStop(0, 'rgba(255, 255, 255, 0.52)');
-    grad.addColorStop(0.45, 'rgba(255, 255, 255, 0.16)');
-    grad.addColorStop(0.55, 'rgba(255, 255, 255, 0.02)');
+    grad.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+    grad.addColorStop(0.38, 'rgba(255, 255, 255, 0.22)');
+    grad.addColorStop(0.55, 'rgba(255, 255, 255, 0.03)');
     grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -404,7 +434,7 @@ function buildChassisAndScreen(
   bezelLipMesh.position.set(0, SCREEN_CENTER_Y, 0.231);
   consoleGroup.add(bezelLipMesh);
 
-  const screenGeom = track(new THREE.PlaneGeometry(1.94, 1.34));
+  const screenGeom = track(createRoundedRectPlaneGeometry(1.94, 1.34, 0.06));
   const screenMesh = new THREE.Mesh(screenGeom, materials.screen);
   screenMesh.position.set(0, SCREEN_CENTER_Y, 0.235);
   consoleGroup.add(screenMesh);
@@ -418,34 +448,38 @@ function buildChassisAndScreen(
       toneMapped: false,
     }),
   );
-  const glassGeom = track(new THREE.PlaneGeometry(1.94, 1.34));
+  const glassGeom = track(createRoundedRectPlaneGeometry(1.94, 1.34, 0.06));
   const glassMesh = new THREE.Mesh(glassGeom, glassMat);
   glassMesh.position.set(0, SCREEN_CENTER_Y, 0.24);
   consoleGroup.add(glassMesh);
 
-  // Corner metallic grey Phillips screws (+)
+  // Corner metallic grey Phillips screws (+) seated in circular recesses
   const screwMat = track(
     new THREE.MeshStandardMaterial({
-      color: '#6E727A',
-      roughness: 0.32,
-      metalness: 0.55,
+      color: '#8D939E',
+      roughness: 0.28,
+      metalness: 0.65,
     }),
   );
-  const screwGeom = track(new THREE.CylinderGeometry(0.04, 0.04, 0.008, 18));
-  const screwSlotGeom = track(new THREE.BoxGeometry(0.044, 0.01, 0.008));
+  const screwRecessGeom = track(new THREE.CylinderGeometry(0.062, 0.062, 0.004, 24));
+  const screwGeom = track(new THREE.CylinderGeometry(0.052, 0.052, 0.008, 24));
+  const screwSlotGeom = track(new THREE.BoxGeometry(0.056, 0.013, 0.008));
   [
     [-1.02, -1.16],
     [1.02, -1.16],
   ].forEach(([sx, sy]) => {
+    const recess = new THREE.Mesh(screwRecessGeom, materials.detail);
+    recess.rotation.x = Math.PI / 2;
+    recess.position.set(sx, sy, 0.229);
     const screw = new THREE.Mesh(screwGeom, screwMat);
     screw.rotation.x = Math.PI / 2;
     screw.position.set(sx, sy, 0.231);
     const slotH = new THREE.Mesh(screwSlotGeom, materials.detail);
-    slotH.position.set(sx, sy, 0.233);
+    slotH.position.set(sx, sy, 0.234);
     const slotV = new THREE.Mesh(screwSlotGeom, materials.detail);
     slotV.rotation.z = Math.PI / 2;
-    slotV.position.set(sx, sy, 0.233);
-    consoleGroup.add(screw, slotH, slotV);
+    slotV.position.set(sx, sy, 0.234);
+    consoleGroup.add(recess, screw, slotH, slotV);
   });
 
   // Top-right side speaker vent slots (+X edge)
@@ -467,15 +501,7 @@ function buildDpadAndSpeaker(
   registerInteractive: RegisterInteractive,
   controlMotion: Record<PressableControlKey, ControlMotionState>,
 ): void {
-  const btnRimMat = track(
-    new THREE.MeshStandardMaterial({
-      color: '#D4D6DC',
-      roughness: 0.35,
-      metalness: 0.2,
-    }),
-  );
-  const btnRimGeom = track(new THREE.CylinderGeometry(0.11, 0.114, 0.022, 48));
-  const btnGeom = track(new THREE.CylinderGeometry(0.104, 0.108, 0.042, 48));
+  const btnGeom = track(new THREE.CylinderGeometry(0.11, 0.114, 0.062, 48));
   const iconPlaneGeom = track(new THREE.PlaneGeometry(0.135, 0.135));
 
   const socialButtons: Array<{
@@ -490,10 +516,7 @@ function buildDpadAndSpeaker(
 
   socialButtons.forEach((spec) => {
     const btnGroup = new THREE.Group();
-    btnGroup.position.set(spec.x, DPAD_CENTER_Y, 0.24);
-    const rimMesh = new THREE.Mesh(btnRimGeom, btnRimMat);
-    rimMesh.rotation.x = Math.PI / 2;
-    rimMesh.position.z = -0.008;
+    btnGroup.position.set(spec.x, DPAD_CENTER_Y, 0.248);
     const btnMesh = new THREE.Mesh(btnGeom, materials.button);
     btnMesh.rotation.x = Math.PI / 2;
 
@@ -505,21 +528,21 @@ function buildDpadAndSpeaker(
       }),
     );
     const iconMesh = new THREE.Mesh(iconPlaneGeom, iconMat);
-    iconMesh.position.z = 0.023;
+    iconMesh.position.z = 0.033;
 
-    btnGroup.add(rimMesh, btnMesh, iconMesh);
+    btnGroup.add(btnMesh, iconMesh);
     consoleGroup.add(btnGroup);
     registerInteractive(btnMesh, spec.key);
     registerInteractive(iconMesh, spec.key);
-    controlMotion[spec.key] = { target: btnGroup, restZ: 0.24, offsetZ: 0, velZ: 0 };
+    controlMotion[spec.key] = { target: btnGroup, restZ: 0.248, offsetZ: 0, velZ: 0 };
   });
 
-  // 4 horizontal speaker slit lines on lower-left
-  const slitGeom = track(new THREE.CapsuleGeometry(0.012, 0.44, 4, 8));
-  for (let i = 0; i < 4; i++) {
+  // 3 horizontal speaker slit lines on lower-left
+  const slitGeom = track(new THREE.CapsuleGeometry(0.015, 0.44, 4, 8));
+  for (let i = 0; i < 3; i++) {
     const slit = new THREE.Mesh(slitGeom, materials.detail);
     slit.rotation.z = Math.PI / 2;
-    slit.position.set(-0.66, -0.78 - i * 0.06, 0.23);
+    slit.position.set(-0.66, -0.78 - i * 0.075, 0.23);
     consoleGroup.add(slit);
   }
 
@@ -536,7 +559,7 @@ function buildDpadAndSpeaker(
   smileyMesh.position.set(-0.24, -0.87, 0.232);
   consoleGroup.add(smileyMesh);
 
-  const plusGeom = track(new THREE.BoxGeometry(0.036, 0.009, 0.004));
+  const plusGeom = track(new THREE.BoxGeometry(0.048, 0.014, 0.005));
   const plusH = new THREE.Mesh(plusGeom, materials.detail);
   plusH.position.set(-0.11, -0.85, 0.231);
   const plusV = new THREE.Mesh(plusGeom, materials.detail);
@@ -555,7 +578,7 @@ function buildPowerAndLed(
   // Dual protruding side-mounted power/rocker buttons on right (+X) edge
   const powerGroup = new THREE.Group();
   powerGroup.position.set(1.29, -0.42, 0);
-  const powerBtnGeom = track(new RoundedBoxGeometry(0.11, 0.16, 0.13, 4, 0.032));
+  const powerBtnGeom = track(new RoundedBoxGeometry(0.11, 0.16, 0.13, 6, 0.048));
   const topPowerMesh = new THREE.Mesh(powerBtnGeom, materials.button);
   topPowerMesh.position.y = 0.12;
   const botPowerMesh = new THREE.Mesh(powerBtnGeom, materials.button);
@@ -584,11 +607,11 @@ function buildRotaryDial(
   dialGroup.position.set(DIAL_CENTER_X, DIAL_CENTER_Y, 0.234);
   consoleGroup.add(dialGroup);
 
-  // Completely flat/unmarked top surface matching reference
-  const dialBodyGeom = track(new THREE.CylinderGeometry(0.37, 0.385, 0.075, 64));
+  // Tall raised 3D cylinder with flat/unmarked top surface matching reference
+  const dialBodyGeom = track(new THREE.CylinderGeometry(0.37, 0.39, 0.11, 64));
   const dialBodyMesh = new THREE.Mesh(dialBodyGeom, materials.dial);
   dialBodyMesh.rotation.x = Math.PI / 2;
-  dialBodyMesh.position.z = 0.032;
+  dialBodyMesh.position.z = 0.05;
 
   dialGroup.add(dialBodyMesh);
   registerInteractive(dialBodyMesh, 'dial');
@@ -596,13 +619,13 @@ function buildRotaryDial(
   // Distinctly protruding ridged wheel on +X edge
   const sideWheelGroup = new THREE.Group();
   sideWheelGroup.position.set(1.31, 0.08, 0);
-  const sideWheelGeom = track(new THREE.CylinderGeometry(0.18, 0.18, 0.11, 48));
+  const sideWheelGeom = track(new THREE.CylinderGeometry(0.185, 0.185, 0.12, 48));
   const sideWheelMesh = new THREE.Mesh(sideWheelGeom, materials.dial);
   sideWheelMesh.rotation.z = Math.PI / 2;
   sideWheelGroup.add(sideWheelMesh);
 
-  const ridgeGeom = track(new THREE.BoxGeometry(0.112, 0.016, 0.016));
-  const ridgeCount = 20;
+  const ridgeGeom = track(new THREE.BoxGeometry(0.122, 0.022, 0.022));
+  const ridgeCount = 24;
   const sideRidges = track(
     new THREE.InstancedMesh(ridgeGeom, materials.detail, ridgeCount),
   );
@@ -631,11 +654,21 @@ function buildUsbCable(
   materials: ConsoleMaterials,
   track: TrackDisposable,
 ): { usbPlugGroup: THREE.Group; cableMesh: THREE.Mesh } {
-  // Flush USB-C slot visible on bottom chassis when unplugged
-  const usbPortGeom = track(new RoundedBoxGeometry(0.24, 0.02, 0.09, 2, 0.008));
+  // Recessed metallic-rimmed oval USB-C port visible along the angled bottom face
+  const usbRimMat = track(
+    new THREE.MeshStandardMaterial({
+      color: '#9AA0AB',
+      roughness: 0.25,
+      metalness: 0.75,
+    }),
+  );
+  const usbRimGeom = track(new RoundedBoxGeometry(0.29, 0.024, 0.125, 4, 0.045));
+  const usbRimMesh = new THREE.Mesh(usbRimGeom, usbRimMat);
+  usbRimMesh.position.set(0, -1.372, 0);
+  const usbPortGeom = track(new RoundedBoxGeometry(0.24, 0.028, 0.09, 4, 0.035));
   const usbPortMesh = new THREE.Mesh(usbPortGeom, materials.detail);
   usbPortMesh.position.set(0, -1.375, 0);
-  consoleGroup.add(usbPortMesh);
+  consoleGroup.add(usbRimMesh, usbPortMesh);
 
   const usbPlugGroup = new THREE.Group();
   const usbCollarGeom = track(new RoundedBoxGeometry(0.3, 0.09, 0.15, 3, 0.03));

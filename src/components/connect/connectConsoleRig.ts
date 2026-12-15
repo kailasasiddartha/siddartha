@@ -58,7 +58,7 @@ export interface CameraPlacement {
 
 export const THEME_PALETTES: Record<ConsoleTheme, ThemePalette> = {
   light: {
-    chassis: '#FF6B2B',
+    chassis: '#FF7336',
     bezel: '#18191D',
     recess: '#D9430E',
     button: '#25262B',
@@ -70,7 +70,7 @@ export const THEME_PALETTES: Record<ConsoleTheme, ThemePalette> = {
     cable: '#15161A',
   },
   dark: {
-    chassis: '#FF6224',
+    chassis: '#FF6E30',
     bezel: '#15161A',
     recess: '#C73B0A',
     button: '#222328',
@@ -87,7 +87,8 @@ export const DRAG_THRESHOLD_PX = 6;
 export const YAW_MAX = 0.73; // ±42°
 export const PITCH_MAX = 0.45; // ±26°
 export const HOVER_PARALLAX_RAD = (6 * Math.PI) / 180;
-export const STANDBY_YAW = -0.26;
+export const STANDBY_YAW = -0.38;
+export const STANDBY_PITCH = -0.14;
 export const STANDBY_ROLL = 0.1;
 export const CAMERA_FOV_DEG = 34;
 export const CAMERA_BOTTOM_ANCHOR_Y = -2.02;
