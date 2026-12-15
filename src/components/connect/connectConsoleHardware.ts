@@ -528,14 +528,19 @@ function buildRotaryDial(
   dialGroup.position.set(DIAL_CENTER_X, DIAL_CENTER_Y, 0.234);
   consoleGroup.add(dialGroup);
 
-  // Tall raised 3D cylinder with flat/unmarked top surface matching reference
-  const dialBodyGeom = track(new THREE.CylinderGeometry(0.37, 0.39, 0.11, 64));
+  // Smaller raised 3D cylinder with an orange indicator dash showing dial rotation
+  const dialBodyGeom = track(new THREE.CylinderGeometry(0.31, 0.325, 0.11, 64));
   const dialBodyMesh = new THREE.Mesh(dialBodyGeom, materials.dial);
   dialBodyMesh.rotation.x = Math.PI / 2;
   dialBodyMesh.position.z = 0.05;
 
-  dialGroup.add(dialBodyMesh);
+  const dialDashGeom = track(new RoundedBoxGeometry(0.026, 0.095, 0.014, 2, 0.008));
+  const dialDashMesh = new THREE.Mesh(dialDashGeom, materials.dialNotch);
+  dialDashMesh.position.set(0, 0.20, 0.106);
+
+  dialGroup.add(dialBodyMesh, dialDashMesh);
   registerInteractive(dialBodyMesh, 'dial');
+  registerInteractive(dialDashMesh, 'dial');
 
   controlMotion.dial = { target: dialGroup, restZ: 0.234, offsetZ: 0, velZ: 0 };
   return dialGroup;
