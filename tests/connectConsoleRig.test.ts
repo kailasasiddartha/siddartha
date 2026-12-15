@@ -88,7 +88,7 @@ describe('computeCameraPlacement', () => {
       const halfVisibleWidth = halfVisibleHeight * aspect;
 
       expect(camY - halfVisibleHeight).toBeCloseTo(-1.86, 6);
-      expect(halfVisibleHeight).toBeGreaterThanOrEqual(1.68 - 1e-6);
+      expect(halfVisibleHeight).toBeGreaterThanOrEqual(1.80 - 1e-6);
       expect(halfVisibleWidth).toBeGreaterThanOrEqual(1.48 - 1e-6);
     }
 
