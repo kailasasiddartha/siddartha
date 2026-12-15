@@ -29,6 +29,7 @@ React 18 + TypeScript + Vite + Three.js portfolio application.
 - **Sections (`src/components/sections/`)**
   - `HeroSection.tsx` — Landing hero section.
   - `AboutSection.tsx` — About section.
+  - `BraunFocusDeck.tsx` — 3D Braun-style interactive cassette/cartridge focus deck in About.
   - `AboutFocusExplorer.tsx` — Interactive focus explorer within About.
   - `ProjectsShelfSection.tsx` — Interactive spine-to-cover Projects shelf below About.
   - `ExperienceSection.tsx` — Work experience timeline/cards.

@@ -107,18 +107,25 @@ export const AboutFocusExplorer: React.FC<AboutFocusExplorerProps> = ({
     }
   };
 
+  const activeLens = FOCUS_LENSES.find((l) => l.id === selectedId) ?? FOCUS_LENSES[0];
+
   return (
     <div className="focus-explorer-card spotlight-surface reveal-card">
       <div className="focus-explorer-top">
         <div className="focus-explorer-heading">
           <Sparkles size={14} color="var(--color-green)" aria-hidden="true" />
-          <span>Engineering Focus Explorer</span>
+          <span>
+            Engineering Focus Explorer —{' '}
+            <strong style={{ color: activeLens.accent }}>
+              ACTIVE LENS: {activeLens.label.toUpperCase()}
+            </strong>
+          </span>
         </div>
 
         <div
           role="tablist"
           aria-label="Engineering focus areas"
-          className="focus-explorer-tablist"
+          className="focus-explorer-tablist visually-hidden"
         >
           {FOCUS_LENSES.map((lens, idx) => {
             const isSelected = lens.id === selectedId;
@@ -136,10 +143,8 @@ export const AboutFocusExplorer: React.FC<AboutFocusExplorerProps> = ({
                 onClick={() => onSelectId(lens.id)}
                 onKeyDown={(e) => handleTabKeyDown(e, idx)}
                 className="focus-explorer-tab"
-                style={{ '--tab-accent': lens.accent } as React.CSSProperties}
               >
-                {lens.icon}
-                <span>{lens.label}</span>
+                {lens.label}
               </button>
             );
           })}

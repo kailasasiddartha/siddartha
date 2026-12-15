@@ -3,6 +3,7 @@ import { EDUCATION_DATA, PERSONAL_INFO } from '../../config/portfolioData';
 import { Cpu, Globe, Shield, Terminal, GraduationCap, MapPin, Users } from 'lucide-react';
 import { FocusAreaId } from '../../types';
 import { AboutFocusExplorer, FOCUS_LENSES } from './AboutFocusExplorer';
+import { BraunFocusDeck } from './BraunFocusDeck';
 
 interface AboutSectionProps {
   onOpenProjects?: (projectId?: string) => void;
@@ -52,8 +53,8 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenProjects }) =>
             Building practical technology through <span style={{ color: 'var(--color-green)' }}>systems curiosity</span> and empirical experimentation.
           </h2>
 
-          {/* Top Bento Row: Narrative + Quick Interactive Snapshot */}
-          <div className="about-bento-top">
+          {/* Top Row: Narrative Bio + 3D Braun Focus Cassette Deck */}
+          <div className="about-bento-top about-bento-deck-row">
             <div
               className="responsive-card spotlight-surface reveal-card"
               style={{
@@ -67,10 +68,10 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenProjects }) =>
                 <p
                   key={idx}
                   style={{
-                    fontSize: '16px',
-                    lineHeight: 1.7,
+                    fontSize: '15.5px',
+                    lineHeight: 1.68,
                     color: 'var(--text-secondary)',
-                    marginBottom: idx === PERSONAL_INFO.aboutBio.length - 1 ? 0 : '16px',
+                    marginBottom: idx === PERSONAL_INFO.aboutBio.length - 1 ? 0 : '14px',
                   }}
                 >
                   {paragraph}
@@ -78,6 +79,11 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenProjects }) =>
               ))}
             </div>
 
+            <BraunFocusDeck selectedId={activeFocusId} onSelectId={setActiveFocusId} />
+          </div>
+
+          {/* Middle Row: Profile Snapshot + Engineering Focus Explorer */}
+          <div className="about-bento-mid">
             <aside
               className="responsive-card spotlight-surface reveal-card about-snapshot-card"
               aria-label="Quick Profile Snapshot"
@@ -135,13 +141,13 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenProjects }) =>
                 </div>
               </div>
             </aside>
-          </div>
 
-          <AboutFocusExplorer
-            selectedId={activeFocusId}
-            onSelectId={setActiveFocusId}
-            onOpenProjects={onOpenProjects}
-          />
+            <AboutFocusExplorer
+              selectedId={activeFocusId}
+              onSelectId={setActiveFocusId}
+              onOpenProjects={onOpenProjects}
+            />
+          </div>
 
           {/* Synchronized Technical Interests Grid */}
           <div>
