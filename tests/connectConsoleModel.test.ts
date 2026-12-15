@@ -145,8 +145,8 @@ describe('renderConsoleScreen', () => {
       theme: 'dark',
       pulsePhase: 0.5,
     });
-    expect(standby.recorded.fillStyles).toContain('#0A0E14');
-    expect(standby.recorded.texts.join(' ')).toContain('POWER ON');
+    expect(standby.recorded.fillStyles).toContain('#111114');
+    expect(standby.recorded.fillStyles).toContain('#FFF8F2');
 
     const booting = createMockCanvasContext();
     renderConsoleScreen(booting.ctx, {
@@ -158,7 +158,6 @@ describe('renderConsoleScreen', () => {
       theme: 'light',
     });
     const bootOutput = booting.recorded.texts.join(' ');
-    expect(bootOutput).toContain('CONNECT OS');
     expect(bootOutput).toContain('Stay tuned');
 
     const active = createMockCanvasContext();
@@ -174,7 +173,7 @@ describe('renderConsoleScreen', () => {
       hoveredClearProject: true,
     });
     const activeOutput = active.recorded.texts.join(' ');
-    expect(activeOutput).toContain('GET IN TOUCH');
+    expect(activeOutput).toContain('Get in touch');
     expect(activeOutput).toContain('AI & Agentic Prototypes');
     expect(activeOutput).toContain('Copied!');
     expect(activeOutput).toContain('RE: ');

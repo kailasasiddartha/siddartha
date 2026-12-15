@@ -2006,10 +2006,16 @@ button:focus-visible, a:focus-visible {
   background-image: radial-gradient(ellipse 70% 40% at 50% 0%, rgba(96, 165, 250, 0.06), transparent 72%);
 }
 
+#connect.connect-video-stage,
+[data-theme='dark'] #connect.connect-video-stage {
+  background-color: #EA3A18;
+  background-image: radial-gradient(ellipse 75% 60% at 50% 42%, #F34B24 0%, #EA3A18 58%, #D62C0D 100%);
+}
+
 /* Connect Section: Interactive 3D Console Stage */
 .connect-stage-section {
   min-height: 100vh;
-  padding: 100px 0 72px;
+  padding: 96px 0 72px;
   display: flex;
   align-items: center;
 }
@@ -2113,25 +2119,28 @@ button:focus-visible, a:focus-visible {
   background: color-mix(in srgb, var(--color-blue) 18%, transparent);
 }
 
-.connect-stage-heading {
-  font-size: clamp(32px, 5vw, 54px);
-  font-weight: 800;
-  letter-spacing: -0.032em;
-  line-height: 1.1;
-  color: var(--text-primary);
-  margin: 0 0 12px;
+.connect-video-stage .connect-stage-heading {
+  font-family: 'Caveat', cursive, var(--font-main);
+  font-size: clamp(44px, 6.2vw, 68px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  color: #FFF8F2;
+  margin: 0 0 10px;
 }
 
-.connect-heading-accent {
-  color: var(--color-blue);
+.connect-video-stage .connect-stage-cue {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  color: rgba(255, 248, 242, 0.78);
+  max-width: 420px;
+  margin: 0 0 10px;
 }
 
-.connect-stage-cue {
-  font-size: clamp(14.5px, 1.8vw, 16px);
-  line-height: 1.6;
-  color: var(--text-secondary);
-  max-width: 580px;
-  margin: 0 0 22px;
+.connect-video-stage .connect-console-stage:focus-visible {
+  box-shadow: 0 0 0 3px rgba(255, 248, 242, 0.55);
 }
 
 .connect-console-stage {
@@ -2340,39 +2349,35 @@ button:focus-visible, a:focus-visible {
   width: 5px;
   height: 18px;
   border-radius: 0 0 2px 2px;
-  background: linear-gradient(180deg, #4B5563 0%, #374151 100%);
-  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.14);
-}
-
-[data-theme='dark'] .connect-cable-stem {
-  background: linear-gradient(180deg, #64748B 0%, #334155 100%);
+  background: linear-gradient(180deg, #1E1E24 0%, #141418 100%);
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.12);
 }
 
 .connect-cable-pill {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  min-height: 40px;
-  padding: 8px 18px;
+  min-height: 38px;
+  padding: 7px 16px;
   border-radius: var(--radius-full);
-  background: var(--bg-surface);
-  border: 1.5px solid var(--border-subtle);
-  box-shadow: var(--shadow-sm);
-  color: var(--text-primary);
-  font-size: 13px;
+  background: rgba(20, 20, 24, 0.92);
+  border: 1px solid rgba(255, 248, 242, 0.18);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  color: #FFF8F2;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   transition:
     transform var(--transition-fast),
     border-color var(--transition-fast),
-    box-shadow var(--transition-fast),
+    background-color var(--transition-fast),
     scale 140ms ease-out;
 }
 
 .connect-cable-pill:hover {
   transform: translateY(-1px);
-  border-color: var(--color-blue);
-  box-shadow: var(--shadow-md);
+  background: #141418;
+  border-color: rgba(255, 248, 242, 0.42);
 }
 
 .connect-cable-pill:active {
@@ -2380,7 +2385,7 @@ button:focus-visible, a:focus-visible {
 }
 
 .connect-cable-pill:focus-visible {
-  outline: 2px solid var(--color-blue);
+  outline: 2px solid #FFF8F2;
   outline-offset: 2px;
 }
 

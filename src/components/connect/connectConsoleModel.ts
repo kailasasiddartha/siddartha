@@ -312,46 +312,28 @@ export function hitTestScreenUv(
 
 function drawOledBackground(
   ctx: CanvasRenderingContext2D,
-  theme: 'light' | 'dark',
+  _theme: 'light' | 'dark',
 ): void {
-  ctx.fillStyle = '#0A0E14';
+  ctx.fillStyle = '#111114';
   ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
   const glow = ctx.createRadialGradient(
     SCREEN_WIDTH * 0.5,
-    SCREEN_HEIGHT * 0.24,
-    24,
+    SCREEN_HEIGHT * 0.28,
+    20,
     SCREEN_WIDTH * 0.5,
-    SCREEN_HEIGHT * 0.45,
-    SCREEN_WIDTH * 0.65,
+    SCREEN_HEIGHT * 0.5,
+    SCREEN_WIDTH * 0.72,
   );
-  glow.addColorStop(
-    0,
-    theme === 'light' ? 'rgba(59, 130, 246, 0.12)' : 'rgba(59, 130, 246, 0.09)',
-  );
-  glow.addColorStop(1, 'rgba(10, 14, 20, 0)');
+  glow.addColorStop(0, 'rgba(255, 99, 33, 0.08)');
+  glow.addColorStop(1, 'rgba(17, 17, 20, 0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
-  ctx.fillStyle = 'rgba(148, 163, 184, 0.038)';
-  for (let x = 32; x < SCREEN_WIDTH; x += 32) {
-    ctx.fillRect(x, 0, 1, SCREEN_HEIGHT);
+  ctx.fillStyle = 'rgba(255, 248, 242, 0.02)';
+  for (let y = 24; y < SCREEN_HEIGHT - 24; y += 8) {
+    ctx.fillRect(24, y, SCREEN_WIDTH - 48, 1);
   }
-  for (let y = 32; y < SCREEN_HEIGHT; y += 32) {
-    ctx.fillRect(0, y, SCREEN_WIDTH, 1);
-  }
-
-  ctx.fillStyle = 'rgba(148, 163, 184, 0.1)';
-  for (let x = 64; x < SCREEN_WIDTH; x += 64) {
-    for (let y = 64; y < SCREEN_HEIGHT; y += 64) {
-      ctx.fillRect(x - 1, y - 1, 2, 2);
-    }
-  }
-
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
-  ctx.lineWidth = 1.5;
-  drawRoundedRectPath(ctx, 16, 16, SCREEN_WIDTH - 32, SCREEN_HEIGHT - 32, 22);
-  ctx.stroke();
 }
 
 function drawStandbyState(
@@ -359,38 +341,26 @@ function drawStandbyState(
   pulsePhase: number | undefined,
 ): void {
   const phase = clamp01(pulsePhase ?? 0.5);
-  const pulse = 0.45 + 0.55 * (0.5 - 0.5 * Math.cos(phase * Math.PI * 2));
+  const pulse = 0.55 + 0.45 * (0.5 - 0.5 * Math.cos(phase * Math.PI * 2));
   const cx = SCREEN_WIDTH / 2;
-  const cy = SCREEN_HEIGHT / 2 - 18;
+  const cy = SCREEN_HEIGHT / 2;
 
-  const aura = ctx.createRadialGradient(cx, cy, 4, cx, cy, 86);
-  aura.addColorStop(0, `rgba(52, 211, 153, ${(0.28 * pulse).toFixed(3)})`);
-  aura.addColorStop(1, 'rgba(52, 211, 153, 0)');
+  const aura = ctx.createRadialGradient(cx, cy, 2, cx, cy, 72);
+  aura.addColorStop(0, `rgba(255, 248, 242, ${(0.2 * pulse).toFixed(3)})`);
+  aura.addColorStop(1, 'rgba(255, 248, 242, 0)');
   ctx.fillStyle = aura;
   ctx.beginPath();
-  ctx.arc(cx, cy, 86, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 72, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.strokeStyle = `rgba(52, 211, 153, ${(0.18 + 0.24 * pulse).toFixed(3)})`;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 26 + pulse * 8, 0, Math.PI * 2);
-  ctx.stroke();
-
+  const sq = 16 + pulse * 3;
   ctx.save();
-  ctx.shadowColor = '#34D399';
-  ctx.shadowBlur = 16 * pulse;
-  ctx.fillStyle = '#34D399';
-  ctx.beginPath();
-  ctx.arc(cx, cy, 7.5 + pulse * 2, 0, Math.PI * 2);
+  ctx.shadowColor = '#FFF8F2';
+  ctx.shadowBlur = 14 * pulse;
+  ctx.fillStyle = '#FFF8F2';
+  drawRoundedRectPath(ctx, cx - sq / 2, cy - sq / 2, sq, sq, 4);
   ctx.fill();
   ctx.restore();
-
-  ctx.fillStyle = '#94A3B8';
-  ctx.font = `700 14px ${FONT_MONO}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('POWER ON', cx, cy + 62);
 }
 
 function drawBootingState(
@@ -401,61 +371,28 @@ function drawBootingState(
   const cx = SCREEN_WIDTH / 2;
   const cy = SCREEN_HEIGHT / 2;
 
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.016)';
-  for (let y = 24; y < SCREEN_HEIGHT - 24; y += 6) {
-    ctx.fillRect(24, y, SCREEN_WIDTH - 48, 1);
-  }
-
-  const scanY = 56 + progress * (SCREEN_HEIGHT - 112);
-  ctx.fillStyle = 'rgba(96, 165, 250, 0.2)';
-  ctx.fillRect(24, scanY, SCREEN_WIDTH - 48, 2);
-
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  ctx.fillStyle = '#60A5FA';
-  ctx.font = `700 15px ${FONT_MONO}`;
-  ctx.fillText('CONNECT OS', cx, cy - 68);
+  ctx.fillStyle = '#FFF8F2';
+  ctx.font = `700 60px 'Caveat', ${FONT_SANS}`;
+  ctx.fillText('Stay tuned', cx, cy - 18);
 
-  ctx.fillStyle = '#F8FAFC';
-  ctx.font = `800 54px ${FONT_SANS}`;
-  ctx.fillText('Stay tuned', cx, cy - 12);
-
-  const barWidth = 440;
-  const barHeight = 10;
+  const barWidth = 300;
+  const barHeight = 6;
   const barX = cx - barWidth / 2;
   const barY = cy + 44;
 
-  ctx.fillStyle = '#111827';
-  drawRoundedRectPath(ctx, barX, barY, barWidth, barHeight, 5);
+  ctx.fillStyle = 'rgba(255, 248, 242, 0.14)';
+  drawRoundedRectPath(ctx, barX, barY, barWidth, barHeight, 3);
   ctx.fill();
 
-  ctx.strokeStyle = 'rgba(96, 165, 250, 0.34)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
   if (progress > 0) {
-    const fillWidth = Math.max(10, barWidth * progress);
-    const barGrad = ctx.createLinearGradient(barX, barY, barX + barWidth, barY);
-    barGrad.addColorStop(0, '#2563EB');
-    barGrad.addColorStop(0.65, '#60A5FA');
-    barGrad.addColorStop(1, '#34D399');
-
-    ctx.save();
-    ctx.shadowColor = '#60A5FA';
-    ctx.shadowBlur = 14;
-    ctx.fillStyle = barGrad;
-    drawRoundedRectPath(ctx, barX, barY, fillWidth, barHeight, 5);
+    const fillWidth = Math.max(8, barWidth * progress);
+    ctx.fillStyle = '#FF6B2B';
+    drawRoundedRectPath(ctx, barX, barY, fillWidth, barHeight, 3);
     ctx.fill();
-    ctx.restore();
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-    ctx.fillRect(barX + 2, barY + 1, Math.max(0, fillWidth - 4), 2);
   }
-
-  ctx.fillStyle = '#64748B';
-  ctx.font = `600 13px ${FONT_MONO}`;
-  ctx.fillText(`BOOTING INTERFACE · ${Math.round(progress * 100)}%`, cx, cy + 84);
 }
 
 function drawBadgePill(
@@ -485,31 +422,18 @@ function drawActiveHeader(
   ctx: CanvasRenderingContext2D,
   params: ConsoleScreenRenderParams,
 ): void {
-  ctx.fillStyle = '#34D399';
-  ctx.beginPath();
-  ctx.arc(62, 65, 4.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = '#60A5FA';
-  ctx.font = `700 13px ${FONT_MONO}`;
+  ctx.fillStyle = '#FFF8F2';
+  ctx.font = `700 50px 'Caveat', ${FONT_SANS}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('04 / CONNECT CONSOLE', 76, 65);
-
-  ctx.fillStyle = '#F8FAFC';
-  ctx.font = `800 42px ${FONT_SANS}`;
-  ctx.fillText('GET IN TOUCH', 56, 114);
+  ctx.fillText('Get in touch', 56, 98);
 
   const cleanProject = params.projectTitle?.trim();
   if (cleanProject) {
     const hovered = Boolean(params.hoveredClearProject);
     ctx.save();
-    if (hovered) {
-      ctx.shadowColor = 'rgba(96, 165, 250, 0.36)';
-      ctx.shadowBlur = 14;
-    }
-    ctx.fillStyle = hovered ? 'rgba(59, 130, 246, 0.22)' : 'rgba(21, 34, 54, 0.9)';
-    ctx.strokeStyle = hovered ? '#60A5FA' : 'rgba(96, 165, 250, 0.48)';
+    ctx.fillStyle = hovered ? 'rgba(255, 107, 43, 0.28)' : 'rgba(255, 107, 43, 0.16)';
+    ctx.strokeStyle = hovered ? '#FF8A54' : 'rgba(255, 107, 43, 0.55)';
     ctx.lineWidth = hovered ? 1.75 : 1.25;
     drawRoundedRectPath(
       ctx,
@@ -523,7 +447,7 @@ function drawActiveHeader(
     ctx.stroke();
     ctx.restore();
 
-    ctx.fillStyle = '#E2E8F0';
+    ctx.fillStyle = '#FFF8F2';
     ctx.font = `600 15px ${FONT_SANS}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -535,7 +459,7 @@ function drawActiveHeader(
     const chipCenterY = CLEAR_PROJECT_RECT.y + CLEAR_PROJECT_RECT.height / 2;
     ctx.fillText(label, CLEAR_PROJECT_RECT.x + 16, chipCenterY);
 
-    ctx.fillStyle = hovered ? '#FFFFFF' : '#93C5FD';
+    ctx.fillStyle = hovered ? '#FFFFFF' : '#FFB08A';
     ctx.font = `700 18px ${FONT_SANS}`;
     ctx.textAlign = 'center';
     ctx.fillText(
@@ -545,45 +469,35 @@ function drawActiveHeader(
     );
   }
 
-  ctx.fillStyle = '#64748B';
-  ctx.font = `700 12px ${FONT_MONO}`;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('TOPIC', 56, 170);
-
   ctx.font = `600 15px ${FONT_SANS}`;
   const topicTextWidth = ctx.measureText(params.activeTopic).width;
-  const pillX = 112;
-  const pillY = 152;
-  const pillWidth = Math.min(460, Math.max(118, topicTextWidth + 48));
+  const pillX = 56;
+  const pillY = 146;
+  const pillWidth = Math.min(460, Math.max(128, topicTextWidth + 52));
   const pillHeight = 36;
 
-  ctx.fillStyle = 'rgba(37, 99, 235, 0.16)';
-  ctx.strokeStyle = 'rgba(96, 165, 250, 0.5)';
+  ctx.fillStyle = 'rgba(255, 107, 43, 0.14)';
+  ctx.strokeStyle = 'rgba(255, 107, 43, 0.42)';
   ctx.lineWidth = 1.25;
   drawRoundedRectPath(ctx, pillX, pillY, pillWidth, pillHeight, pillHeight / 2);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#60A5FA';
+  ctx.fillStyle = '#FF6B2B';
   ctx.beginPath();
-  ctx.arc(pillX + 16, pillY + pillHeight / 2, 3.5, 0, Math.PI * 2);
+  ctx.arc(pillX + 18, pillY + pillHeight / 2, 4, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#E2E8F0';
+  ctx.fillStyle = '#FFF8F2';
+  ctx.textAlign = 'left';
   ctx.fillText(
-    truncateTextToWidth(ctx, params.activeTopic, pillWidth - 38),
-    pillX + 28,
+    truncateTextToWidth(ctx, params.activeTopic, pillWidth - 40),
+    pillX + 32,
     pillY + pillHeight / 2 + 0.5,
   );
 
-  ctx.fillStyle = '#64748B';
-  ctx.font = `600 12px ${FONT_MONO}`;
-  ctx.textAlign = 'right';
-  ctx.fillText('D-PAD TOPIC  ·  ▲▼ SELECT  ·  ENTER OPEN', 968, 170);
-
-  ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
-  ctx.fillRect(56, 208, 912, 1);
+  ctx.fillStyle = 'rgba(255, 248, 242, 0.1)';
+  ctx.fillRect(56, 204, 912, 1);
 }
 
 function drawActionRow(
@@ -596,27 +510,25 @@ function drawActionRow(
 ): void {
   ctx.save();
   if (isHovered || isSelected) {
-    ctx.shadowColor = isHovered
-      ? 'rgba(96, 165, 250, 0.36)'
-      : 'rgba(59, 130, 246, 0.24)';
-    ctx.shadowBlur = isHovered ? 18 : 10;
+    ctx.shadowColor = 'rgba(255, 107, 43, 0.25)';
+    ctx.shadowBlur = isHovered ? 16 : 10;
   }
 
   if (isSelected && isHovered) {
-    ctx.fillStyle = 'rgba(59, 130, 246, 0.24)';
+    ctx.fillStyle = 'rgba(255, 107, 43, 0.24)';
   } else if (isSelected) {
-    ctx.fillStyle = 'rgba(59, 130, 246, 0.16)';
+    ctx.fillStyle = 'rgba(255, 107, 43, 0.16)';
   } else if (isHovered) {
-    ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
+    ctx.fillStyle = 'rgba(255, 248, 242, 0.09)';
   } else {
-    ctx.fillStyle = 'rgba(17, 24, 39, 0.78)';
+    ctx.fillStyle = 'rgba(255, 248, 242, 0.045)';
   }
 
   ctx.strokeStyle = isSelected
-    ? '#60A5FA'
+    ? '#FF6B2B'
     : isHovered
-      ? 'rgba(96, 165, 250, 0.72)'
-      : 'rgba(148, 163, 184, 0.18)';
+      ? 'rgba(255, 138, 84, 0.6)'
+      : 'rgba(255, 248, 242, 0.12)';
   ctx.lineWidth = isSelected || isHovered ? 2 : 1.25;
 
   drawRoundedRectPath(ctx, row.x, row.y, row.width, row.height, 16);
@@ -627,31 +539,25 @@ function drawActionRow(
   const centerY = row.y + row.height / 2;
 
   ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
   if (isSelected) {
-    ctx.fillStyle = '#60A5FA';
-    ctx.font = `700 24px ${FONT_SANS}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('▸', row.x + 30, centerY);
-  } else {
-    ctx.fillStyle = '#475569';
-    ctx.font = `600 13px ${FONT_MONO}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(`0${row.index + 1}`, row.x + 30, centerY);
+    ctx.fillStyle = '#FF6B2B';
+    ctx.font = `700 22px ${FONT_SANS}`;
+    ctx.fillText('▸', row.x + 24, centerY);
   }
 
-  ctx.textAlign = 'left';
-  ctx.fillStyle = isSelected ? '#FFFFFF' : '#F8FAFC';
+  ctx.fillStyle = '#FFF8F2';
   ctx.font = `700 23px ${FONT_SANS}`;
-  ctx.fillText(action.label, row.x + 62, row.y + 37);
+  ctx.fillText(action.label, row.x + 56, row.y + 37);
 
-  ctx.fillStyle = isSelected ? '#CBD5E1' : '#94A3B8';
+  ctx.fillStyle = isSelected ? '#E5DDD5' : '#A1A1AA';
   ctx.font = `500 15px ${FONT_SANS}`;
-  ctx.fillText(action.sublabel, row.x + 62, row.y + 69);
+  ctx.fillText(action.sublabel, row.x + 56, row.y + 69);
 
   if (action.id === 'copy') {
     if (copyStatus === 'copied') {
       drawBadgePill(ctx, row.x + row.width - 144, centerY - 17, 120, 34, 'Copied!', {
-        fill: 'rgba(16, 185, 129, 0.2)',
+        fill: 'rgba(52, 211, 153, 0.2)',
         stroke: '#34D399',
         text: '#34D399',
       });
@@ -671,24 +577,24 @@ function drawActionRow(
       );
     } else {
       drawBadgePill(ctx, row.x + row.width - 122, centerY - 17, 98, 34, 'COPY', {
-        fill: 'rgba(30, 41, 59, 0.84)',
-        stroke: 'rgba(148, 163, 184, 0.28)',
-        text: '#CBD5E1',
+        fill: 'rgba(255, 248, 242, 0.08)',
+        stroke: 'rgba(255, 248, 242, 0.22)',
+        text: '#FFF8F2',
       });
     }
     return;
   }
 
-  drawBadgePill(ctx, row.x + row.width - 130, centerY - 17, 106, 34, 'OPEN ↗', {
+  drawBadgePill(ctx, row.x + row.width - 120, centerY - 17, 96, 34, '↗', {
     fill:
       isSelected || isHovered
-        ? 'rgba(59, 130, 246, 0.24)'
-        : 'rgba(30, 41, 59, 0.84)',
+        ? 'rgba(255, 107, 43, 0.24)'
+        : 'rgba(255, 248, 242, 0.08)',
     stroke:
       isSelected || isHovered
-        ? 'rgba(96, 165, 250, 0.7)'
-        : 'rgba(148, 163, 184, 0.28)',
-    text: isSelected || isHovered ? '#93C5FD' : '#CBD5E1',
+        ? 'rgba(255, 107, 43, 0.7)'
+        : 'rgba(255, 248, 242, 0.22)',
+    text: '#FFF8F2',
   });
 }
 

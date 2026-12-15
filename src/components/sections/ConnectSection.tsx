@@ -7,21 +7,11 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {
-  ArrowUpRight,
-  Check,
-  Copy,
-  Github,
-  Linkedin,
-  Mail,
-  Power,
-  X,
-} from 'lucide-react';
+import { Power } from 'lucide-react';
 import { PERSONAL_INFO } from '../../config/portfolioData';
 import {
   buildConnectMailDraft,
   CONSOLE_ACTIONS,
-  CONNECT_TOPICS,
   cycleConnectTopic,
   detectWebGLSupport,
   moveConsoleSelection,
@@ -451,35 +441,29 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
   return (
     <section
       id="connect"
-      className="portfolio-section section-atmo-blue connect-stage-section"
+      className="portfolio-section connect-stage-section connect-video-stage"
     >
       <div className="section-container connect-stage-container">
         <div className="connect-stage-content reveal-card">
-          <div className="connect-kicker-row">
-            <div className="section-pill">
-              <span
-                aria-hidden="true"
-                style={{
-                  width: '6px',
-                  height: '6px',
-                  borderRadius: '50%',
-                  backgroundColor: 'var(--color-blue)',
-                }}
-              />
-              04 / Let&apos;s Connect
-            </div>
+          <h2 className="connect-stage-heading">Get in touch</h2>
 
-            <div className="connect-status-badge">
-              <span className="status-pulse-dot" aria-hidden="true" />
-              <span>Available for builds</span>
-            </div>
-          </div>
-
-          <h2 className="connect-stage-heading">
-            Get in <span className="connect-heading-accent">touch</span>
-          </h2>
-
-          <p className="connect-stage-cue">{stageCue}</p>
+          <p className="connect-stage-cue">
+            {powerState === 'standby' ? (
+              <>
+                click the button
+                <br />
+                to power on
+              </>
+            ) : powerState === 'booting' ? (
+              'Stay tuned...'
+            ) : connectHint?.projectTitle ? (
+              <>
+                Re: {connectHint.projectTitle} · {activeTopic}
+              </>
+            ) : (
+              stageCue
+            )}
+          </p>
 
           <div
             className="connect-console-stage"
@@ -533,118 +517,32 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
               />
               <span>
                 {powerState === 'standby'
-                  ? 'Hyderabad, India · Power On'
-                  : 'Put to Sleep'}
+                  ? 'Available for builds'
+                  : 'Put to sleep'}
               </span>
             </button>
           </div>
 
-          <div className="connect-dom-strip">
-            {connectHint?.projectTitle && (
-              <div className="connect-project-chip">
-                <span>Re: {connectHint.projectTitle}</span>
-                {onClearConnectHint && (
-                  <button
-                    type="button"
-                    onClick={handleClearProjectHint}
-                    className="connect-project-clear"
-                    aria-label="Clear project reference"
-                  >
-                    <X size={13} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            )}
-
-            <div
-              className="connect-topic-strip"
-              role="group"
-              aria-label="Collaboration topic"
+          <div className="visually-hidden">
+            <a href={mailDraft.mailtoHref}>Send Email</a>
+            <button type="button" onClick={handleCopyEmail}>
+              Copy Email
+            </button>
+            <a
+              href={PERSONAL_INFO.contact.github}
+              target="_blank"
+              rel="noopener noreferrer"
             >
-              {CONNECT_TOPICS.map((topic) => (
-                <button
-                  key={topic}
-                  type="button"
-                  onClick={() => setActiveTopic(topic)}
-                  className="connect-topic-chip"
-                  aria-pressed={activeTopic === topic}
-                  data-active={activeTopic === topic ? '' : undefined}
-                >
-                  {topic}
-                </button>
-              ))}
-            </div>
-
-            <div className="connect-utility-row">
-              <a
-                href={mailDraft.mailtoHref}
-                className="connect-utility-pill connect-utility-primary"
-              >
-                <Mail size={15} aria-hidden="true" />
-                <span>Send Email</span>
-                <ArrowUpRight
-                  size={13}
-                  className="connect-utility-arrow"
-                  aria-hidden="true"
-                />
-              </a>
-
-              <span className="connect-copy-group">
-                <button
-                  type="button"
-                  onClick={handleCopyEmail}
-                  className="connect-utility-pill"
-                  data-copied={copyStatus === 'copied' ? '' : undefined}
-                  data-failed={copyStatus === 'failed' ? '' : undefined}
-                >
-                  {copyStatus === 'copied' ? (
-                    <Check size={15} aria-hidden="true" />
-                  ) : (
-                    <Copy size={15} aria-hidden="true" />
-                  )}
-                  <span>
-                    {copyStatus === 'copied'
-                      ? 'Email copied'
-                      : copyStatus === 'failed'
-                        ? 'Copy blocked — use email pill'
-                        : 'Copy Email'}
-                  </span>
-                </button>
-                <span className="visually-hidden" role="status">
-                  {liveAnnouncement}
-                </span>
-              </span>
-
-              <a
-                href={PERSONAL_INFO.contact.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="connect-utility-pill"
-              >
-                <Github size={15} aria-hidden="true" />
-                <span>GitHub</span>
-                <ArrowUpRight
-                  size={13}
-                  className="connect-utility-arrow"
-                  aria-hidden="true"
-                />
-              </a>
-
-              <a
-                href={PERSONAL_INFO.contact.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="connect-utility-pill"
-              >
-                <Linkedin size={15} aria-hidden="true" />
-                <span>LinkedIn</span>
-                <ArrowUpRight
-                  size={13}
-                  className="connect-utility-arrow"
-                  aria-hidden="true"
-                />
-              </a>
-            </div>
+              GitHub
+            </a>
+            <a
+              href={PERSONAL_INFO.contact.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              LinkedIn
+            </a>
+            <span role="status">{liveAnnouncement}</span>
           </div>
         </div>
       </div>
