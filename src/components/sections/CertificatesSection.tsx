@@ -186,6 +186,31 @@ export const CertificatesSection: React.FC<CertificatesSectionProps> = ({
                     className={`cert-folder-btn ${toneClass}`}
                     aria-label={`${cert.title} — ${cert.issuer} (${cert.date}). Click to open certificate viewer.`}
                   >
+                    <span className="cert-hover-card" aria-hidden="true">
+                      {cert.assetUrl && !cert.assetUrl.toLowerCase().endsWith('.pdf') ? (
+                        <img
+                          src={cert.assetUrl}
+                          alt=""
+                          className="cert-hover-thumb"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <span className="cert-hover-thumb cert-hover-thumb--pdf">
+                          PDF
+                        </span>
+                      )}
+                      <span className="cert-hover-text">
+                        <span className="cert-hover-kicker">
+                          {cert.issuer} &middot; {cert.date}
+                        </span>
+                        <span className="cert-hover-title">{cert.title}</span>
+                      </span>
+                      <span className="cert-hover-cta">
+                        <span>Open viewer</span>
+                        <ArrowUpRight size={12} aria-hidden="true" />
+                      </span>
+                    </span>
+
                     <span
                       className="cert-folder-tab"
                       style={{ '--tab-left': tabOffset } as React.CSSProperties}
@@ -196,31 +221,6 @@ export const CertificatesSection: React.FC<CertificatesSectionProps> = ({
                     </span>
 
                     <span className="cert-folder-sheet">
-                      <span className="cert-hover-card" aria-hidden="true">
-                        {cert.assetUrl && !cert.assetUrl.toLowerCase().endsWith('.pdf') ? (
-                          <img
-                            src={cert.assetUrl}
-                            alt=""
-                            className="cert-hover-thumb"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <span className="cert-hover-thumb cert-hover-thumb--pdf">
-                            PDF
-                          </span>
-                        )}
-                        <span className="cert-hover-text">
-                          <span className="cert-hover-kicker">
-                            {cert.issuer} &middot; {cert.date}
-                          </span>
-                          <span className="cert-hover-title">{cert.title}</span>
-                        </span>
-                        <span className="cert-hover-cta">
-                          <span>Open viewer</span>
-                          <ArrowUpRight size={12} aria-hidden="true" />
-                        </span>
-                      </span>
-
                       {isFront && (
                         <span className="cert-front-footer" aria-hidden="true">
                           <span className="cert-front-index">

@@ -4179,7 +4179,7 @@ dialog::backdrop {
   display: flex;
   flex-direction: column;
   position: relative;
-  padding-top: 24px;
+  padding-top: 52px;
 }
 
 .cert-folder-slot {
@@ -4273,21 +4273,21 @@ dialog::backdrop {
 .cert-hover-card {
   position: absolute;
   right: 20px;
-  top: -18px;
-  z-index: 4;
+  top: -54px;
+  z-index: 20;
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  max-width: min(340px, calc(100% - 44px));
+  max-width: min(360px, calc(100% - 40px));
   padding: 6px 10px 6px 6px;
   border-radius: 14px;
   background: #ffffff;
   color: #0f172a;
   box-shadow:
-    0 12px 28px rgba(15, 23, 42, 0.18),
-    0 0 0 1px rgba(15, 23, 42, 0.06);
+    0 14px 32px rgba(15, 23, 42, 0.2),
+    0 0 0 1px rgba(15, 23, 42, 0.08);
   opacity: 0;
-  transform: translateY(8px) scale(0.97);
+  transform: translateY(10px) scale(0.97);
   pointer-events: none;
   transition:
     opacity 0.22s ease,
@@ -4297,7 +4297,7 @@ dialog::backdrop {
 .cert-folder-btn:hover .cert-hover-card,
 .cert-folder-btn:focus-visible .cert-hover-card {
   opacity: 1;
-  transform: translateY(-6px) scale(1);
+  transform: translateY(0) scale(1);
 }
 
 .cert-hover-thumb {
