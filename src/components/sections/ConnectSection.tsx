@@ -464,7 +464,7 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
                 fallback={fallbackCard}
                 onError={() => setConsoleCrashed(true)}
               >
-                <Suspense fallback={fallbackCard}>
+                <Suspense fallback={null}>
                   <LazyConnectConsole3D
                     theme={resolvedTheme}
                     powerState={powerState}
