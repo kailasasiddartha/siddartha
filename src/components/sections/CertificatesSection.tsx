@@ -16,7 +16,7 @@ interface CertificatesSectionProps {
 }
 
 // Staggered horizontal folder-tab positions matching physical filing cabinet stack
-const TAB_OFFSETS = ['7%', '54%', '23%', '61%', '14%', '45%', '37%'];
+const TAB_OFFSETS = ['7%', '54%', '23%', '61%', '14%', '45%', '30%'];
 
 function getPreviewAsset(cert: CertificateItem): { src: string; isPdf: boolean } | null {
   if (!cert.assetUrl) return null;

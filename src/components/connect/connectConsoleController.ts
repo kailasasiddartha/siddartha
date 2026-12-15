@@ -241,6 +241,7 @@ export function createConnectConsoleController(
   }
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+  renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.02;

@@ -123,11 +123,11 @@ describe('console theme and LED palette helpers', () => {
     const light = getConsoleThemePalette('light');
     const dark = getConsoleThemePalette('dark');
 
-    expect(light.chassis).toBe('#2563EB');
-    expect(dark.chassis).toBe('#2563EB');
-    expect(light.recess).toBe('#1D4ED8');
-    expect(light.bezel).toBe('#262932');
-    expect(light.cable).toBe('#1D4ED8');
+    expect(light.chassis).toBe('#F5F3EE');
+    expect(dark.chassis).toBe('#F5F3EE');
+    expect(light.recess).toBe('#E2DDD3');
+    expect(light.bezel).toBe('#141414');
+    expect(light.cable).toBe('#141414');
   });
 
   it('returns theme-aware standby LED styling and clamped booting/active LED intensity', () => {

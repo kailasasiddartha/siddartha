@@ -60,11 +60,11 @@ type RegisterInteractive = (
 export function createConsoleMaterials(): ConsoleMaterials {
   return {
     chassis: new THREE.MeshPhysicalMaterial({
-      color: '#FF5218',
-      roughness: 0.4,
-      metalness: 0.02,
-      clearcoat: 0.14,
-      clearcoatRoughness: 0.36,
+      color: '#F5F3EE',
+      roughness: 0.45,
+      metalness: 0.08,
+      clearcoat: 0.06,
+      clearcoatRoughness: 0.48,
     }),
     bezel: new THREE.MeshStandardMaterial({
       color: '#0D0F14',
@@ -135,11 +135,9 @@ export function createConsoleMaterials(): ConsoleMaterials {
       metalness: 0.14,
     }),
     cable: new THREE.MeshStandardMaterial({
-      color: '#3B82F6',
-      roughness: 0.35,
+      color: '#141414',
+      roughness: 0.45,
       metalness: 0.08,
-      transparent: true,
-      opacity: 0.72,
     }),
   };
 }

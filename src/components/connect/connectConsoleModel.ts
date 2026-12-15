@@ -348,7 +348,7 @@ function drawOledBackground(
   ctx: CanvasRenderingContext2D,
   _theme: 'light' | 'dark',
 ): void {
-  ctx.fillStyle = '#0D0E12';
+  ctx.fillStyle = '#FFFDF9';
   ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 }
 
@@ -373,7 +373,7 @@ function drawBootingState(
   if (progress < 0.45) {
     // Stage 1: 3 horizontal animated spectrum wave lines
     const stageP = progress / 0.45;
-    const waveColors = ['#3B82F6', '#60A5FA', '#93C5FD'];
+    const waveColors = ['#FF4D1A', '#111111', '#FF7A52'];
     const baseYs = [cy - 56, cy, cy + 56];
 
     waveColors.forEach((color, idx) => {
@@ -400,7 +400,7 @@ function drawBootingState(
   // Stage 2: Spinning sun/gear icon + LOADING...
   const spinP = (progress - 0.45) / 0.55;
   const angle = spinP * Math.PI * 2;
-  const accent = '#60A5FA';
+  const accent = '#FF4D1A';
 
   ctx.fillStyle = accent;
   ctx.beginPath();
@@ -420,7 +420,7 @@ function drawBootingState(
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#FFF8F2';
+  ctx.fillStyle = '#111111';
   ctx.font = `700 22px ${FONT_MONO}`;
   ctx.fillText('LOADING...', cx, cy + 44);
 }
@@ -452,7 +452,7 @@ function drawActiveHeader(
   ctx: CanvasRenderingContext2D,
   params: ConsoleScreenRenderParams,
 ): void {
-  ctx.fillStyle = '#FFF8F2';
+  ctx.fillStyle = '#111111';
   ctx.font = `600 58px 'Nothing You Could Do', 'Caveat', ${FONT_SANS}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
@@ -477,7 +477,7 @@ function drawActiveHeader(
     ctx.stroke();
     ctx.restore();
 
-    ctx.fillStyle = '#FFF8F2';
+    ctx.fillStyle = '#111111';
     ctx.font = `600 16px ${FONT_SANS}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -499,7 +499,7 @@ function drawActiveHeader(
     );
   }
 
-  ctx.fillStyle = 'rgba(255, 248, 242, 0.12)';
+  ctx.fillStyle = 'rgba(17, 17, 17, 0.12)';
   ctx.fillRect(56, 198, 912, 1.5);
 }
 
@@ -512,7 +512,7 @@ function drawActionRow(
   copyStatus: ConsoleScreenRenderParams['copyStatus'],
   _theme: 'light' | 'dark',
 ): void {
-  const isLight = false;
+  const isLight = true;
   ctx.save();
   if (isHovered || isSelected) {
     ctx.shadowColor = isLight
@@ -556,7 +556,7 @@ function drawActionRow(
   ctx.restore();
 
   const centerY = row.y + row.height / 2;
-  const accent = isLight ? '#2563EB' : '#3B82F6';
+  const accent = '#FF4D1A';
 
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
@@ -636,7 +636,7 @@ function drawActiveState(
   ctx: CanvasRenderingContext2D,
   params: ConsoleScreenRenderParams,
 ): void {
-  const isLight = false;
+  const isLight = true;
   drawActiveHeader(ctx, params);
 
   const selectedIndex = normalizeIndex(params.selectedIndex, CONSOLE_ACTIONS.length);
