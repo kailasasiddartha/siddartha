@@ -185,7 +185,6 @@ describe('renderConsoleScreen', () => {
     });
     const activeOutput = active.recorded.texts.join(' ');
     expect(activeOutput).toContain('Get in touch');
-    expect(activeOutput).toContain('AI & Agentic Prototypes');
     expect(activeOutput).toContain('Copied!');
     expect(activeOutput).toContain('RE: ');
     expect(activeOutput).toContain('…');

@@ -42,8 +42,6 @@ const LazyConnectConsole3D = React.lazy(
 );
 
 const BOOT_DURATION_MS = 650;
-const DEFAULT_STAGE_CUE =
-  'Open to hackathons, AI builds, and practical engineering collaborations.';
 
 function legacyCopy(text: string): boolean {
   const previousFocus = document.activeElement as HTMLElement | null;
@@ -364,12 +362,6 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
     }
   };
 
-  const stageCue = connectHint?.projectTitle
-    ? `Reaching out regarding ${connectHint.projectTitle}.`
-    : powerState === 'active'
-      ? `Topic: ${activeTopic} · Turn front dial to cycle rows, click screen to open`
-      : DEFAULT_STAGE_CUE;
-
   const fallbackCard = (
     <div className="connect-fallback-card">
       <div className="connect-fallback-header">
@@ -486,20 +478,6 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
       <div className="section-container connect-stage-container">
         <div className="connect-stage-content reveal-card">
           <h2 className="connect-stage-heading">Get in touch</h2>
-
-          {(powerState !== 'standby' || connectHint?.projectTitle) && (
-            <p className="connect-stage-cue">
-              {powerState === 'booting' ? (
-                'Stay tuned...'
-              ) : connectHint?.projectTitle ? (
-                <>
-                  Re: {connectHint.projectTitle} · {activeTopic}
-                </>
-              ) : (
-                stageCue
-              )}
-            </p>
-          )}
 
           <div
             className="connect-console-stage"

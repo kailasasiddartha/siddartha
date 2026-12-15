@@ -101,8 +101,8 @@ function createRoundedRectLipGeometry(
     bevelEnabled: true,
     bevelThickness: 0.004,
     bevelSize: 0.004,
-    bevelSegments: 2,
-    curveSegments: 10,
+    bevelSegments: 5,
+    curveSegments: 24,
   });
 }
 
@@ -381,7 +381,7 @@ function buildChassisAndScreen(
   track: TrackDisposable,
   registerInteractive: RegisterInteractive,
 ): THREE.Mesh {
-  const chassisGeom = track(new RoundedBoxGeometry(2.56, 2.76, 0.46, 6, 0.28));
+  const chassisGeom = track(new RoundedBoxGeometry(2.56, 2.76, 0.46, 12, 0.28));
   const chassisMesh = new THREE.Mesh(chassisGeom, materials.chassis);
   consoleGroup.add(chassisMesh);
   registerInteractive(chassisMesh, 'body');
@@ -391,7 +391,7 @@ function buildChassisAndScreen(
   rearSeamMesh.position.set(0, -0.22, -0.231);
   consoleGroup.add(rearSeamMesh);
 
-  const bezelGeom = track(new RoundedBoxGeometry(2.06, 1.44, 0.03, 4, 0.09));
+  const bezelGeom = track(new RoundedBoxGeometry(2.06, 1.44, 0.03, 8, 0.09));
   const bezelMesh = new THREE.Mesh(bezelGeom, materials.bezel);
   bezelMesh.position.set(0, SCREEN_CENTER_Y, 0.218);
   consoleGroup.add(bezelMesh);
@@ -474,8 +474,8 @@ function buildDpadAndSpeaker(
       metalness: 0.2,
     }),
   );
-  const btnRimGeom = track(new THREE.CylinderGeometry(0.11, 0.114, 0.022, 28));
-  const btnGeom = track(new THREE.CylinderGeometry(0.104, 0.108, 0.042, 28));
+  const btnRimGeom = track(new THREE.CylinderGeometry(0.11, 0.114, 0.022, 48));
+  const btnGeom = track(new THREE.CylinderGeometry(0.104, 0.108, 0.042, 48));
   const iconPlaneGeom = track(new THREE.PlaneGeometry(0.135, 0.135));
 
   const socialButtons: Array<{
@@ -585,7 +585,7 @@ function buildRotaryDial(
   consoleGroup.add(dialGroup);
 
   // Completely flat/unmarked top surface matching reference
-  const dialBodyGeom = track(new THREE.CylinderGeometry(0.37, 0.385, 0.075, 48));
+  const dialBodyGeom = track(new THREE.CylinderGeometry(0.37, 0.385, 0.075, 64));
   const dialBodyMesh = new THREE.Mesh(dialBodyGeom, materials.dial);
   dialBodyMesh.rotation.x = Math.PI / 2;
   dialBodyMesh.position.z = 0.032;
@@ -596,7 +596,7 @@ function buildRotaryDial(
   // Distinctly protruding ridged wheel on +X edge
   const sideWheelGroup = new THREE.Group();
   sideWheelGroup.position.set(1.31, 0.08, 0);
-  const sideWheelGeom = track(new THREE.CylinderGeometry(0.18, 0.18, 0.11, 32));
+  const sideWheelGeom = track(new THREE.CylinderGeometry(0.18, 0.18, 0.11, 48));
   const sideWheelMesh = new THREE.Mesh(sideWheelGeom, materials.dial);
   sideWheelMesh.rotation.z = Math.PI / 2;
   sideWheelGroup.add(sideWheelMesh);

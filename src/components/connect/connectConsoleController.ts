@@ -239,7 +239,7 @@ export function createConnectConsoleController(
     return null;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.02;
@@ -258,8 +258,8 @@ export function createConnectConsoleController(
   addStudioLights(scene);
 
   const screenCanvas = document.createElement('canvas');
-  screenCanvas.width = SCREEN_WIDTH * 3;
-  screenCanvas.height = SCREEN_HEIGHT * 3;
+  screenCanvas.width = SCREEN_WIDTH * 2;
+  screenCanvas.height = SCREEN_HEIGHT * 2;
   const screenCtx = screenCanvas.getContext('2d');
   if (!screenCtx) {
     envRT.dispose();
@@ -271,8 +271,8 @@ export function createConnectConsoleController(
   const screenTexture = track(new THREE.CanvasTexture(screenCanvas));
   screenTexture.colorSpace = THREE.SRGBColorSpace;
   screenTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  screenTexture.generateMipmaps = false;
-  screenTexture.minFilter = THREE.LinearFilter;
+  screenTexture.generateMipmaps = true;
+  screenTexture.minFilter = THREE.LinearMipmapLinearFilter;
   screenTexture.magFilter = THREE.LinearFilter;
 
   const materials = createConsoleMaterials();
@@ -590,7 +590,7 @@ export function createConnectConsoleController(
 
     const aspect = width / height;
     const { zCam, camY } = computeCameraPlacement(aspect);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height, false);
     camera.aspect = aspect;
     camera.position.set(0, camY, zCam);

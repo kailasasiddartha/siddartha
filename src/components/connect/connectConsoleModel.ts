@@ -419,10 +419,10 @@ function drawActiveHeader(
   params: ConsoleScreenRenderParams,
 ): void {
   ctx.fillStyle = '#FFF8F2';
-  ctx.font = `700 50px 'Caveat', ${FONT_SANS}`;
+  ctx.font = `600 58px 'Nothing You Could Do', 'Caveat', ${FONT_SANS}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('Get in touch', 56, 98);
+  ctx.fillText('Get in touch', 56, 114);
 
   const cleanProject = params.projectTitle?.trim();
   if (cleanProject) {
@@ -444,7 +444,7 @@ function drawActiveHeader(
     ctx.restore();
 
     ctx.fillStyle = '#FFF8F2';
-    ctx.font = `600 15px ${FONT_SANS}`;
+    ctx.font = `600 16px ${FONT_SANS}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     const label = truncateTextToWidth(
@@ -456,7 +456,7 @@ function drawActiveHeader(
     ctx.fillText(label, CLEAR_PROJECT_RECT.x + 16, chipCenterY);
 
     ctx.fillStyle = hovered ? '#FFFFFF' : '#FFB08A';
-    ctx.font = `700 18px ${FONT_SANS}`;
+    ctx.font = `700 20px ${FONT_SANS}`;
     ctx.textAlign = 'center';
     ctx.fillText(
       '×',
@@ -465,35 +465,8 @@ function drawActiveHeader(
     );
   }
 
-  ctx.font = `600 15px ${FONT_SANS}`;
-  const topicTextWidth = ctx.measureText(params.activeTopic).width;
-  const pillX = 56;
-  const pillY = 146;
-  const pillWidth = Math.min(460, Math.max(128, topicTextWidth + 52));
-  const pillHeight = 36;
-
-  ctx.fillStyle = 'rgba(255, 107, 43, 0.14)';
-  ctx.strokeStyle = 'rgba(255, 107, 43, 0.42)';
-  ctx.lineWidth = 1.25;
-  drawRoundedRectPath(ctx, pillX, pillY, pillWidth, pillHeight, pillHeight / 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#FF6B2B';
-  ctx.beginPath();
-  ctx.arc(pillX + 18, pillY + pillHeight / 2, 4, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = '#FFF8F2';
-  ctx.textAlign = 'left';
-  ctx.fillText(
-    truncateTextToWidth(ctx, params.activeTopic, pillWidth - 40),
-    pillX + 32,
-    pillY + pillHeight / 2 + 0.5,
-  );
-
-  ctx.fillStyle = 'rgba(255, 248, 242, 0.1)';
-  ctx.fillRect(56, 204, 912, 1);
+  ctx.fillStyle = 'rgba(255, 248, 242, 0.12)';
+  ctx.fillRect(56, 198, 912, 1.5);
 }
 
 function drawActionRow(
@@ -543,12 +516,12 @@ function drawActionRow(
   }
 
   ctx.fillStyle = '#FFF8F2';
-  ctx.font = `700 32px ${FONT_SANS}`;
-  ctx.fillText(action.label, row.x + 68, row.y + 66);
+  ctx.font = `700 38px ${FONT_SANS}`;
+  ctx.fillText(action.label, row.x + 68, row.y + 64);
 
-  ctx.fillStyle = isSelected ? '#E5DDD5' : '#A1A1AA';
-  ctx.font = `500 20px ${FONT_SANS}`;
-  ctx.fillText(action.sublabel, row.x + 68, row.y + 116);
+  ctx.fillStyle = isSelected ? '#F5EDE6' : '#B4B4BE';
+  ctx.font = `500 24px ${FONT_SANS}`;
+  ctx.fillText(action.sublabel, row.x + 68, row.y + 120);
 
   if (action.id === 'copy') {
     if (copyStatus === 'copied') {
