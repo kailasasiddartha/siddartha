@@ -360,9 +360,9 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
   };
 
   const stageCue = connectHint?.projectTitle
-    ? `Reaching out regarding ${connectHint.projectTitle}. Use the console or quick links below.`
+    ? `Reaching out regarding ${connectHint.projectTitle}.`
     : powerState === 'active'
-      ? `Console active · Topic: ${activeTopic}. Click screen rows, turn the dial, or use the quick links below.`
+      ? `Topic: ${activeTopic} · Click screen rows, social buttons, or turn the dial`
       : DEFAULT_STAGE_CUE;
 
   const fallbackCard = (
@@ -501,8 +501,10 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
             )}
           </div>
 
-          <div className="connect-cable-dock">
-            <span className="connect-cable-stem" aria-hidden="true" />
+          <div className="connect-cable-dock" data-state={powerState}>
+            {powerState !== 'standby' && (
+              <span className="connect-cable-stem" aria-hidden="true" />
+            )}
             <button
               type="button"
               onClick={handleTogglePower}
@@ -510,15 +512,10 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
               data-state={powerState}
               aria-pressed={powerState !== 'standby'}
             >
-              <span
-                className="connect-cable-dot"
-                data-state={powerState}
-                aria-hidden="true"
-              />
               <span>
                 {powerState === 'standby'
-                  ? 'Available for builds'
-                  : 'Put to sleep'}
+                  ? 'plug in cable'
+                  : 'unplug cable'}
               </span>
             </button>
           </div>

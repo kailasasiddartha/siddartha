@@ -135,6 +135,18 @@ function dispatchConsoleClick(
       triggerButtonPress('dpad-right');
       current.onCycleTopic(1);
       break;
+    case 'btn-email':
+      triggerButtonPress('btn-email');
+      current.onTriggerAction('email');
+      break;
+    case 'btn-linkedin':
+      triggerButtonPress('btn-linkedin');
+      current.onTriggerAction('linkedin');
+      break;
+    case 'btn-github':
+      triggerButtonPress('btn-github');
+      current.onTriggerAction('github');
+      break;
     case 'dpad-ok': {
       triggerButtonPress('dpad-ok');
       const action = CONSOLE_ACTIONS[normalizeActionIndex(current.selectedIndex)];
@@ -505,7 +517,10 @@ export function createConnectConsoleController(
 
     consoleGroup.rotation.set(pitch, yaw, roll);
     dialGroup.rotation.z = dialAngle;
-    syncCableToPose();
+    cableMesh.visible = current.powerState !== 'standby';
+    if (cableMesh.visible) {
+      syncCableToPose();
+    }
 
     const needsStandbyPulse =
       current.powerState === 'standby' && !current.reducedMotion;

@@ -5,11 +5,8 @@ import {
   CABLE_BOTTOM_ANCHOR_Y,
   DIAL_CENTER_X,
   DIAL_CENTER_Y,
-  DPAD_CENTER_X,
   DPAD_CENTER_Y,
   SCREEN_CENTER_Y,
-  SPEAKER_DOTS_CENTER_Y,
-  SPEAKER_DOTS_ROW_STEP,
   getConsoleDialNotchVisualState,
   getConsoleLedVisualState,
   getConsoleThemePalette,
@@ -164,14 +161,14 @@ export function createConsoleMaterials(): ConsoleMaterials {
       toneMapped: false,
     }),
     glass: new THREE.MeshPhysicalMaterial({
-      color: '#DCE8FF',
+      color: '#FFFFFF',
       transparent: true,
-      opacity: 0.12,
-      roughness: 0.06,
+      opacity: 0.18,
+      roughness: 0.04,
       metalness: 0.0,
       clearcoat: 1,
-      clearcoatRoughness: 0.08,
-      reflectivity: 0.9,
+      clearcoatRoughness: 0.04,
+      reflectivity: 0.95,
       depthWrite: false,
     }),
     detail: new THREE.MeshStandardMaterial({
@@ -252,53 +249,144 @@ export function updateCableTubeGeometry(
   prevGeometry.dispose();
 }
 
+function createButtonIconTexture(
+  symbol: string,
+  track: TrackDisposable,
+): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.strokeStyle = '#FFF8F2';
+    ctx.fillStyle = '#FFF8F2';
+    ctx.lineWidth = 6;
+    if (symbol === 'email') {
+      ctx.strokeRect(26, 36, 76, 56);
+      ctx.beginPath();
+      ctx.moveTo(26, 40);
+      ctx.lineTo(64, 68);
+      ctx.lineTo(102, 40);
+      ctx.stroke();
+    } else if (symbol === 'linkedin') {
+      ctx.font = '800 56px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('in', 64, 66);
+    } else {
+      ctx.beginPath();
+      ctx.arc(64, 64, 28, Math.PI * 0.68, Math.PI * 2.32);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(52, 58, 4, 0, Math.PI * 2);
+      ctx.arc(76, 58, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  const tex = track(new THREE.CanvasTexture(canvas));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createSmileyTexture(track: TrackDisposable): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.strokeStyle = '#1A1A1E';
+    ctx.fillStyle = '#1A1A1E';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(64, 64, 42, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(49, 54, 5.5, 0, Math.PI * 2);
+    ctx.arc(79, 54, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(64, 66, 20, Math.PI * 0.16, Math.PI * 0.84);
+    ctx.stroke();
+  }
+  const tex = track(new THREE.CanvasTexture(canvas));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function buildChassisAndScreen(
   consoleGroup: THREE.Group,
   materials: ConsoleMaterials,
   track: TrackDisposable,
   registerInteractive: RegisterInteractive,
 ): void {
-  const chassisGeom = track(new RoundedBoxGeometry(2.44, 2.66, 0.34, 5, 0.14));
+  const chassisGeom = track(new RoundedBoxGeometry(2.44, 2.66, 0.34, 6, 0.22));
   const chassisMesh = new THREE.Mesh(chassisGeom, materials.chassis);
   consoleGroup.add(chassisMesh);
   registerInteractive(chassisMesh, 'body');
+
+  const frontSeamGeom = track(
+    createRoundedRectLipGeometry(2.26, 2.48, 0.16, 2.23, 2.45, 0.148, 0.004),
+  );
+  const frontSeamMesh = new THREE.Mesh(frontSeamGeom, materials.detail);
+  frontSeamMesh.position.set(0, 0, 0.168);
+  consoleGroup.add(frontSeamMesh);
 
   const rearSeamGeom = track(new RoundedBoxGeometry(1.72, 1.12, 0.012, 2, 0.06));
   const rearSeamMesh = new THREE.Mesh(rearSeamGeom, materials.recess);
   rearSeamMesh.position.set(0, -0.22, -0.171);
   consoleGroup.add(rearSeamMesh);
 
-  const bezelGeom = track(new RoundedBoxGeometry(2.04, 1.46, 0.05, 3, 0.06));
+  const bezelGeom = track(new RoundedBoxGeometry(2.04, 1.44, 0.04, 4, 0.09));
   const bezelMesh = new THREE.Mesh(bezelGeom, materials.bezel);
   bezelMesh.position.set(0, SCREEN_CENTER_Y, 0.16);
   consoleGroup.add(bezelMesh);
   registerInteractive(bezelMesh, 'body');
 
   const bezelLipGeom = track(
-    createRoundedRectLipGeometry(2.0, 1.43, 0.052, 1.86, 1.39, 0.024, 0.014),
+    createRoundedRectLipGeometry(2.0, 1.41, 0.08, 1.86, 1.37, 0.036, 0.012),
   );
   const bezelLipMesh = new THREE.Mesh(bezelLipGeom, materials.bezel);
-  bezelLipMesh.position.set(0, SCREEN_CENTER_Y, 0.184);
+  bezelLipMesh.position.set(0, SCREEN_CENTER_Y, 0.178);
   consoleGroup.add(bezelLipMesh);
 
-  const screenGeom = track(new THREE.PlaneGeometry(1.88, 1.41));
+  const screenGeom = track(new THREE.PlaneGeometry(1.88, 1.38));
   const screenMesh = new THREE.Mesh(screenGeom, materials.screen);
-  screenMesh.position.set(0, SCREEN_CENTER_Y, 0.187);
+  screenMesh.position.set(0, SCREEN_CENTER_Y, 0.181);
   consoleGroup.add(screenMesh);
   registerInteractive(screenMesh, 'screen');
 
-  const glassGeom = track(new THREE.PlaneGeometry(1.88, 1.41));
+  const glassGeom = track(new THREE.PlaneGeometry(1.9, 1.39));
   const glassMesh = new THREE.Mesh(glassGeom, materials.glass);
-  glassMesh.position.set(0, SCREEN_CENTER_Y, 0.194);
+  glassMesh.position.set(0, SCREEN_CENTER_Y, 0.189);
   consoleGroup.add(glassMesh);
 
-  const ventGeom = track(new THREE.CapsuleGeometry(0.009, 0.24, 4, 8));
-  [-0.78, -0.44].forEach((ventX) => {
-    const ventMesh = new THREE.Mesh(ventGeom, materials.detail);
-    ventMesh.rotation.z = Math.PI / 2;
-    ventMesh.position.set(ventX, 1.14, 0.167);
-    consoleGroup.add(ventMesh);
+  // Corner Phillips screws (+)
+  const screwGeom = track(new THREE.CylinderGeometry(0.038, 0.038, 0.008, 16));
+  const screwSlotGeom = track(new THREE.BoxGeometry(0.04, 0.009, 0.01));
+  [
+    [-0.98, -1.12],
+    [0.98, -1.12],
+  ].forEach(([sx, sy]) => {
+    const screw = new THREE.Mesh(screwGeom, materials.detail);
+    screw.rotation.x = Math.PI / 2;
+    screw.position.set(sx, sy, 0.171);
+    const slotH = new THREE.Mesh(screwSlotGeom, materials.recess);
+    slotH.position.set(sx, sy, 0.173);
+    const slotV = new THREE.Mesh(screwSlotGeom, materials.recess);
+    slotV.rotation.z = Math.PI / 2;
+    slotV.position.set(sx, sy, 0.173);
+    consoleGroup.add(screw, slotH, slotV);
   });
+
+  // Top-right side speaker vent slots (+X edge)
+  const sideVentGeom = track(new THREE.BoxGeometry(0.014, 0.034, 0.11));
+  for (let i = 0; i < 4; i++) {
+    const vent = new THREE.Mesh(sideVentGeom, materials.detail);
+    vent.position.set(1.22, 0.72 + i * 0.08, 0);
+    consoleGroup.add(vent);
+  }
 }
 
 function buildDpadAndSpeaker(
@@ -307,72 +395,79 @@ function buildDpadAndSpeaker(
   track: TrackDisposable,
   registerInteractive: RegisterInteractive,
   controlMotion: Record<PressableControlKey, ControlMotionState>,
-  dummy: THREE.Object3D,
+  _dummy: THREE.Object3D,
 ): void {
-  const dpadWellGeom = track(new THREE.CylinderGeometry(0.3, 0.31, 0.014, 32));
-  const dpadWell = new THREE.Mesh(dpadWellGeom, materials.recess);
-  dpadWell.rotation.x = Math.PI / 2;
-  dpadWell.position.set(DPAD_CENTER_X, DPAD_CENTER_Y, 0.166);
-  consoleGroup.add(dpadWell);
+  const btnWellGeom = track(new THREE.CylinderGeometry(0.118, 0.122, 0.01, 24));
+  const btnGeom = track(new THREE.CylinderGeometry(0.104, 0.108, 0.048, 24));
+  const iconPlaneGeom = track(new THREE.PlaneGeometry(0.13, 0.13));
 
-  const dpadArmGeom = track(new RoundedBoxGeometry(0.15, 0.15, 0.06, 3, 0.028));
-  const dpadPipGeom = track(new RoundedBoxGeometry(0.044, 0.014, 0.008, 1, 0.004));
-  const dpadSpecs: Array<{
-    key: 'dpad-up' | 'dpad-down' | 'dpad-left' | 'dpad-right';
+  const socialButtons: Array<{
+    key: 'btn-email' | 'btn-linkedin' | 'btn-github';
+    symbol: 'email' | 'linkedin' | 'github';
     x: number;
-    y: number;
-    pipRotZ: number;
-    pipX: number;
-    pipY: number;
   }> = [
-    { key: 'dpad-up', x: DPAD_CENTER_X, y: DPAD_CENTER_Y + 0.155, pipRotZ: 0, pipX: 0, pipY: 0.024 },
-    { key: 'dpad-down', x: DPAD_CENTER_X, y: DPAD_CENTER_Y - 0.155, pipRotZ: 0, pipX: 0, pipY: -0.024 },
-    { key: 'dpad-left', x: DPAD_CENTER_X - 0.155, y: DPAD_CENTER_Y, pipRotZ: Math.PI / 2, pipX: -0.024, pipY: 0 },
-    { key: 'dpad-right', x: DPAD_CENTER_X + 0.155, y: DPAD_CENTER_Y, pipRotZ: Math.PI / 2, pipX: 0.024, pipY: 0 },
+    { key: 'btn-email', symbol: 'email', x: -0.82 },
+    { key: 'btn-linkedin', symbol: 'linkedin', x: -0.54 },
+    { key: 'btn-github', symbol: 'github', x: -0.26 },
   ];
 
-  dpadSpecs.forEach((spec) => {
-    const armGroup = new THREE.Group();
-    armGroup.position.set(spec.x, spec.y, 0.18);
-    const armMesh = new THREE.Mesh(dpadArmGeom, materials.button);
-    const pipMesh = new THREE.Mesh(dpadPipGeom, materials.okButton);
-    pipMesh.rotation.z = spec.pipRotZ;
-    pipMesh.position.set(spec.pipX, spec.pipY, 0.031);
-    armGroup.add(armMesh, pipMesh);
-    consoleGroup.add(armGroup);
+  socialButtons.forEach((spec) => {
+    const well = new THREE.Mesh(btnWellGeom, materials.recess);
+    well.rotation.x = Math.PI / 2;
+    well.position.set(spec.x, DPAD_CENTER_Y, 0.168);
+    consoleGroup.add(well);
 
-    registerInteractive(armMesh, spec.key);
-    registerInteractive(pipMesh, spec.key);
-    controlMotion[spec.key] = { target: armGroup, restZ: 0.18, offsetZ: 0, velZ: 0 };
+    const btnGroup = new THREE.Group();
+    btnGroup.position.set(spec.x, DPAD_CENTER_Y, 0.184);
+    const btnMesh = new THREE.Mesh(btnGeom, materials.button);
+    btnMesh.rotation.x = Math.PI / 2;
+
+    const iconMat = track(
+      new THREE.MeshBasicMaterial({
+        map: createButtonIconTexture(spec.symbol, track),
+        transparent: true,
+        toneMapped: false,
+      }),
+    );
+    const iconMesh = new THREE.Mesh(iconPlaneGeom, iconMat);
+    iconMesh.position.z = 0.026;
+
+    btnGroup.add(btnMesh, iconMesh);
+    consoleGroup.add(btnGroup);
+    registerInteractive(btnMesh, spec.key);
+    registerInteractive(iconMesh, spec.key);
+    controlMotion[spec.key] = { target: btnGroup, restZ: 0.184, offsetZ: 0, velZ: 0 };
   });
 
-  const okGeom = track(new THREE.CylinderGeometry(0.072, 0.076, 0.066, 24));
-  const okMesh = new THREE.Mesh(okGeom, materials.okButton);
-  okMesh.rotation.x = Math.PI / 2;
-  okMesh.position.set(DPAD_CENTER_X, DPAD_CENTER_Y, 0.183);
-  consoleGroup.add(okMesh);
-  registerInteractive(okMesh, 'dpad-ok');
-  controlMotion['dpad-ok'] = { target: okMesh, restZ: 0.183, offsetZ: 0, velZ: 0 };
-
-  const speakerDotGeom = track(new THREE.CylinderGeometry(0.017, 0.017, 0.01, 12));
-  const speakerDots = track(
-    new THREE.InstancedMesh(speakerDotGeom, materials.detail, 12),
-  );
-  let dotIdx = 0;
-  for (let row = 0; row < 3; row++) {
-    for (let col = 0; col < 4; col++) {
-      dummy.position.set(
-        DPAD_CENTER_X + (col - 1.5) * 0.09,
-        SPEAKER_DOTS_CENTER_Y + (1 - row) * SPEAKER_DOTS_ROW_STEP,
-        0.168,
-      );
-      dummy.rotation.set(Math.PI / 2, 0, 0);
-      dummy.updateMatrix();
-      speakerDots.setMatrixAt(dotIdx++, dummy.matrix);
-    }
+  // 4 horizontal speaker slit lines on lower-left
+  const slitGeom = track(new THREE.CapsuleGeometry(0.012, 0.44, 4, 8));
+  for (let i = 0; i < 4; i++) {
+    const slit = new THREE.Mesh(slitGeom, materials.detail);
+    slit.rotation.z = Math.PI / 2;
+    slit.position.set(-0.66, -0.78 - i * 0.06, 0.17);
+    consoleGroup.add(slit);
   }
-  speakerDots.instanceMatrix.needsUpdate = true;
-  consoleGroup.add(speakerDots);
+
+  // Cute smiley badge + mini '+' detail beside speaker slits
+  const smileyMat = track(
+    new THREE.MeshBasicMaterial({
+      map: createSmileyTexture(track),
+      transparent: true,
+      toneMapped: false,
+    }),
+  );
+  const smileyGeom = track(new THREE.PlaneGeometry(0.14, 0.14));
+  const smileyMesh = new THREE.Mesh(smileyGeom, smileyMat);
+  smileyMesh.position.set(-0.24, -0.87, 0.172);
+  consoleGroup.add(smileyMesh);
+
+  const plusGeom = track(new THREE.BoxGeometry(0.036, 0.009, 0.004));
+  const plusH = new THREE.Mesh(plusGeom, materials.detail);
+  plusH.position.set(-0.11, -0.85, 0.171);
+  const plusV = new THREE.Mesh(plusGeom, materials.detail);
+  plusV.rotation.z = Math.PI / 2;
+  plusV.position.set(-0.11, -0.85, 0.171);
+  consoleGroup.add(plusH, plusV);
 }
 
 function buildPowerAndLed(
@@ -382,40 +477,21 @@ function buildPowerAndLed(
   registerInteractive: RegisterInteractive,
   controlMotion: Record<PressableControlKey, ControlMotionState>,
 ): void {
-  const ledCollarGeom = track(new THREE.TorusGeometry(0.042, 0.009, 10, 24));
-  const ledCollar = new THREE.Mesh(ledCollarGeom, materials.recess);
-  ledCollar.position.set(0, -0.59, 0.171);
-  consoleGroup.add(ledCollar);
-
-  const ledSphereGeom = track(new THREE.SphereGeometry(0.036, 16, 16));
-  const ledMesh = new THREE.Mesh(ledSphereGeom, materials.led);
-  ledMesh.position.set(0, -0.59, 0.173);
-  consoleGroup.add(ledMesh);
-
-  const powerWellGeom = track(new RoundedBoxGeometry(0.35, 0.17, 0.02, 3, 0.055));
-  const powerWell = new THREE.Mesh(powerWellGeom, materials.recess);
-  powerWell.position.set(0, -0.79, 0.165);
-  consoleGroup.add(powerWell);
-
+  // Side-mounted power/rocker button on right (+X) edge
   const powerGroup = new THREE.Group();
-  powerGroup.position.set(0, -0.79, 0.18);
-  const powerPillGeom = track(new RoundedBoxGeometry(0.3, 0.13, 0.055, 3, 0.045));
+  powerGroup.position.set(1.22, -0.35, 0);
+  const powerPillGeom = track(new RoundedBoxGeometry(0.075, 0.34, 0.12, 3, 0.025));
   const powerPillMesh = new THREE.Mesh(powerPillGeom, materials.button);
-  const powerIconArcGeom = track(
-    new THREE.TorusGeometry(0.025, 0.006, 8, 20, Math.PI * 1.55),
-  );
-  const powerIconArc = new THREE.Mesh(powerIconArcGeom, materials.okButton);
-  powerIconArc.rotation.z = Math.PI * 0.72;
-  powerIconArc.position.set(0, 0, 0.029);
-  const powerIconStemGeom = track(new THREE.BoxGeometry(0.011, 0.028, 0.006));
-  const powerIconStem = new THREE.Mesh(powerIconStemGeom, materials.okButton);
-  powerIconStem.position.set(0, 0.014, 0.029);
-  powerGroup.add(powerPillMesh, powerIconArc, powerIconStem);
+  powerGroup.add(powerPillMesh);
   consoleGroup.add(powerGroup);
   registerInteractive(powerPillMesh, 'power');
-  registerInteractive(powerIconArc, 'power');
-  registerInteractive(powerIconStem, 'power');
-  controlMotion.power = { target: powerGroup, restZ: 0.18, offsetZ: 0, velZ: 0 };
+  controlMotion.power = { target: powerGroup, restZ: 0, offsetZ: 0, velZ: 0 };
+
+  // Subtle status LED dot on upper-right bezel corner
+  const ledSphereGeom = track(new THREE.SphereGeometry(0.024, 14, 14));
+  const ledMesh = new THREE.Mesh(ledSphereGeom, materials.led);
+  ledMesh.position.set(0.96, 1.11, 0.171);
+  consoleGroup.add(ledMesh);
 }
 
 function buildRotaryDial(
@@ -424,52 +500,40 @@ function buildRotaryDial(
   track: TrackDisposable,
   registerInteractive: RegisterInteractive,
   controlMotion: Record<PressableControlKey, ControlMotionState>,
-  dummy: THREE.Object3D,
+  _dummy: THREE.Object3D,
 ): THREE.Group {
-  const dialRingGeom = track(new THREE.TorusGeometry(0.285, 0.014, 10, 48));
-  const dialRing = new THREE.Mesh(dialRingGeom, materials.recess);
-  dialRing.position.set(DIAL_CENTER_X, DIAL_CENTER_Y, 0.168);
-  consoleGroup.add(dialRing);
+  const dialWellGeom = track(new THREE.CylinderGeometry(0.39, 0.4, 0.012, 48));
+  const dialWell = new THREE.Mesh(dialWellGeom, materials.recess);
+  dialWell.rotation.x = Math.PI / 2;
+  dialWell.position.set(DIAL_CENTER_X, DIAL_CENTER_Y, 0.168);
+  consoleGroup.add(dialWell);
 
   const dialGroup = new THREE.Group();
-  dialGroup.position.set(DIAL_CENTER_X, DIAL_CENTER_Y, 0.172);
+  dialGroup.position.set(DIAL_CENTER_X, DIAL_CENTER_Y, 0.176);
   consoleGroup.add(dialGroup);
 
-  const dialBodyGeom = track(new THREE.CylinderGeometry(0.24, 0.255, 0.085, 36));
+  const dialBodyGeom = track(new THREE.CylinderGeometry(0.355, 0.37, 0.075, 48));
   const dialBodyMesh = new THREE.Mesh(dialBodyGeom, materials.dial);
   dialBodyMesh.rotation.x = Math.PI / 2;
-  dialBodyMesh.position.z = 0.03;
+  dialBodyMesh.position.z = 0.032;
 
-  const dialCapGeom = track(new THREE.CylinderGeometry(0.185, 0.185, 0.016, 32));
-  const dialCapMesh = new THREE.Mesh(dialCapGeom, materials.dialCap);
-  dialCapMesh.rotation.x = Math.PI / 2;
-  dialCapMesh.position.z = 0.068;
-
-  const dialKnurlGeom = track(new THREE.BoxGeometry(0.02, 0.02, 0.07));
-  const dialKnurlCount = 24;
-  const dialKnurls = track(
-    new THREE.InstancedMesh(dialKnurlGeom, materials.dial, dialKnurlCount),
-  );
-  for (let i = 0; i < dialKnurlCount; i++) {
-    const angle = (i / dialKnurlCount) * Math.PI * 2;
-    dummy.position.set(Math.cos(angle) * 0.246, Math.sin(angle) * 0.246, 0.028);
-    dummy.rotation.set(0, 0, angle);
-    dummy.updateMatrix();
-    dialKnurls.setMatrixAt(i, dummy.matrix);
-  }
-  dialKnurls.instanceMatrix.needsUpdate = true;
-
-  const dialNotchGeom = track(new RoundedBoxGeometry(0.038, 0.095, 0.018, 2, 0.014));
+  const dialNotchGeom = track(new RoundedBoxGeometry(0.036, 0.095, 0.012, 2, 0.012));
   const dialNotchMesh = new THREE.Mesh(dialNotchGeom, materials.dialNotch);
-  dialNotchMesh.position.set(0, 0.115, 0.075);
+  dialNotchMesh.position.set(0, 0.21, 0.07);
 
-  dialGroup.add(dialBodyMesh, dialCapMesh, dialKnurls, dialNotchMesh);
+  dialGroup.add(dialBodyMesh, dialNotchMesh);
   registerInteractive(dialBodyMesh, 'dial');
-  registerInteractive(dialCapMesh, 'dial');
-  registerInteractive(dialKnurls, 'dial');
   registerInteractive(dialNotchMesh, 'dial');
-  controlMotion.dial = { target: dialGroup, restZ: 0.172, offsetZ: 0, velZ: 0 };
 
+  // Side-mounted rotary wheel on +X edge
+  const sideWheelGeom = track(new THREE.CylinderGeometry(0.17, 0.17, 0.09, 28));
+  const sideWheelMesh = new THREE.Mesh(sideWheelGeom, materials.dial);
+  sideWheelMesh.rotation.z = Math.PI / 2;
+  sideWheelMesh.position.set(1.25, 0.18, 0);
+  consoleGroup.add(sideWheelMesh);
+  registerInteractive(sideWheelMesh, 'dial');
+
+  controlMotion.dial = { target: dialGroup, restZ: 0.176, offsetZ: 0, velZ: 0 };
   return dialGroup;
 }
 

@@ -2356,16 +2356,19 @@ button:focus-visible, a:focus-visible {
 .connect-cable-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 9px;
-  min-height: 38px;
-  padding: 7px 16px;
+  min-height: 40px;
+  padding: 7px 24px;
   border-radius: var(--radius-full);
-  background: rgba(20, 20, 24, 0.92);
-  border: 1px solid rgba(255, 248, 242, 0.18);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  background: rgba(255, 248, 242, 0.08);
+  border: 1.5px solid rgba(255, 248, 242, 0.58);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
   color: #FFF8F2;
-  font-size: 12.5px;
+  font-family: 'Caveat', cursive, var(--font-main);
+  font-size: 21px;
   font-weight: 600;
+  letter-spacing: 0.01em;
   cursor: pointer;
   transition:
     transform var(--transition-fast),
@@ -2374,10 +2377,22 @@ button:focus-visible, a:focus-visible {
     scale 140ms ease-out;
 }
 
+.connect-cable-pill[data-state='active'],
+.connect-cable-pill[data-state='booting'] {
+  background: rgba(20, 20, 24, 0.88);
+  border-color: rgba(255, 248, 242, 0.28);
+}
+
 .connect-cable-pill:hover {
   transform: translateY(-1px);
+  background: rgba(255, 248, 242, 0.18);
+  border-color: #FFF8F2;
+}
+
+.connect-cable-pill[data-state='active']:hover,
+.connect-cable-pill[data-state='booting']:hover {
   background: #141418;
-  border-color: rgba(255, 248, 242, 0.42);
+  border-color: rgba(255, 248, 242, 0.52);
 }
 
 .connect-cable-pill:active {

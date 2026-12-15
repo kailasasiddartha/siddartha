@@ -123,8 +123,8 @@ describe('console theme and LED palette helpers', () => {
     const light = getConsoleThemePalette('light');
     const dark = getConsoleThemePalette('dark');
 
-    expect(light.chassis).toBe('#FF6321');
-    expect(dark.chassis).toBe('#F55A1A');
+    expect(light.chassis).toBe('#FF6B35');
+    expect(dark.chassis).toBe('#FF6328');
     expect(light.recess).not.toBe(dark.recess);
     expect(light.bezel).not.toBe(dark.bezel);
     expect(light.cable).not.toBe(dark.cable);

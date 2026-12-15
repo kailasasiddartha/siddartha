@@ -9,6 +9,9 @@ export type PressableControlKey =
   | 'dpad-left'
   | 'dpad-right'
   | 'dpad-ok'
+  | 'btn-email'
+  | 'btn-linkedin'
+  | 'btn-github'
   | 'dial';
 
 export type InteractiveTargetKey = PressableControlKey | 'screen' | 'body';
@@ -51,25 +54,25 @@ export interface CameraPlacement {
 
 export const THEME_PALETTES: Record<ConsoleTheme, ThemePalette> = {
   light: {
-    chassis: '#FF6321',
+    chassis: '#FF6B35',
     bezel: '#151518',
     recess: '#D9440D',
-    button: '#1F1F24',
-    okButton: '#2B2B32',
-    dial: '#1E1E23',
-    dialCap: '#131317',
+    button: '#222328',
+    okButton: '#2C2D34',
+    dial: '#222328',
+    dialCap: '#1A1B20',
     detail: '#1A1A1E',
     cableCollar: '#1E1E23',
     cable: '#18181C',
   },
   dark: {
-    chassis: '#F55A1A',
+    chassis: '#FF6328',
     bezel: '#121215',
     recess: '#C93D0A',
-    button: '#1C1C21',
-    okButton: '#28282F',
-    dial: '#1B1B20',
-    dialCap: '#101014',
+    button: '#1F2025',
+    okButton: '#292A30',
+    dial: '#1F2025',
+    dialCap: '#16171B',
     detail: '#16161A',
     cableCollar: '#1A1A1F',
     cable: '#141418',
@@ -88,11 +91,11 @@ export const CABLE_BOTTOM_ANCHOR_Y = -2.3;
 export const THROTTLED_FRAME_MS = 1000 / 24;
 export const DIAL_STEP_RAD = Math.PI / 4;
 
-export const SCREEN_CENTER_Y = 0.36;
-export const DPAD_CENTER_X = -0.6;
-export const DPAD_CENTER_Y = -0.71;
-export const DIAL_CENTER_X = 0.62;
-export const DIAL_CENTER_Y = -0.74;
+export const SCREEN_CENTER_Y = 0.42;
+export const DPAD_CENTER_X = -0.58;
+export const DPAD_CENTER_Y = -0.52;
+export const DIAL_CENTER_X = 0.56;
+export const DIAL_CENTER_Y = -0.68;
 export const SPEAKER_DOTS_CENTER_Y = -1.105;
 export const SPEAKER_DOTS_ROW_STEP = 0.052;
 
