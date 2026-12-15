@@ -2433,22 +2433,22 @@ button:focus-visible, a:focus-visible {
 
 .connect-cable-pill[data-state='active'],
 .connect-cable-pill[data-state='booting'] {
-  background: color-mix(in srgb, var(--bg-primary) 24%, transparent);
-  backdrop-filter: blur(4px);
-  border-color: var(--text-primary);
-  color: var(--text-primary);
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.25);
+  color: #111827;
 }
 
 .connect-cable-pill:hover {
   transform: translateY(-1px);
-  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   border-color: var(--text-primary);
 }
 
 .connect-cable-pill[data-state='active']:hover,
 .connect-cable-pill[data-state='booting']:hover {
-  background: #141418;
-  border-color: rgba(255, 248, 242, 0.52);
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
 }
 
 .connect-cable-pill:active {
@@ -4293,13 +4293,13 @@ dialog::backdrop {
 .cert-hover-card {
   position: absolute;
   right: 22px;
-  top: -14px;
+  top: 6px;
   z-index: 4;
   display: inline-flex;
   align-items: center;
   gap: 12px;
   max-width: min(440px, calc(100% - 44px));
-  padding: 8px 10px 8px 8px;
+  padding: 6px 10px 6px 6px;
   border-radius: 14px;
   background: #ffffff;
   color: #0f172a;
@@ -4307,7 +4307,7 @@ dialog::backdrop {
     0 12px 28px rgba(15, 23, 42, 0.18),
     0 0 0 1px rgba(15, 23, 42, 0.06);
   opacity: 0;
-  transform: translateY(10px) scale(0.97);
+  transform: translateY(8px) scale(0.97);
   pointer-events: none;
   transition:
     opacity 0.22s ease,
@@ -4317,7 +4317,7 @@ dialog::backdrop {
 .cert-folder-btn:hover .cert-hover-card,
 .cert-folder-btn:focus-visible .cert-hover-card {
   opacity: 1;
-  transform: translateY(-10px) scale(1);
+  transform: translateY(0) scale(1);
 }
 
 .cert-hover-thumb {
