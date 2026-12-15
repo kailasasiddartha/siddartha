@@ -2140,7 +2140,8 @@ button:focus-visible, a:focus-visible {
 }
 
 .connect-video-stage .connect-console-stage:focus-visible {
-  box-shadow: 0 0 0 3px rgba(255, 248, 242, 0.55);
+  outline: none;
+  box-shadow: none;
 }
 
 .connect-console-stage {
@@ -2210,7 +2211,8 @@ button:focus-visible, a:focus-visible {
 }
 
 .connect-console-stage:focus-visible {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-blue) 55%, transparent);
+  outline: none;
+  box-shadow: none;
 }
 
 .connect-console-canvas {
