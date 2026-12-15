@@ -479,26 +479,23 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
         <div className="connect-stage-content reveal-card">
           <h2 className="connect-stage-heading">Get in touch</h2>
 
-          <p className="connect-stage-cue">
-            {powerState === 'standby' ? (
-              <>
-                click the button
-                <br />
-                to power on
-              </>
-            ) : powerState === 'booting' ? (
-              'Stay tuned...'
-            ) : connectHint?.projectTitle ? (
-              <>
-                Re: {connectHint.projectTitle} · {activeTopic}
-              </>
-            ) : (
-              stageCue
-            )}
-          </p>
+          {(powerState !== 'standby' || connectHint?.projectTitle) && (
+            <p className="connect-stage-cue">
+              {powerState === 'booting' ? (
+                'Stay tuned...'
+              ) : connectHint?.projectTitle ? (
+                <>
+                  Re: {connectHint.projectTitle} · {activeTopic}
+                </>
+              ) : (
+                stageCue
+              )}
+            </p>
+          )}
 
           <div
             className="connect-console-stage"
+            data-state={powerState}
             tabIndex={0}
             role="region"
             aria-label="Interactive 3D contact console. Press Enter or Space to toggle power or activate the selected action, Up and Down arrows to select an action, Left and Right arrows to cycle collaboration topic, and Escape to put to sleep."

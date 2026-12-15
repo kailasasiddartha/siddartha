@@ -123,8 +123,8 @@ describe('console theme and LED palette helpers', () => {
     const light = getConsoleThemePalette('light');
     const dark = getConsoleThemePalette('dark');
 
-    expect(light.chassis).toBe('#FF4A14');
-    expect(dark.chassis).toBe('#F5420E');
+    expect(light.chassis).toBe('#FF5218');
+    expect(dark.chassis).toBe('#FA4A12');
     expect(light.recess).not.toBe(dark.recess);
     expect(light.bezel).not.toBe(dark.bezel);
     expect(light.cable).not.toBe(dark.cable);
@@ -155,17 +155,17 @@ describe('console theme and LED palette helpers', () => {
 
   it('returns power-state dial notch visual states', () => {
     expect(getConsoleDialNotchVisualState('standby')).toEqual({
-      color: '#34363E',
+      color: '#232429',
       emissive: '#000000',
       emissiveIntensity: 0,
     });
     expect(getConsoleDialNotchVisualState('booting')).toEqual({
-      color: '#525560',
-      emissive: '#FF6B35',
-      emissiveIntensity: 0.15,
+      color: '#34363E',
+      emissive: '#FF5218',
+      emissiveIntensity: 0.12,
     });
     expect(getConsoleDialNotchVisualState('active')).toEqual({
-      color: '#6E7280',
+      color: '#383A42',
       emissive: '#000000',
       emissiveIntensity: 0,
     });

@@ -232,8 +232,8 @@ export function createConnectConsoleController(
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.02;
 
   const scene = new THREE.Scene();
 
@@ -241,6 +241,7 @@ export function createConnectConsoleController(
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envRT = pmrem.fromScene(env, 0.04);
   scene.environment = envRT.texture;
+  scene.environmentIntensity = 0.32;
   env.dispose();
   pmrem.dispose();
 
@@ -279,7 +280,7 @@ export function createConnectConsoleController(
   } = buildConsoleHardwareRig(scene, materials, track);
 
   let yaw = getProps().powerState === 'standby' ? STANDBY_YAW : 0;
-  let pitch = 0;
+  let pitch = getProps().powerState === 'standby' ? -0.07 : 0;
   let roll = getProps().powerState === 'standby' ? STANDBY_ROLL : 0;
   let yawVel = 0;
   let pitchVel = 0;
@@ -438,6 +439,7 @@ export function createConnectConsoleController(
     const baseYaw = isStandby ? STANDBY_YAW : 0;
     const baseRoll = isStandby ? STANDBY_ROLL : 0;
 
+    const basePitch = isStandby ? -0.07 : 0;
     const targetYaw = isDragging
       ? clamp(baseYaw + dragYawOffset, -YAW_MAX, YAW_MAX)
       : clamp(
@@ -446,8 +448,12 @@ export function createConnectConsoleController(
           YAW_MAX,
         );
     const targetPitch = isDragging
-      ? clamp(dragPitchOffset, -PITCH_MAX, PITCH_MAX)
-      : clamp(current.reducedMotion ? 0 : hoverParallaxY, -PITCH_MAX, PITCH_MAX);
+      ? clamp(basePitch + dragPitchOffset, -PITCH_MAX, PITCH_MAX)
+      : clamp(
+          basePitch + (current.reducedMotion ? 0 : hoverParallaxY),
+          -PITCH_MAX,
+          PITCH_MAX,
+        );
     const targetRoll = baseRoll;
 
     let springsActive = false;

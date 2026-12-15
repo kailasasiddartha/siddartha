@@ -54,28 +54,28 @@ export interface CameraPlacement {
 
 export const THEME_PALETTES: Record<ConsoleTheme, ThemePalette> = {
   light: {
-    chassis: '#FF4A14',
-    bezel: '#151518',
-    recess: '#222328',
-    button: '#1F2025',
-    okButton: '#2B2C33',
-    dial: '#222328',
-    dialCap: '#1A1B20',
-    detail: '#16161A',
-    cableCollar: '#1A1B20',
-    cable: '#141418',
+    chassis: '#FF5218',
+    bezel: '#18191D',
+    recess: '#CC3408',
+    button: '#25262B',
+    okButton: '#2F3036',
+    dial: '#2A2B30',
+    dialCap: '#222328',
+    detail: '#18191D',
+    cableCollar: '#1B1C20',
+    cable: '#15161A',
   },
   dark: {
-    chassis: '#F5420E',
-    bezel: '#121215',
-    recess: '#1D1E23',
-    button: '#1D1E23',
-    okButton: '#282930',
-    dial: '#1F2025',
-    dialCap: '#16171B',
-    detail: '#141418',
-    cableCollar: '#18191E',
-    cable: '#121216',
+    chassis: '#FA4A12',
+    bezel: '#15161A',
+    recess: '#B82E06',
+    button: '#222328',
+    okButton: '#2C2D33',
+    dial: '#26272C',
+    dialCap: '#1E1F24',
+    detail: '#15161A',
+    cableCollar: '#18191D',
+    cable: '#131418',
   },
 };
 
@@ -83,8 +83,8 @@ export const DRAG_THRESHOLD_PX = 6;
 export const YAW_MAX = 0.73; // ±42°
 export const PITCH_MAX = 0.45; // ±26°
 export const HOVER_PARALLAX_RAD = (6 * Math.PI) / 180;
-export const STANDBY_YAW = -0.16;
-export const STANDBY_ROLL = 0.08;
+export const STANDBY_YAW = -0.26;
+export const STANDBY_ROLL = 0.1;
 export const CAMERA_FOV_DEG = 34;
 export const CAMERA_BOTTOM_ANCHOR_Y = -2.02;
 export const CABLE_BOTTOM_ANCHOR_Y = -2.1;
@@ -206,20 +206,20 @@ export function getConsoleDialNotchVisualState(
 ): DialNotchVisualState {
   if (powerState === 'standby') {
     return {
-      color: '#34363E',
+      color: '#232429',
       emissive: '#000000',
       emissiveIntensity: 0,
     };
   }
   if (powerState === 'booting') {
     return {
-      color: '#525560',
-      emissive: '#FF6B35',
-      emissiveIntensity: 0.15,
+      color: '#34363E',
+      emissive: '#FF5218',
+      emissiveIntensity: 0.12,
     };
   }
   return {
-    color: '#6E7280',
+    color: '#383A42',
     emissive: '#000000',
     emissiveIntensity: 0,
   };

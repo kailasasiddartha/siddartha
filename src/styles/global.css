@@ -2156,6 +2156,24 @@ button:focus-visible, a:focus-visible {
   justify-content: center;
 }
 
+.connect-console-stage::after {
+  content: '';
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 240px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0) 72%);
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.connect-console-stage[data-state='active']::after {
+  opacity: 0.45;
+}
+
 .connect-console-stage:focus-visible {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-blue) 55%, transparent);
 }

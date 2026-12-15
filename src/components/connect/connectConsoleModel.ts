@@ -315,26 +315,8 @@ function drawOledBackground(
   ctx: CanvasRenderingContext2D,
   _theme: 'light' | 'dark',
 ): void {
-  ctx.fillStyle = '#111114';
+  ctx.fillStyle = '#1D1E22';
   ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-
-  const glow = ctx.createRadialGradient(
-    SCREEN_WIDTH * 0.5,
-    SCREEN_HEIGHT * 0.28,
-    20,
-    SCREEN_WIDTH * 0.5,
-    SCREEN_HEIGHT * 0.5,
-    SCREEN_WIDTH * 0.72,
-  );
-  glow.addColorStop(0, 'rgba(255, 99, 33, 0.08)');
-  glow.addColorStop(1, 'rgba(17, 17, 20, 0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-
-  ctx.fillStyle = 'rgba(255, 248, 242, 0.02)';
-  for (let y = 24; y < SCREEN_HEIGHT - 24; y += 8) {
-    ctx.fillRect(24, y, SCREEN_WIDTH - 48, 1);
-  }
 }
 
 function drawStandbyState(
@@ -342,24 +324,14 @@ function drawStandbyState(
   pulsePhase: number | undefined,
 ): void {
   const phase = clamp01(pulsePhase ?? 0.5);
-  const pulse = 0.55 + 0.45 * (0.5 - 0.5 * Math.cos(phase * Math.PI * 2));
+  const pulse = 0.4 + 0.6 * (0.5 - 0.5 * Math.cos(phase * Math.PI * 2));
   const cx = SCREEN_WIDTH / 2;
   const cy = SCREEN_HEIGHT / 2;
 
-  const aura = ctx.createRadialGradient(cx, cy, 2, cx, cy, 72);
-  aura.addColorStop(0, `rgba(255, 248, 242, ${(0.2 * pulse).toFixed(3)})`);
-  aura.addColorStop(1, 'rgba(255, 248, 242, 0)');
-  ctx.fillStyle = aura;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 72, 0, Math.PI * 2);
-  ctx.fill();
-
-  const sq = 16 + pulse * 3;
   ctx.save();
-  ctx.shadowColor = '#FFF8F2';
-  ctx.shadowBlur = 14 * pulse;
-  ctx.fillStyle = '#FFF8F2';
-  drawRoundedRectPath(ctx, cx - sq / 2, cy - sq / 2, sq, sq, 4);
+  ctx.fillStyle = `rgba(255, 248, 242, ${(0.12 + 0.16 * pulse).toFixed(3)})`;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 6, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
