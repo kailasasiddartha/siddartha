@@ -386,19 +386,13 @@ function createGlassSheenTexture(track: TrackDisposable): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.clearRect(0, 0, 512, 384);
-    const grad = ctx.createLinearGradient(512, 0, 170, 320);
-    grad.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
-    grad.addColorStop(0.38, 'rgba(255, 255, 255, 0.22)');
-    grad.addColorStop(0.55, 'rgba(255, 255, 255, 0.03)');
+    const grad = ctx.createRadialGradient(470, 32, 8, 420, 70, 360);
+    grad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
+    grad.addColorStop(0.28, 'rgba(255, 255, 255, 0.34)');
+    grad.addColorStop(0.65, 'rgba(255, 255, 255, 0.08)');
     grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(140, 0);
-    ctx.lineTo(512, 0);
-    ctx.lineTo(512, 340);
-    ctx.lineTo(310, 340);
-    ctx.closePath();
-    ctx.fill();
+    ctx.fillRect(0, 0, 512, 384);
   }
   const tex = track(new THREE.CanvasTexture(canvas));
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -427,10 +421,17 @@ function buildChassisAndScreen(
   consoleGroup.add(bezelMesh);
   registerInteractive(bezelMesh, 'body');
 
+  const bezelLipMat = track(
+    new THREE.MeshStandardMaterial({
+      color: '#3C4049',
+      roughness: 0.22,
+      metalness: 0.7,
+    }),
+  );
   const bezelLipGeom = track(
     createRoundedRectLipGeometry(2.04, 1.42, 0.085, 1.96, 1.35, 0.055, 0.008),
   );
-  const bezelLipMesh = new THREE.Mesh(bezelLipGeom, materials.bezel);
+  const bezelLipMesh = new THREE.Mesh(bezelLipGeom, bezelLipMat);
   bezelLipMesh.position.set(0, SCREEN_CENTER_Y, 0.231);
   consoleGroup.add(bezelLipMesh);
 
