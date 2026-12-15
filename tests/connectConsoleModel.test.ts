@@ -169,7 +169,7 @@ describe('renderConsoleScreen', () => {
       theme: 'light',
     });
     const bootOutput = booting.recorded.texts.join(' ');
-    expect(bootOutput).toContain('Stay tuned');
+    expect(bootOutput).toContain('LOADING...');
 
     const active = createMockCanvasContext();
     renderConsoleScreen(active.ctx, {

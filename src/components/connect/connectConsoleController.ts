@@ -307,6 +307,8 @@ export function createConnectConsoleController(
   let dialAngle = 0;
   let targetDialAngle = 0;
   let dialVel = 0;
+  let plugOffsetY = getProps().powerState === 'standby' ? -0.36 : 0;
+  let plugVelY = 0;
 
   let hoveredActionId: ConsoleActionId | null = null;
   let hoveredClearProject = false;
@@ -529,10 +531,24 @@ export function createConnectConsoleController(
     consoleGroup.rotation.set(pitch, yaw, roll);
     dialGroup.rotation.z = dialAngle;
     const isPlugged = current.powerState !== 'standby';
+    const targetPlugY = isPlugged ? 0 : -0.36;
+    if (current.reducedMotion) {
+      plugOffsetY = targetPlugY;
+      plugVelY = 0;
+    } else {
+      const plugStep = stepSpring(plugOffsetY, plugVelY, targetPlugY, 260, 24, dt);
+      plugOffsetY = plugStep.value;
+      plugVelY = plugStep.velocity;
+      if (!plugStep.settled) {
+        springsActive = true;
+        needsRender = true;
+      }
+    }
+    usbPlugGroup.position.y = plugOffsetY;
     glassMesh.visible = !isPlugged;
-    usbPlugGroup.visible = isPlugged;
-    cableMesh.visible = isPlugged;
-    if (isPlugged) {
+    usbPlugGroup.visible = isPlugged || plugOffsetY > -0.34;
+    cableMesh.visible = isPlugged || plugOffsetY > -0.34;
+    if (usbPlugGroup.visible) {
       syncCableToPose();
     }
 

@@ -40,7 +40,7 @@ const LazyConnectConsole3D = React.lazy(
   () => import('../connect/ConnectConsole3D'),
 );
 
-const BOOT_DURATION_MS = 650;
+const BOOT_DURATION_MS = 1100;
 
 function legacyCopy(text: string): boolean {
   const previousFocus = document.activeElement as HTMLElement | null;

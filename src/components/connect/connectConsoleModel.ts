@@ -371,28 +371,61 @@ function drawBootingState(
   const cx = SCREEN_WIDTH / 2;
   const cy = SCREEN_HEIGHT / 2;
 
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
+  if (progress < 0.45) {
+    // Stage 1: 3 horizontal animated spectrum wave lines
+    const stageP = progress / 0.45;
+    const waveColors = isLight
+      ? ['#2563EB', '#3B82F6', '#60A5FA']
+      : ['#3B82F6', '#60A5FA', '#93C5FD'];
+    const baseYs = [cy - 56, cy, cy + 56];
 
-  ctx.fillStyle = isLight ? '#111215' : '#FFF8F2';
-  ctx.font = `700 60px 'Caveat', ${FONT_SANS}`;
-  ctx.fillText('Stay tuned', cx, cy - 18);
+    waveColors.forEach((color, idx) => {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      const startX = 110;
+      const endX = 110 + (SCREEN_WIDTH - 220) * Math.min(1, stageP * 1.25);
+      for (let x = startX; x <= endX; x += 12) {
+        const t = (x - startX) / (SCREEN_WIDTH - 220);
+        const amp = Math.sin(t * Math.PI) * 14 * Math.sin(stageP * Math.PI * 2 + idx * 1.2);
+        const y = baseYs[idx] + amp;
+        if (x === startX) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    });
+    return;
+  }
 
-  const barWidth = 300;
-  const barHeight = 6;
-  const barX = cx - barWidth / 2;
-  const barY = cy + 44;
+  // Stage 2: Spinning sun/gear icon + LOADING...
+  const spinP = (progress - 0.45) / 0.55;
+  const angle = spinP * Math.PI * 2;
+  const accent = isLight ? '#2563EB' : '#60A5FA';
 
-  ctx.fillStyle = isLight ? 'rgba(17, 18, 21, 0.14)' : 'rgba(255, 248, 242, 0.14)';
-  drawRoundedRectPath(ctx, barX, barY, barWidth, barHeight, 3);
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.arc(cx, cy - 26, 18, 0, Math.PI * 2);
   ctx.fill();
 
-  if (progress > 0) {
-    const fillWidth = Math.max(8, barWidth * progress);
-    ctx.fillStyle = '#FF6B2B';
-    drawRoundedRectPath(ctx, barX, barY, fillWidth, barHeight, 3);
-    ctx.fill();
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + angle;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * 26, cy - 26 + Math.sin(a) * 26);
+    ctx.lineTo(cx + Math.cos(a) * 38, cy - 26 + Math.sin(a) * 38);
+    ctx.stroke();
   }
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = isLight ? '#111215' : '#FFF8F2';
+  ctx.font = `700 22px ${FONT_MONO}`;
+  ctx.fillText('LOADING...', cx, cy + 44);
 }
 
 function drawBadgePill(
