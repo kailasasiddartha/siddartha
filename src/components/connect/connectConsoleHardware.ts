@@ -57,55 +57,6 @@ type RegisterInteractive = (
   key: InteractiveTargetKey,
 ) => void;
 
-function createRoundedRectLipGeometry(
-  outerW: number,
-  outerH: number,
-  outerR: number,
-  innerW: number,
-  innerH: number,
-  innerR: number,
-  depth: number,
-): THREE.ExtrudeGeometry {
-  const hw = outerW / 2;
-  const hh = outerH / 2;
-  const rOut = Math.min(outerR, hw, hh);
-  const outer = new THREE.Shape();
-  outer.moveTo(-hw + rOut, -hh);
-  outer.lineTo(hw - rOut, -hh);
-  outer.quadraticCurveTo(hw, -hh, hw, -hh + rOut);
-  outer.lineTo(hw, hh - rOut);
-  outer.quadraticCurveTo(hw, hh, hw - rOut, hh);
-  outer.lineTo(-hw + rOut, hh);
-  outer.quadraticCurveTo(-hw, hh, -hw, hh - rOut);
-  outer.lineTo(-hw, -hh + rOut);
-  outer.quadraticCurveTo(-hw, -hh, -hw + rOut, -hh);
-
-  const ihw = innerW / 2;
-  const ihh = innerH / 2;
-  const rIn = Math.min(innerR, ihw, ihh);
-  const hole = new THREE.Path();
-  // Clockwise inner cutout matching CCW outer boundary
-  hole.moveTo(-ihw + rIn, -ihh);
-  hole.lineTo(-ihw, -ihh + rIn);
-  hole.lineTo(-ihw, ihh - rIn);
-  hole.quadraticCurveTo(-ihw, ihh, -ihw + rIn, ihh);
-  hole.lineTo(ihw - rIn, ihh);
-  hole.quadraticCurveTo(ihw, ihh, ihw, ihh - rIn);
-  hole.lineTo(ihw, -ihh + rIn);
-  hole.quadraticCurveTo(ihw, -ihh, ihw - rIn, -ihh);
-  hole.lineTo(-ihw + rIn, -ihh);
-  outer.holes.push(hole);
-
-  return new THREE.ExtrudeGeometry(outer, {
-    depth,
-    bevelEnabled: true,
-    bevelThickness: 0.004,
-    bevelSize: 0.004,
-    bevelSegments: 5,
-    curveSegments: 24,
-  });
-}
-
 export function createConsoleMaterials(): ConsoleMaterials {
   return {
     chassis: new THREE.MeshPhysicalMaterial({
@@ -415,25 +366,11 @@ function buildChassisAndScreen(
   rearSeamMesh.position.set(0, -0.22, -0.231);
   consoleGroup.add(rearSeamMesh);
 
-  const bezelGeom = track(new RoundedBoxGeometry(2.06, 1.44, 0.03, 8, 0.09));
+  const bezelGeom = track(new RoundedBoxGeometry(2.02, 1.40, 0.024, 8, 0.08));
   const bezelMesh = new THREE.Mesh(bezelGeom, materials.bezel);
-  bezelMesh.position.set(0, SCREEN_CENTER_Y, 0.218);
+  bezelMesh.position.set(0, SCREEN_CENTER_Y, 0.221);
   consoleGroup.add(bezelMesh);
   registerInteractive(bezelMesh, 'body');
-
-  const bezelLipMat = track(
-    new THREE.MeshStandardMaterial({
-      color: '#3C4049',
-      roughness: 0.22,
-      metalness: 0.7,
-    }),
-  );
-  const bezelLipGeom = track(
-    createRoundedRectLipGeometry(2.04, 1.42, 0.085, 1.96, 1.35, 0.055, 0.008),
-  );
-  const bezelLipMesh = new THREE.Mesh(bezelLipGeom, bezelLipMat);
-  bezelLipMesh.position.set(0, SCREEN_CENTER_Y, 0.231);
-  consoleGroup.add(bezelLipMesh);
 
   const screenGeom = track(createRoundedRectPlaneGeometry(1.94, 1.34, 0.06));
   const screenMesh = new THREE.Mesh(screenGeom, materials.screen);

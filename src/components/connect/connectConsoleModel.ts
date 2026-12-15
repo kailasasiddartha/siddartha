@@ -346,9 +346,9 @@ export function hitTestScreenUv(
 
 function drawOledBackground(
   ctx: CanvasRenderingContext2D,
-  _theme: 'light' | 'dark',
+  theme: 'light' | 'dark',
 ): void {
-  ctx.fillStyle = '#28292E';
+  ctx.fillStyle = theme === 'light' ? '#F8F9FB' : '#0D0E12';
   ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 }
 
@@ -420,7 +420,7 @@ function drawActiveHeader(
   ctx: CanvasRenderingContext2D,
   params: ConsoleScreenRenderParams,
 ): void {
-  ctx.fillStyle = '#FFF8F2';
+  ctx.fillStyle = params.theme === 'light' ? '#111215' : '#FFF8F2';
   ctx.font = `600 58px 'Nothing You Could Do', 'Caveat', ${FONT_SANS}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
@@ -445,7 +445,7 @@ function drawActiveHeader(
     ctx.stroke();
     ctx.restore();
 
-    ctx.fillStyle = '#FFF8F2';
+    ctx.fillStyle = params.theme === 'light' ? '#111215' : '#FFF8F2';
     ctx.font = `600 16px ${FONT_SANS}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -517,7 +517,7 @@ function drawActionRow(
     ctx.fillText('▸', row.x + 28, centerY);
   }
 
-  ctx.fillStyle = '#FFF8F2';
+  ctx.fillStyle = isSelected ? '#FF6B2B' : '#FFF8F2';
   ctx.font = `700 38px ${FONT_SANS}`;
   ctx.fillText(action.label, row.x + 68, row.y + 64);
 
