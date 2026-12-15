@@ -573,23 +573,7 @@ function buildPowerAndLed(
   consoleGroup: THREE.Group,
   materials: ConsoleMaterials,
   track: TrackDisposable,
-  registerInteractive: RegisterInteractive,
-  controlMotion: Record<PressableControlKey, ControlMotionState>,
 ): void {
-  // Dual protruding side-mounted power/rocker buttons on right (+X) edge
-  const powerGroup = new THREE.Group();
-  powerGroup.position.set(1.29, -0.42, 0);
-  const powerBtnGeom = track(new RoundedBoxGeometry(0.11, 0.16, 0.13, 6, 0.048));
-  const topPowerMesh = new THREE.Mesh(powerBtnGeom, materials.button);
-  topPowerMesh.position.y = 0.12;
-  const botPowerMesh = new THREE.Mesh(powerBtnGeom, materials.button);
-  botPowerMesh.position.y = -0.12;
-  powerGroup.add(topPowerMesh, botPowerMesh);
-  consoleGroup.add(powerGroup);
-  registerInteractive(topPowerMesh, 'power');
-  registerInteractive(botPowerMesh, 'power');
-  controlMotion.power = { target: powerGroup, restZ: 0, offsetZ: 0, velZ: 0 };
-
   // Subtle status LED dot on upper-right bezel corner
   const ledSphereGeom = track(new THREE.SphereGeometry(0.02, 14, 14));
   const ledMesh = new THREE.Mesh(ledSphereGeom, materials.led);
@@ -616,34 +600,6 @@ function buildRotaryDial(
 
   dialGroup.add(dialBodyMesh);
   registerInteractive(dialBodyMesh, 'dial');
-
-  // Distinctly protruding ridged wheel on +X edge
-  const sideWheelGroup = new THREE.Group();
-  sideWheelGroup.position.set(1.31, 0.08, 0);
-  const sideWheelGeom = track(new THREE.CylinderGeometry(0.185, 0.185, 0.12, 48));
-  const sideWheelMesh = new THREE.Mesh(sideWheelGeom, materials.dial);
-  sideWheelMesh.rotation.z = Math.PI / 2;
-  sideWheelGroup.add(sideWheelMesh);
-
-  const ridgeGeom = track(new THREE.BoxGeometry(0.122, 0.022, 0.022));
-  const ridgeCount = 24;
-  const sideRidges = track(
-    new THREE.InstancedMesh(ridgeGeom, materials.detail, ridgeCount),
-  );
-  const dummy = new THREE.Object3D();
-  for (let i = 0; i < ridgeCount; i++) {
-    const angle = (i / ridgeCount) * Math.PI * 2;
-    dummy.position.set(0, Math.cos(angle) * 0.178, Math.sin(angle) * 0.178);
-    dummy.rotation.set(angle, 0, 0);
-    dummy.updateMatrix();
-    sideRidges.setMatrixAt(i, dummy.matrix);
-  }
-  sideRidges.instanceMatrix.needsUpdate = true;
-  sideWheelGroup.add(sideRidges);
-
-  consoleGroup.add(sideWheelGroup);
-  registerInteractive(sideWheelMesh, 'side-wheel');
-  registerInteractive(sideRidges, 'side-wheel');
 
   controlMotion.dial = { target: dialGroup, restZ: 0.234, offsetZ: 0, velZ: 0 };
   return dialGroup;
@@ -727,13 +683,7 @@ export function buildConsoleHardwareRig(
     registerInteractive,
     controlMotion,
   );
-  buildPowerAndLed(
-    consoleGroup,
-    materials,
-    track,
-    registerInteractive,
-    controlMotion,
-  );
+  buildPowerAndLed(consoleGroup, materials, track);
   const dialGroup = buildRotaryDial(
     consoleGroup,
     materials,
