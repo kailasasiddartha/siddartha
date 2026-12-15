@@ -641,9 +641,10 @@ button:focus-visible, a:focus-visible {
   transition: background 0.25s ease;
 }
 
-/* Soft top edge fade once scrolled so underlying content stays readable without a box bar */
+/* Clean solid header matching footer across all pages and themes (no gradient shade) */
 .floating-navbar-wrapper.scrolled {
-  background: linear-gradient(to bottom, var(--bg-primary) 72%, transparent 100%);
+  background-color: var(--bg-primary);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .floating-navbar-inner {
