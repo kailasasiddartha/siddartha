@@ -600,33 +600,53 @@ function buildUsbCable(
   materials: ConsoleMaterials,
   track: TrackDisposable,
 ): { usbPlugGroup: THREE.Group; cableMesh: THREE.Mesh } {
-  // Recessed metallic-rimmed oval USB-C port visible along the angled bottom face
+  // Recessed silver-white oval USB-C port with dark horizontal slot
   const usbRimMat = track(
     new THREE.MeshStandardMaterial({
-      color: '#9AA0AB',
-      roughness: 0.25,
-      metalness: 0.75,
+      color: '#E5E7EB',
+      roughness: 0.22,
+      metalness: 0.45,
     }),
   );
-  const usbRimGeom = track(new RoundedBoxGeometry(0.29, 0.024, 0.125, 4, 0.045));
+  const usbRimGeom = track(new RoundedBoxGeometry(0.38, 0.026, 0.15, 4, 0.055));
   const usbRimMesh = new THREE.Mesh(usbRimGeom, usbRimMat);
   usbRimMesh.position.set(0, -1.372, 0);
-  const usbPortGeom = track(new RoundedBoxGeometry(0.24, 0.028, 0.09, 4, 0.035));
+  const usbPortGeom = track(new RoundedBoxGeometry(0.24, 0.03, 0.032, 3, 0.012));
   const usbPortMesh = new THREE.Mesh(usbPortGeom, materials.detail);
-  usbPortMesh.position.set(0, -1.375, 0);
+  usbPortMesh.position.set(0, -1.376, 0);
   consoleGroup.add(usbRimMesh, usbPortMesh);
 
   const usbPlugGroup = new THREE.Group();
-  const usbCollarGeom = track(new RoundedBoxGeometry(0.32, 0.14, 0.17, 4, 0.04));
+  const usbCollarGeom = track(new RoundedBoxGeometry(0.42, 0.26, 0.19, 5, 0.055));
   const usbCollarMesh = new THREE.Mesh(usbCollarGeom, materials.cableCollar);
-  usbCollarMesh.position.set(0, -1.43, 0);
+  usbCollarMesh.position.set(0, -1.49, 0);
 
-  // Top radius 0.08 meets collar; bottom radius 0.052 tapers cleanly to the 0.048 cable
-  const usbBootGeom = track(new THREE.CylinderGeometry(0.08, 0.052, 0.14, 20));
+  const plugSmileyMat = track(
+    new THREE.MeshBasicMaterial({
+      map: createSmileyTexture(track),
+      transparent: true,
+      toneMapped: false,
+    }),
+  );
+  const plugSmileyMesh = new THREE.Mesh(
+    track(new THREE.PlaneGeometry(0.14, 0.14)),
+    plugSmileyMat,
+  );
+  plugSmileyMesh.position.set(-0.02, -1.49, 0.098);
+
+  const plugPlusGeom = track(new THREE.BoxGeometry(0.038, 0.011, 0.004));
+  const plugPlusH = new THREE.Mesh(plugPlusGeom, materials.detail);
+  plugPlusH.position.set(0.09, -1.47, 0.097);
+  const plugPlusV = new THREE.Mesh(plugPlusGeom, materials.detail);
+  plugPlusV.rotation.z = Math.PI / 2;
+  plugPlusV.position.set(0.09, -1.47, 0.097);
+
+  // Top radius 0.088 meets collar; bottom radius 0.052 tapers cleanly to the 0.048 cable
+  const usbBootGeom = track(new THREE.CylinderGeometry(0.088, 0.052, 0.15, 20));
   const usbBootMesh = new THREE.Mesh(usbBootGeom, materials.cableCollar);
-  usbBootMesh.position.set(0, -1.53, 0);
+  usbBootMesh.position.set(0, -1.67, 0);
 
-  usbPlugGroup.add(usbCollarMesh, usbBootMesh);
+  usbPlugGroup.add(usbCollarMesh, plugSmileyMesh, plugPlusH, plugPlusV, usbBootMesh);
   consoleGroup.add(usbPlugGroup);
 
   const initialCurve = new THREE.CatmullRomCurve3([

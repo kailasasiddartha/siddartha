@@ -2434,9 +2434,10 @@ button:focus-visible, a:focus-visible {
 
 .connect-cable-pill[data-state='active'],
 .connect-cable-pill[data-state='booting'] {
-  background: #171717;
-  border-color: #171717;
-  color: #FFFFFF;
+  background: color-mix(in srgb, var(--bg-primary) 24%, transparent);
+  backdrop-filter: blur(4px);
+  border-color: var(--text-primary);
+  color: var(--text-primary);
 }
 
 .connect-cable-pill:hover {
