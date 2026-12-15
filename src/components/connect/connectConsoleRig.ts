@@ -84,7 +84,7 @@ export const THEME_PALETTES: Record<ConsoleTheme, ThemePalette> = {
 };
 
 export const DRAG_THRESHOLD_PX = 6;
-export const YAW_MAX = 0.73; // ±42°
+export const YAW_MAX = Math.PI; // ±180° full rotation inspection
 export const PITCH_MAX = 0.45; // ±26°
 export const HOVER_PARALLAX_RAD = (6 * Math.PI) / 180;
 export const STANDBY_YAW = -0.38;

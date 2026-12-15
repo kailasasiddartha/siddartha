@@ -22,7 +22,7 @@ describe('stepSpring', () => {
       const next = stepSpring(value, velocity, target, 380, 36, 0.05);
       expect(Number.isFinite(next.value)).toBe(true);
       expect(Number.isFinite(next.velocity)).toBe(true);
-      expect(Math.abs(next.value)).toBeLessThan(1.2);
+      expect(Math.abs(next.value)).toBeLessThan(3.5);
       value = next.value;
       velocity = next.velocity;
       settled = next.settled;
@@ -111,8 +111,8 @@ describe('clampDragYawOffset', () => {
     expect(clampDragYawOffset(YAW_MAX + 0.2, 0)).toBeCloseTo(YAW_MAX, 6);
     expect(clampDragYawOffset(-YAW_MAX - 0.2, 0)).toBeCloseTo(-YAW_MAX, 6);
 
-    const maxStandbyOffset = clampDragYawOffset(2, STANDBY_YAW);
-    const minStandbyOffset = clampDragYawOffset(-2, STANDBY_YAW);
+    const maxStandbyOffset = clampDragYawOffset(YAW_MAX + 1, STANDBY_YAW);
+    const minStandbyOffset = clampDragYawOffset(-YAW_MAX - 1, STANDBY_YAW);
     expect(STANDBY_YAW + maxStandbyOffset).toBeCloseTo(YAW_MAX, 6);
     expect(STANDBY_YAW + minStandbyOffset).toBeCloseTo(-YAW_MAX, 6);
   });

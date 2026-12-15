@@ -528,6 +528,9 @@ export function createConnectConsoleController(
       }
     }
 
+    consoleGroup.position.y = current.reducedMotion
+      ? 0
+      : Math.sin(now * 0.0016) * 0.026;
     consoleGroup.rotation.set(pitch, yaw, roll);
     dialGroup.rotation.z = dialAngle;
     const isPlugged = current.powerState !== 'standby';
