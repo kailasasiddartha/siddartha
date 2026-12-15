@@ -2009,8 +2009,7 @@ button:focus-visible, a:focus-visible {
 
 #connect.connect-video-stage,
 [data-theme='dark'] #connect.connect-video-stage {
-  background-color: #FF3B14;
-  background-image: radial-gradient(ellipse 75% 60% at 50% 44%, #FF5228 0%, #FF3B14 58%, #E62C08 100%);
+  background: var(--bg-primary);
 }
 
 /* Connect Section: Interactive 3D Console Stage */
@@ -2126,7 +2125,7 @@ button:focus-visible, a:focus-visible {
   font-weight: 400;
   letter-spacing: 0.01em;
   line-height: 1.05;
-  color: #FFF8F2;
+  color: var(--text-primary);
   margin: 0 0 8px;
 }
 
@@ -2420,7 +2419,7 @@ button:focus-visible, a:focus-visible {
   background: transparent;
   border: 1px solid rgba(255, 248, 242, 0.52);
   box-shadow: none;
-  color: #FFF8F2;
+  color: var(--text-primary);
   font-family: 'Nothing You Could Do', 'Caveat', cursive, var(--font-main);
   font-size: 18px;
   font-weight: 400;
