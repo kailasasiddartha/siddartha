@@ -551,6 +551,9 @@ export function createConnectConsoleController(
     glassMesh.visible = !isPlugged;
     usbPlugGroup.visible = isPlugged || plugOffsetY > -0.34;
     cableMesh.visible = false;
+    if (usbPlugGroup.visible) {
+      syncCableToPose();
+    }
 
     const needsStandbyPulse =
       current.powerState === 'standby' && !current.reducedMotion;
