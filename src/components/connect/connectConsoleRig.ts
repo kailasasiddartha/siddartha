@@ -91,8 +91,8 @@ export const STANDBY_YAW = -0.38;
 export const STANDBY_PITCH = -0.14;
 export const STANDBY_ROLL = 0.1;
 export const CAMERA_FOV_DEG = 34;
-export const CAMERA_BOTTOM_ANCHOR_Y = -1.96;
-export const CABLE_BOTTOM_ANCHOR_Y = -2.04;
+export const CAMERA_BOTTOM_ANCHOR_Y = -1.86;
+export const CABLE_BOTTOM_ANCHOR_Y = -1.94;
 export const THROTTLED_FRAME_MS = 1000 / 24;
 export const DIAL_STEP_RAD = Math.PI / 2;
 
@@ -166,7 +166,7 @@ export function stepSpring(
  */
 export function computeCameraPlacement(aspect: number): CameraPlacement {
   const tanHalfFov = Math.tan(((CAMERA_FOV_DEG / 2) * Math.PI) / 180);
-  const requiredZForHeight = 1.78 / tanHalfFov;
+  const requiredZForHeight = 1.68 / tanHalfFov;
   const safeAspect = Number.isFinite(aspect) && aspect > 0.1 ? aspect : 1;
   const requiredZForWidth = 1.48 / (tanHalfFov * safeAspect);
   const zCam = Math.max(requiredZForHeight, requiredZForWidth);
