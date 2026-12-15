@@ -14,7 +14,11 @@ export type PressableControlKey =
   | 'btn-github'
   | 'dial';
 
-export type InteractiveTargetKey = PressableControlKey | 'screen' | 'body';
+export type InteractiveTargetKey =
+  | PressableControlKey
+  | 'side-wheel'
+  | 'screen'
+  | 'body';
 
 export interface ThemePalette {
   chassis: string;
@@ -89,7 +93,7 @@ export const CAMERA_FOV_DEG = 34;
 export const CAMERA_BOTTOM_ANCHOR_Y = -2.02;
 export const CABLE_BOTTOM_ANCHOR_Y = -2.1;
 export const THROTTLED_FRAME_MS = 1000 / 24;
-export const DIAL_STEP_RAD = Math.PI / 4;
+export const DIAL_STEP_RAD = Math.PI / 2;
 
 export const SCREEN_CENTER_Y = 0.44;
 export const DPAD_CENTER_X = -0.58;

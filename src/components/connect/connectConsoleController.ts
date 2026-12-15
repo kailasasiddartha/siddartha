@@ -91,6 +91,10 @@ function resolveCursor(
   return 'pointer';
 }
 
+function isPressableControl(key: InteractiveTargetKey): key is PressableControlKey {
+  return key !== 'screen' && key !== 'body' && key !== 'side-wheel';
+}
+
 function dispatchConsoleClick(
   hit: HitResult,
   current: ConnectConsoleControllerProps,
@@ -103,15 +107,13 @@ function dispatchConsoleClick(
   }
 
   if (current.powerState === 'standby') {
-    triggerButtonPress(
-      hit.key !== 'screen' && hit.key !== 'body' ? hit.key : 'power',
-    );
+    triggerButtonPress(isPressableControl(hit.key) ? hit.key : 'power');
     current.onTogglePower();
     return;
   }
 
   if (current.powerState !== 'active') {
-    if (hit.key !== 'screen' && hit.key !== 'body') {
+    if (isPressableControl(hit.key)) {
       triggerButtonPress(hit.key);
     }
     return;
@@ -148,6 +150,9 @@ function dispatchConsoleClick(
       break;
     case 'dial':
       triggerButtonPress('dial');
+      current.onMoveSelection(1);
+      break;
+    case 'side-wheel':
       current.onCycleTopic(1);
       break;
     case 'screen': {
@@ -660,7 +665,7 @@ export function createConnectConsoleController(
     const hit = raycastAtClientPoint(event.clientX, event.clientY);
     updateScreenHover(event.pointerType === 'touch' ? null : hit);
 
-    if (hit && hit.key !== 'screen' && hit.key !== 'body') {
+    if (hit && isPressableControl(hit.key)) {
       pressedControl = hit.key;
       wakeLoop();
     } else {

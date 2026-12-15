@@ -612,7 +612,7 @@ function buildRotaryDial(
   sideWheelMesh.rotation.z = Math.PI / 2;
   sideWheelMesh.position.set(1.26, 0.08, 0);
   consoleGroup.add(sideWheelMesh);
-  registerInteractive(sideWheelMesh, 'dial');
+  registerInteractive(sideWheelMesh, 'side-wheel');
 
   controlMotion.dial = { target: dialGroup, restZ: 0.234, offsetZ: 0, velZ: 0 };
   return dialGroup;

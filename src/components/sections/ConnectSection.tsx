@@ -367,7 +367,7 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
   const stageCue = connectHint?.projectTitle
     ? `Reaching out regarding ${connectHint.projectTitle}.`
     : powerState === 'active'
-      ? `Topic: ${activeTopic} · Click screen rows, social buttons, or turn the dial`
+      ? `Topic: ${activeTopic} · Turn front dial to cycle rows, click screen to open`
       : DEFAULT_STAGE_CUE;
 
   const fallbackCard = (

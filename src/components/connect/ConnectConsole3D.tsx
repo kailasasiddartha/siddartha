@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import {
-  CONNECT_TOPICS,
+  CONSOLE_ACTIONS,
   type ConnectTopic,
   type ConsolePowerState,
   type ConsoleTriggerId,
@@ -34,7 +34,7 @@ export const ConnectConsole3D: React.FC<ConnectConsole3DProps> = (props) => {
   const propsRef = useRef<ConnectConsole3DProps>(props);
   propsRef.current = props;
 
-  const prevTopicRef = useRef<ConnectTopic>(props.activeTopic);
+  const prevSelectedRef = useRef<number>(props.selectedIndex);
   const sceneApiRef = useRef<SceneApi | null>(null);
 
   useEffect(() => {
@@ -73,22 +73,18 @@ export const ConnectConsole3D: React.FC<ConnectConsole3DProps> = (props) => {
   ]);
 
   useEffect(() => {
-    const prevTopic = prevTopicRef.current;
-    const nextTopic = props.activeTopic;
-    prevTopicRef.current = nextTopic;
+    const prevIdx = prevSelectedRef.current;
+    const nextIdx = props.selectedIndex;
+    prevSelectedRef.current = nextIdx;
 
-    if (prevTopic === nextTopic) return;
-    const len = CONNECT_TOPICS.length;
-    const oldIdx = CONNECT_TOPICS.indexOf(prevTopic);
-    const newIdx = CONNECT_TOPICS.indexOf(nextTopic);
-    if (oldIdx === -1 || newIdx === -1) return;
-
-    const half = Math.floor(len / 2);
-    const diff = ((newIdx - oldIdx + len + half) % len) - half;
-    if (diff !== 0) {
-      sceneApiRef.current?.nudgeDial(diff * DIAL_STEP_RAD);
+    if (prevIdx === nextIdx) return;
+    const len = CONSOLE_ACTIONS.length;
+    const forward = (nextIdx - prevIdx + len) % len;
+    const step = forward === len - 1 ? -1 : forward;
+    if (step !== 0) {
+      sceneApiRef.current?.nudgeDial(-step * DIAL_STEP_RAD);
     }
-  }, [props.activeTopic]);
+  }, [props.selectedIndex]);
 
   return (
     <div
