@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { EDUCATION_DATA, PERSONAL_INFO } from '../../config/portfolioData';
-import { Cpu, Globe, Shield, Terminal, GraduationCap, MapPin, Users } from 'lucide-react';
+import { GraduationCap, MapPin, Users } from 'lucide-react';
 import { FocusAreaId } from '../../types';
-import { AboutFocusExplorer, FOCUS_LENSES } from './AboutFocusExplorer';
-import { BraunFocusDeck } from './BraunFocusDeck';
+import { AboutFocusExplorer } from './AboutFocusExplorer';
 
 interface AboutSectionProps {
   onOpenProjects?: (projectId?: string) => void;
@@ -17,25 +16,20 @@ const SNAPSHOT_TAGS: Array<{ label: string; focusId: FocusAreaId; telemetry: str
   { label: 'Linux', focusId: 'systems', telemetry: 'Live kernel SOC defense in Kavacha' },
 ];
 
-const INTEREST_LENS_MAP: FocusAreaId[] = ['ai', 'web', 'systems', 'graphics'];
-
 export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenProjects }) => {
   const [activeFocusId, setActiveFocusId] = useState<FocusAreaId>('ai');
-
-  const interestIcons = [
-    <Cpu size={18} color="var(--color-green)" aria-hidden="true" />,
-    <Globe size={18} color="var(--color-green)" aria-hidden="true" />,
-    <Shield size={18} color="var(--color-green)" aria-hidden="true" />,
-    <Terminal size={18} color="var(--color-green)" aria-hidden="true" />,
-  ];
-
   const primaryEdu = EDUCATION_DATA[0];
-  const activeLens = FOCUS_LENSES.find((l) => l.id === activeFocusId) ?? FOCUS_LENSES[0];
 
   return (
     <section id="about" className="portfolio-section section-atmo-green">
       <div className="section-container">
-        <div className="section-inner">
+        <div className="section-inner about-blueprint-card">
+          {/* 4 Registration Crosshairs */}
+          <span className="blueprint-crosshair bp-tl" aria-hidden="true" />
+          <span className="blueprint-crosshair bp-tr" aria-hidden="true" />
+          <span className="blueprint-crosshair bp-bl" aria-hidden="true" />
+          <span className="blueprint-crosshair bp-br" aria-hidden="true" />
+
           <div className="section-pill">
             <span
               aria-hidden="true"
@@ -49,29 +43,34 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenProjects }) =>
             01 / About Me
           </div>
 
-          <h2 className="section-heading" style={{ marginBottom: '24px' }}>
+          <h2 className="section-heading" style={{ marginBottom: '28px' }}>
             Building practical technology through <span style={{ color: 'var(--color-green)' }}>systems curiosity</span> and empirical experimentation.
           </h2>
 
-          {/* Top Row: Narrative Bio + 3D Braun Focus Cassette Deck */}
-          <div className="about-bento-top about-bento-deck-row">
-            <div
-              className="responsive-card spotlight-surface reveal-card"
-              style={{
-                background: 'var(--bg-card)',
-                borderRadius: 'var(--radius-lg)',
-                border: '1px solid var(--border-subtle)',
-                boxShadow: 'var(--shadow-sm)',
-              }}
-            >
+          {/* Full Drafting Area Framed by Twin Vertical Brushed-Steel Guide Rails */}
+          <div className="about-blueprint-rails-area">
+            <div className="blueprint-rail blueprint-rail-left" aria-hidden="true">
+              <span className="blueprint-rail-mount blueprint-rail-mount-top" />
+              <span className="blueprint-rail-rod" />
+              <span className="blueprint-rail-mount blueprint-rail-mount-bottom" />
+            </div>
+            <div className="blueprint-rail blueprint-rail-right" aria-hidden="true">
+              <span className="blueprint-rail-mount blueprint-rail-mount-top" />
+              <span className="blueprint-rail-rod" />
+              <span className="blueprint-rail-mount blueprint-rail-mount-bottom" />
+            </div>
+
+            {/* Top Blueprint Row: Narrative Bio + Riveted Profile Snapshot */}
+            <div className="about-blueprint-top">
+            <div className="about-blueprint-bio">
               {PERSONAL_INFO.aboutBio.map((paragraph, idx) => (
                 <p
                   key={idx}
                   style={{
                     fontSize: '15.5px',
-                    lineHeight: 1.68,
+                    lineHeight: 1.72,
                     color: 'var(--text-secondary)',
-                    marginBottom: idx === PERSONAL_INFO.aboutBio.length - 1 ? 0 : '14px',
+                    marginBottom: idx === PERSONAL_INFO.aboutBio.length - 1 ? 0 : '16px',
                   }}
                 >
                   {paragraph}
@@ -79,15 +78,15 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenProjects }) =>
               ))}
             </div>
 
-            <BraunFocusDeck selectedId={activeFocusId} onSelectId={setActiveFocusId} />
-          </div>
-
-          {/* Middle Row: Profile Snapshot + Engineering Focus Explorer */}
-          <div className="about-bento-mid">
             <aside
-              className="responsive-card spotlight-surface reveal-card about-snapshot-card"
+              className="about-snapshot-riveted about-snapshot-card"
               aria-label="Quick Profile Snapshot"
             >
+              <span className="snapshot-rivet sr-tl" aria-hidden="true" />
+              <span className="snapshot-rivet sr-tr" aria-hidden="true" />
+              <span className="snapshot-rivet sr-bl" aria-hidden="true" />
+              <span className="snapshot-rivet sr-br" aria-hidden="true" />
+
               <div className="about-snapshot-header">Profile Snapshot</div>
 
               <div className="about-snapshot-list">
@@ -120,7 +119,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenProjects }) =>
 
               <div>
                 <div className="about-snapshot-stack-head">
-                  <span>Click stack to switch focus lens</span>
+                  <span>Click stack to switch focus lens:</span>
                 </div>
                 <div className="about-snapshot-tags">
                   {SNAPSHOT_TAGS.map((tag) => {
@@ -141,51 +140,14 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenProjects }) =>
                 </div>
               </div>
             </aside>
+          </div>
 
+            {/* Optical Sliding Glass Reading Bar over Blueprint Matrix */}
             <AboutFocusExplorer
               selectedId={activeFocusId}
               onSelectId={setActiveFocusId}
               onOpenProjects={onOpenProjects}
             />
-          </div>
-
-          {/* Synchronized Technical Interests Grid */}
-          <div>
-            <div className="about-section-subrow">
-              <h3 className="subsection-kicker" style={{ margin: 0 }}>
-                Primary Technical Interests
-              </h3>
-              <span className="about-active-lens-hint">
-                Synced lens: <strong>{activeLens.label}</strong>
-              </span>
-            </div>
-
-            <div className="about-interests-grid">
-              {PERSONAL_INFO.interests.map((item, index) => {
-                const targetLensId = INTEREST_LENS_MAP[index % INTEREST_LENS_MAP.length];
-                const isActive = targetLensId === activeFocusId;
-                return (
-                  <button
-                    key={item.title}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => setActiveFocusId(targetLensId)}
-                    className={`interactive-card spotlight-surface reveal-card about-interest-card ${
-                      isActive ? 'active' : ''
-                    }`}
-                  >
-                    <div className="about-interest-top">
-                      <span className="about-interest-icon">
-                        {interestIcons[index % interestIcons.length]}
-                      </span>
-                      {isActive && <span className="about-interest-badge">Active Lens</span>}
-                    </div>
-                    <span className="about-interest-title">{item.title}</span>
-                    <span className="about-interest-desc">{item.description}</span>
-                  </button>
-                );
-              })}
-            </div>
           </div>
         </div>
       </div>

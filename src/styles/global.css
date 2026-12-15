@@ -6704,512 +6704,1025 @@ dialog::backdrop {
 }
 
 /* ==========================================================================
-   About Section: 3D Braun Cassette Deck Hardware Unit & Grid
+   About Section: Blueprint Drafting Board & Optical Sliding Glass Bar
    ========================================================================== */
 
-.about-bento-deck-row {
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.12fr);
-  align-items: center;
-  margin-bottom: 22px;
-}
-
-.about-bento-mid {
-  display: grid;
-  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
-  gap: 20px;
-  margin-bottom: 26px;
-  align-items: stretch;
-}
-
-.braun-hw-stage {
-  perspective: 1400px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 12px 4px 10px;
-}
-
-.braun-hw-chassis {
-  width: 100%;
-  max-width: 510px;
-  background: linear-gradient(165deg, #f3efe6 0%, #e5dfd2 68%, #d7d0c1 100%);
-  border: 1px solid #cbc3b2;
-  border-radius: 16px;
-  padding: 14px 16px 14px;
-  transform: rotateX(9deg) rotateY(-4deg);
-  transform-style: preserve-3d;
-  box-shadow:
-    0 10px 0 #bdb5a3,
-    0 28px 46px rgba(17, 17, 17, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.braun-hw-top-deck {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  gap: 12px;
-  align-items: end;
-}
-
-/* Left Bay: Active Inserted Cassette Slot */
-.braun-hw-slot-housing {
-  background: linear-gradient(180deg, #dcd6c8 0%, #e9e4d8 100%);
-  border: 1px solid #c6beb0;
-  border-radius: 10px;
-  padding: 10px 10px 8px;
-  box-shadow: inset 0 2px 6px rgba(17, 17, 17, 0.14);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.braun-hw-slot-recess {
+.about-blueprint-card {
   position: relative;
-  height: 112px;
-  border-radius: 7px;
-  background: linear-gradient(180deg, #18181b 0%, #27272a 100%);
-  box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.75);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 0 10px 10px;
-  overflow: visible;
+  max-width: 1080px;
+  background-color: #fbf9f3;
+  background-image:
+    linear-gradient(to right, rgba(17, 17, 17, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 17, 17, 0.045) 1px, transparent 1px);
+  background-size: 26px 26px;
 }
 
-.braun-hw-active-cassette {
+.about-blueprint-rails-area {
   position: relative;
-  width: 100%;
-  height: 112px;
-  margin-bottom: 4px;
-  border-radius: 7px;
-  background: linear-gradient(155deg, #f8fafc 0%, #e2e8f0 100%);
-  border: 1px solid #cbd5e1;
-  padding: 7px 8px 6px;
-  box-shadow:
-    0 10px 20px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  transform: translateY(-10px) rotateX(-6deg);
-  animation: braunCassetteLoad 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  padding: 6px 54px 8px;
 }
 
-@keyframes braunCassetteLoad {
-  0% {
-    opacity: 0.4;
-    transform: translateY(-34px) scale(0.96);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(-10px) rotateX(-6deg) scale(1);
-  }
-}
-
-.braun-cassette-sticker {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 7px;
-  border-radius: 4px;
-  background: var(--cassette-color, #0d9488);
-  color: #ffffff;
-}
-
-.braun-cassette-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.85);
-  flex-shrink: 0;
-}
-
-.braun-cassette-title {
-  font-size: 9.5px;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.braun-cassette-tape-window {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 12px;
-  border-radius: 5px;
-  background: #18181b;
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7);
-}
-
-.braun-tape-spool {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 3px dashed rgba(248, 250, 252, 0.75);
-  background: radial-gradient(circle, #71717a 0 3px, transparent 4px);
-}
-
-.braun-tape-spool.is-spinning {
-  animation: braunSpoolSpin 3.2s linear infinite;
-}
-
-@keyframes braunSpoolSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.braun-tape-bridge {
-  flex: 1;
-  height: 6px;
-  margin: 0 6px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #3f3f46, #71717a, #3f3f46);
-}
-
-.braun-cassette-screws {
-  display: flex;
-  justify-content: space-between;
-  padding: 0 4px;
-}
-
-.braun-cassette-screws span {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #94a3b8;
-  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.45);
-}
-
-.braun-hw-slot-glow {
+.blueprint-crosshair {
   position: absolute;
-  bottom: 5px;
-  left: 16%;
-  right: 16%;
-  height: 3px;
-  border-radius: 999px;
-  box-shadow: 0 0 12px currentColor;
-  opacity: 0.9;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(17, 17, 17, 0.25);
+  pointer-events: none;
 }
 
-.braun-hw-slot-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.blueprint-crosshair::before,
+.blueprint-crosshair::after {
+  content: '';
+  position: absolute;
+  background: rgba(17, 17, 17, 0.28);
 }
 
-.braun-hw-brand {
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  color: #27272a;
+.blueprint-crosshair::before {
+  top: 50%;
+  left: -4px;
+  right: -4px;
+  height: 1px;
 }
 
-.braun-hw-eject-btn {
-  padding: 3px 9px;
-  border-radius: 999px;
-  border: 1px solid #b5ad9c;
-  background: linear-gradient(180deg, #fffdf9 0%, #e5dfd2 100%);
-  color: #27272a;
-  font-size: 8.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-  box-shadow: 0 2px 0 #b5ad9c;
+.blueprint-crosshair::after {
+  left: 50%;
+  top: -4px;
+  bottom: -4px;
+  width: 1px;
 }
 
-.braun-hw-eject-btn:active {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 #b5ad9c;
+.bp-tl { top: 16px; left: 16px; }
+.bp-tr { top: 16px; right: 16px; }
+.bp-bl { bottom: 16px; left: 16px; }
+.bp-br { bottom: 16px; right: 16px; }
+
+.about-blueprint-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+  gap: 28px;
+  align-items: start;
+  margin-bottom: 32px;
 }
 
-/* Right Bay: Recessed 3-Cartridge Storage Well */
-.braun-hw-tray-housing {
-  background: linear-gradient(180deg, #27272a 0%, #18181b 100%);
-  border: 1px solid #3f3f46;
-  border-radius: 10px;
-  padding: 10px 9px 9px;
-  box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.72);
+.about-blueprint-bio {
+  padding: 6px 8px 6px 0;
 }
 
-.braun-hw-tray-well {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.braun-hw-tray-cassette {
+.about-snapshot-riveted {
   position: relative;
-  width: 100%;
-  border: none;
-  border-radius: 6px;
-  padding: 0;
-  background: var(--cassette-color, #2563eb);
-  cursor: pointer;
-  overflow: hidden;
-  text-align: left;
+  background: rgba(255, 253, 249, 0.94);
+  border: 1px solid #dcd6ca;
+  border-radius: 12px;
+  padding: 20px 22px;
   box-shadow:
-    0 3px 0 var(--cassette-dark, #1d4ed8),
-    0 5px 10px rgba(0, 0, 0, 0.45);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+    0 12px 26px rgba(17, 17, 17, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-.braun-hw-tray-cassette:hover {
-  transform: translateY(-3px) scale(1.02);
-  filter: brightness(1.08);
-}
-
-.braun-tray-cassette-top {
-  display: flex;
-  align-items: center;
-  padding: 5px 9px;
-  color: #ffffff;
-  font-size: 9px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent);
-}
-
-.braun-tray-cassette-face {
-  display: flex;
-  align-items: center;
-  justify-content: space-evenly;
-  height: 11px;
-  background: rgba(17, 17, 17, 0.26);
-}
-
-.braun-tray-spool {
+.snapshot-rivet {
+  position: absolute;
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  background: radial-gradient(circle at 35% 35%, #f4f4f5, #71717a);
+  border: 0.5px solid #52525b;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
-/* Front Angled Control Console */
-.braun-hw-front-panel {
-  display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-  gap: 12px;
-  padding-top: 10px;
-  border-top: 1px solid #c9c1b0;
-  align-items: center;
-}
+.sr-tl { top: 9px; left: 9px; }
+.sr-tr { top: 9px; right: 9px; }
+.sr-bl { bottom: 9px; left: 9px; }
+.sr-br { bottom: 9px; right: 9px; }
 
-.braun-hw-controls-left {
+.blueprint-matrix-shell {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.braun-hw-knobs-row {
-  display: flex;
-  align-items: center;
   gap: 12px;
 }
 
-.braun-hw-knob-unit {
-  display: flex;
-  flex-direction: column;
+.blueprint-matrix-header {
+  display: inline-flex;
   align-items: center;
-  gap: 3px;
-}
-
-.braun-hw-knob {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: conic-gradient(from 40deg, #d4d4d8, #fafafa, #a1a1aa, #e4e4e7, #d4d4d8);
-  border: 1px solid #71717a;
-  box-shadow:
-    0 3px 6px rgba(0, 0, 0, 0.28),
-    inset 0 1px 1px #ffffff;
-}
-
-.braun-hw-knob-sm {
-  width: 22px;
-  height: 22px;
-}
-
-.braun-hw-knob-cap {
-  font-size: 7.5px;
+  gap: 7px;
+  font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 0.08em;
-  color: #52525b;
+  letter-spacing: 0.09em;
+  color: var(--text-muted);
 }
 
-.braun-hw-toggles {
+.blueprint-drafting-stage {
+  position: relative;
+}
+
+/* Twin Vertical Brushed-Steel Guide Rails */
+.blueprint-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 26px;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.blueprint-rail-left { left: 4px; }
+.blueprint-rail-right { right: 4px; }
+
+.blueprint-rail-rod {
+  position: relative;
+  flex: 1;
+  width: 14px;
+  background: linear-gradient(
+    90deg,
+    #71717a 0%,
+    #f4f4f5 28%,
+    #52525b 46%,
+    #27272a 54%,
+    #f4f4f5 74%,
+    #71717a 100%
+  );
+  border-left: 1px solid #a1a1aa;
+  border-right: 1px solid #71717a;
+  box-shadow: 4px 0 10px rgba(0, 0, 0, 0.14);
+}
+
+.blueprint-rail-mount {
+  width: 24px;
+  height: 22px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #e4e4e7 0%, #a1a1aa 100%);
+  border: 1px solid #71717a;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.18);
+  position: relative;
+}
+
+.blueprint-rail-mount::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #52525b;
+  transform: translate(-50%, -50%);
+}
+
+/* Blueprint Rows Stack */
+.blueprint-rows-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   gap: 6px;
 }
 
-.braun-hw-toggle {
-  width: 8px;
-  height: 16px;
-  border-radius: 999px;
-  background: #27272a;
+.blueprint-row {
   position: relative;
+  border-radius: 10px;
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  background: rgba(255, 253, 249, 0.65);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.braun-hw-toggle::after {
-  content: '';
+.blueprint-row:not(.is-under-glass) {
+  cursor: pointer;
+}
+
+.blueprint-row:not(.is-under-glass):hover {
+  background: rgba(255, 253, 249, 0.96);
+  border-color: rgba(17, 17, 17, 0.2);
+}
+
+.blueprint-row.is-under-glass {
+  background: transparent;
+  border-color: transparent;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.blueprint-row.is-under-glass button,
+.blueprint-row.is-under-glass a {
+  pointer-events: auto;
+}
+
+.blueprint-row-inner {
+  position: relative;
+  z-index: 2;
+  padding: 13px 18px;
+}
+
+.blueprint-row.is-under-glass .blueprint-row-inner {
+  padding: 20px 20px;
+}
+
+/* Continuous Draggable Optical Sliding Glass Reading Bar + Steel Carriages */
+.optical-glass-bar {
   position: absolute;
-  left: 1px;
-  right: 1px;
-  bottom: 2px;
-  height: 6px;
-  border-radius: 50%;
-  background: #e4e4e7;
+  top: -3px;
+  left: -53px;
+  right: -53px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, height;
 }
 
-.braun-hw-toggle.is-up::after {
-  bottom: auto;
-  top: 2px;
+.optical-glass-bar.is-dragging {
+  cursor: grabbing;
+  transition: none;
 }
 
-.braun-hw-plaque {
-  padding: 5px 7px;
+.optical-carriage {
+  position: relative;
+  width: 34px;
+  height: calc(100% - 6px);
   border-radius: 5px;
-  background: rgba(255, 253, 249, 0.72);
-  border: 1px solid #cbc3b2;
-  font-size: 7.5px;
+  background: linear-gradient(180deg, #f4f4f5 0%, #c4c4cc 50%, #e4e4e7 100%);
+  border: 1px solid #71717a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 8px 18px rgba(0, 0, 0, 0.22);
+  flex-shrink: 0;
+}
+
+.optical-carriage-screw {
+  position: absolute;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fafafa, #71717a);
+  border: 0.5px solid #52525b;
+  transform: translateX(-50%);
+}
+
+.optical-screw-top {
+  top: 8px;
+}
+
+.optical-screw-bot {
+  bottom: 8px;
+}
+
+.optical-thumbscrew {
+  position: absolute;
+  top: 50%;
+  width: 15px;
+  height: 28px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(
+    180deg,
+    #e4e4e7 0 2px,
+    #71717a 2px 4px
+  );
+  border: 1px solid #52525b;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.28);
+  transform: translateY(-50%);
+}
+
+.optical-carriage-left .optical-thumbscrew {
+  left: -15px;
+}
+
+.optical-carriage-right .optical-thumbscrew {
+  right: -15px;
+}
+
+.optical-glass-pane {
+  flex: 1;
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.52) 0%,
+    rgba(255, 255, 255, 0.2) 48%,
+    rgba(235, 243, 240, 0.42) 100%
+  );
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.95),
+    inset 0 -2px 3px rgba(17, 17, 17, 0.1),
+    0 14px 30px rgba(17, 17, 17, 0.16);
+}
+
+/* Active Row Inside Glass Bar */
+.blueprint-active-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.blueprint-active-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.blueprint-row-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.blueprint-row-sep {
+  color: var(--border-light);
+  font-weight: 700;
+}
+
+.blueprint-row-title {
+  font-size: 13.5px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  color: var(--text-primary);
+}
+
+.blueprint-active-tag {
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.05em;
-  color: #3f3f46;
-  line-height: 1.3;
 }
 
-.braun-hw-controls-right {
+.blueprint-active-approach {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.blueprint-active-summary {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.blueprint-active-caps {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.braun-hw-oled {
-  background: #0f172a;
-  border-radius: 6px;
-  padding: 6px 9px;
-  border: 1px solid #334155;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.75);
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+.blueprint-cap-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid #d5cfc2;
+  color: var(--text-primary);
 }
 
-.braun-hw-oled-text {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 8.5px;
+.blueprint-built-label {
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  color: #38bdf8;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin-bottom: 8px;
 }
 
-.braun-hw-eq-bars {
+.blueprint-built-list {
   display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 10px;
+  flex-direction: column;
+  gap: 7px;
 }
 
-.braun-hw-eq-bar {
-  flex: 1;
-  height: 4px;
-  border-radius: 1px;
-  transition: height 0.2s ease;
-}
-
-.braun-hw-eq-bar.is-active {
-  animation: braunEqPulse 0.9s ease-in-out infinite alternate;
-}
-
-@keyframes braunEqPulse {
-  0% {
-    height: 3px;
-  }
-  100% {
-    height: 10px;
-  }
-}
-
-.braun-hw-transport-row {
+.blueprint-project-btn {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid #dcd6ca;
+  background: rgba(255, 255, 255, 0.9);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease;
 }
 
-.braun-hw-transport-keys {
+.blueprint-project-btn:hover {
+  border-color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.blueprint-project-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.blueprint-project-cat {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.blueprint-awards-list {
+  margin-top: 10px;
   display: flex;
+  flex-direction: column;
   gap: 4px;
 }
 
-.braun-hw-key {
-  width: 26px;
-  height: 20px;
-  border-radius: 4px;
-  border: 1px solid #b5ad9c;
-  background: linear-gradient(180deg, #fffdf9 0%, #ded8ca 100%);
-  color: #27272a;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 2px 0 #b5ad9c;
+.blueprint-award-line {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.4;
 }
 
-.braun-hw-key:active {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 #b5ad9c;
-}
-
-.braun-hw-fader {
-  position: relative;
-  width: 14px;
-  height: 24px;
+/* Compact Inactive Blueprint Rows */
+.blueprint-compact-row {
   display: flex;
-  justify-content: center;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.braun-hw-fader-track {
-  width: 3px;
-  height: 100%;
-  border-radius: 999px;
-  background: #3f3f46;
+.blueprint-compact-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
-.braun-hw-fader-thumb {
-  position: absolute;
-  left: 1px;
-  right: 1px;
-  height: 6px;
-  border-radius: 2px;
-  background: #e4e4e7;
-  border: 1px solid #71717a;
-  transition: bottom 0.25s ease;
+.blueprint-compact-desc {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
 }
 
-@media (max-width: 960px) {
-  .about-bento-deck-row,
-  .about-bento-mid {
+.blueprint-compact-arrow {
+  color: var(--color-green);
+  flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+  .about-blueprint-rails-area {
+    padding: 0;
+  }
+
+  .about-blueprint-top,
+  .blueprint-active-grid {
     grid-template-columns: 1fr;
   }
 
-  .braun-hw-chassis {
-    transform: none;
+  .blueprint-rail,
+  .optical-carriage {
+    display: none;
+  }
+
+  .optical-glass-bar {
+    left: -4px;
+    right: -4px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .braun-hw-active-cassette,
-  .braun-tape-spool.is-spinning,
-  .braun-hw-eq-bar.is-active {
-    animation: none;
+  .optical-glass-bar {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Hero Section: Viewfinder MK-02 Retro CRT TV & Registration Marks
+   ========================================================================== */
+
+.hero-viewfinder-section {
+  position: relative;
+  min-height: 100vh;
+  background: var(--bg-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 108px 0 64px;
+  overflow: hidden;
+}
+
+.hero-reg-mark {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  opacity: 0.45;
+}
+
+.hero-reg-mark::before,
+.hero-reg-mark::after {
+  content: '';
+  position: absolute;
+  background: #111111;
+}
+
+.hero-reg-mark::before {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.hero-reg-mark::after {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.hrm-tl { top: 88px; left: 28px; }
+.hrm-tr { top: 88px; right: 28px; }
+.hrm-bl { bottom: 28px; left: 28px; }
+.hrm-br { bottom: 28px; right: 28px; }
+
+.hero-vf-grid {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  gap: clamp(28px, 3.8vw, 56px);
+  align-items: center;
+  z-index: 2;
+}
+
+.hero-vf-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.hero-vf-headline {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-weight: 900;
+  font-size: clamp(54px, 7vw, 98px);
+}
+
+.hero-vf-first {
+  color: #111111;
+}
+
+.hero-vf-last {
+  color: #fffdf9;
+}
+
+.hero-vf-desc {
+  margin: 0;
+  font-size: clamp(18px, 1.85vw, 22px);
+  line-height: 1.48;
+  font-weight: 600;
+  color: rgba(17, 17, 17, 0.9);
+  max-width: 500px;
+}
+
+.hero-vf-meta {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(17, 17, 17, 0.75);
+}
+
+.hero-vf-actions {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.hero-vf-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 26px;
+  border-radius: 999px;
+  border: 2px solid #111111;
+  background: #fffdf9;
+  color: #111111;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(17, 17, 17, 0.16);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.hero-vf-btn-primary:hover {
+  transform: translateY(-2px);
+  background: #ffffff;
+}
+
+.hero-vf-spec-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hero-vf-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 20px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(17, 17, 17, 0.78);
+  background: rgba(17, 17, 17, 0.08);
+  color: #111111;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.hero-vf-btn-secondary:hover {
+  background: rgba(17, 17, 17, 0.16);
+}
+
+.hero-vf-coord {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: rgba(17, 17, 17, 0.68);
+}
+
+/* Viewfinder MK-02 Hardware Chassis */
+.hero-vf-right {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.vf-chassis {
+  position: relative;
+  width: 100%;
+  max-width: 680px;
+  background: linear-gradient(165deg, #faf7ef 0%, #ede7da 70%, #dfd7c6 100%);
+  border: 1px solid #d2c9b7;
+  border-radius: 20px;
+  padding: 18px 20px 18px;
+  box-shadow:
+    0 10px 0 #c6bca8,
+    0 34px 70px rgba(17, 17, 17, 0.34),
+    inset 0 2px 1px rgba(255, 255, 255, 0.95);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vf-screw {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff, #a1a1aa);
+  border: 1px solid #71717a;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.9);
+}
+
+.vf-screw::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  right: 2px;
+  height: 1.5px;
+  background: #52525b;
+  transform: translateY(-50%) rotate(-25deg);
+}
+
+.vfs-tl { top: 10px; left: 10px; }
+.vfs-tr { top: 10px; right: 10px; }
+.vfs-bl { bottom: 10px; left: 10px; }
+.vfs-br { bottom: 10px; right: 10px; }
+
+.vf-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 24px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #52525b;
+}
+
+.vf-rec-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #71717a;
+}
+
+.vf-rec-badge.is-on {
+  color: #dc2626;
+}
+
+.vf-rec-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.vf-rec-badge.is-on .vf-rec-dot {
+  box-shadow: 0 0 8px #ef4444;
+  animation: vfRecBlink 1.3s ease-in-out infinite;
+}
+
+@keyframes vfRecBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.vf-middle-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
+  gap: 8px;
+  align-items: center;
+}
+
+.vf-ruler {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 160px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #71717a;
+  text-align: center;
+}
+
+.vf-crt-bezel {
+  position: relative;
+  border-radius: 14px;
+  padding: 10px;
+  background: linear-gradient(180deg, #1f1f23 0%, #111114 100%);
+  box-shadow:
+    inset 0 4px 12px rgba(0, 0, 0, 0.85),
+    0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
+.vf-crt-bezel.is-on {
+  box-shadow:
+    inset 0 4px 12px rgba(0, 0, 0, 0.85),
+    0 0 28px rgba(255, 253, 249, var(--tv-glow-opacity, 0.25)),
+    0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
+.vf-crt-screen {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #090a0d;
+}
+
+.vf-crt-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: brightness(var(--tv-brightness, 1.05)) contrast(1.06);
+  transition: opacity 0.28s ease, filter 0.15s ease;
+}
+
+.vf-crt-bezel.is-off .vf-crt-video {
+  opacity: 0;
+}
+
+.vf-torch-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle 125px at var(--tv-torch-x, 50%) var(--tv-torch-y, 50%),
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(0, 0, 0, 0.18) 42%,
+    rgba(5, 6, 10, 0.88) 78%
+  );
+  z-index: 2;
+}
+
+.vf-crt-scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.14) 0 1px,
+      transparent 1px 3px
+    ),
+    radial-gradient(circle at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.42) 100%);
+  z-index: 3;
+}
+
+.vf-standby-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: radial-gradient(circle at center, #181a20 0%, #090a0d 80%);
+}
+
+.vf-standby-line {
+  width: 65%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.65);
+}
+
+.vf-standby-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.vf-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.vf-hud-stats {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.82);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+}
+
+.vf-hud-reticle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+}
+
+.vf-hud-reticle::before,
+.vf-hud-reticle::after {
+  content: '';
+  position: absolute;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.vf-hud-reticle::before {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.vf-hud-reticle::after {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.vf-hud-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: rgba(255, 255, 255, 0.45);
+  border-style: solid;
+}
+
+.vhc-tl { top: 14px; left: 14px; border-width: 1.5px 0 0 1.5px; }
+.vhc-tr { top: 14px; right: 14px; border-width: 1.5px 1.5px 0 0; }
+.vhc-bl { bottom: 14px; left: 14px; border-width: 0 0 1.5px 1.5px; }
+.vhc-br { bottom: 14px; right: 14px; border-width: 0 1.5px 1.5px 0; }
+
+/* Bottom Bezel Controls */
+.vf-bottom-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 6px 26px 2px;
+}
+
+.vf-ctrl-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vf-ctrl-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #3f3f46;
+}
+
+.vf-ctrl-sub {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #71717a;
+  min-width: 26px;
+}
+
+.vf-toggle-switch {
+  position: relative;
+  width: 42px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid #b5ad9c;
+  background: #d6cfc0;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.2s ease;
+}
+
+.vf-toggle-switch.is-active {
+  background: #188038;
+  border-color: #14532d;
+}
+
+.vf-toggle-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff 0%, #e4e4e7 100%);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.28);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vf-toggle-switch.is-active .vf-toggle-knob {
+  transform: translateX(20px);
+}
+
+.vf-intensity-group {
+  flex: 1;
+  min-width: 150px;
+  justify-content: flex-end;
+}
+
+.vf-intensity-slider {
+  width: 100%;
+  max-width: 112px;
+  accent-color: var(--accent);
+  cursor: ew-resize;
+}
+
+@media (max-width: 960px) {
+  .hero-vf-grid {
+    grid-template-columns: 1fr;
+    padding: 0 24px;
+  }
+
+  .vf-ruler {
+    display: none;
+  }
+
+  .vf-middle-row {
+    grid-template-columns: 1fr;
+  }
+
+  .vf-bottom-controls {
+    padding: 4px 8px;
   }
 }
