@@ -225,6 +225,63 @@ export function moveConsoleSelection(
   return normalizeIndex(currentIndex + delta, CONSOLE_ACTIONS.length);
 }
 
+export interface ConnectHintInput {
+  area?: CollaborationArea;
+  projectTitle?: string;
+}
+
+export interface CanvasProbeLike {
+  getContext: (contextId: string) => unknown;
+}
+
+/**
+ * Resolves whether an incoming project hint should auto-boot the console and which topic to select.
+ */
+export function resolveTopicOnHintChange(hint?: ConnectHintInput | null): {
+  shouldAutoBoot: boolean;
+  topic: ConnectTopic;
+} {
+  const hasProject = Boolean(hint?.projectTitle?.trim());
+  return {
+    shouldAutoBoot: hasProject,
+    topic: hint?.area ?? 'General',
+  };
+}
+
+/**
+ * Returns the default topic to restore when a project hint is cleared.
+ */
+export function resolveClearHintState(): ConnectTopic {
+  return 'General';
+}
+
+/**
+ * Safely probes whether WebGL is available in the current environment without throwing.
+ */
+export function detectWebGLSupport(
+  createCanvas?: () => CanvasProbeLike | null,
+): boolean {
+  try {
+    const probe =
+      createCanvas ??
+      (typeof document !== 'undefined'
+        ? () => document.createElement('canvas')
+        : null);
+    if (!probe) return false;
+
+    const canvas = probe();
+    if (!canvas || typeof canvas.getContext !== 'function') return false;
+
+    return Boolean(
+      canvas.getContext('webgl2') ||
+        canvas.getContext('webgl') ||
+        canvas.getContext('experimental-webgl'),
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Maps Three.js bottom-up UV coordinates `[0..1]` onto top-down OLED canvas targets.
  */

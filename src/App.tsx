@@ -201,6 +201,7 @@ export const App: React.FC = () => {
           <ConnectSection
             connectHint={connectHint}
             onClearConnectHint={() => setConnectHint(null)}
+            theme={theme}
           />
         </main>
       )}
