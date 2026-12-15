@@ -353,10 +353,12 @@ function drawOledBackground(
 }
 
 function drawStandbyState(
-  _ctx: CanvasRenderingContext2D,
+  ctx: CanvasRenderingContext2D,
   _pulsePhase: number | undefined,
 ): void {
-  // Clean smooth dark-grey glass surface matching reference
+  // Deep glossy black glass surface when powered off
+  ctx.fillStyle = '#090A0D';
+  ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 }
 
 function drawBootingState(

@@ -570,15 +570,11 @@ function buildDpadAndSpeaker(
 }
 
 function buildPowerAndLed(
-  consoleGroup: THREE.Group,
-  materials: ConsoleMaterials,
-  track: TrackDisposable,
+  _consoleGroup: THREE.Group,
+  _materials: ConsoleMaterials,
+  _track: TrackDisposable,
 ): void {
-  // Subtle status LED dot on upper-right bezel corner
-  const ledSphereGeom = track(new THREE.SphereGeometry(0.02, 14, 14));
-  const ledMesh = new THREE.Mesh(ledSphereGeom, materials.led);
-  ledMesh.position.set(0.99, 1.15, 0.231);
-  consoleGroup.add(ledMesh);
+  // Status LED removed so no dark speck appears on the top-right bezel corner in standby
 }
 
 function buildRotaryDial(
