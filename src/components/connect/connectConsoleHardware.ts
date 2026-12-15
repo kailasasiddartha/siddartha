@@ -44,6 +44,7 @@ export interface ConsoleMaterials {
 export interface HardwareRig {
   consoleGroup: THREE.Group;
   dialGroup: THREE.Group;
+  glassMesh: THREE.Mesh;
   usbPlugGroup: THREE.Group;
   cableMesh: THREE.Mesh;
   interactiveMeshes: Map<THREE.Object3D, InteractiveTargetKey>;
@@ -379,18 +380,11 @@ function buildChassisAndScreen(
   materials: ConsoleMaterials,
   track: TrackDisposable,
   registerInteractive: RegisterInteractive,
-): void {
+): THREE.Mesh {
   const chassisGeom = track(new RoundedBoxGeometry(2.56, 2.76, 0.46, 6, 0.28));
   const chassisMesh = new THREE.Mesh(chassisGeom, materials.chassis);
   consoleGroup.add(chassisMesh);
   registerInteractive(chassisMesh, 'body');
-
-  const frontSeamGeom = track(
-    createRoundedRectLipGeometry(2.44, 2.64, 0.22, 2.42, 2.62, 0.212, 0.002),
-  );
-  const frontSeamMesh = new THREE.Mesh(frontSeamGeom, materials.recess);
-  frontSeamMesh.position.set(0, 0, 0.229);
-  consoleGroup.add(frontSeamMesh);
 
   const rearSeamGeom = track(new RoundedBoxGeometry(1.78, 1.18, 0.012, 2, 0.06));
   const rearSeamMesh = new THREE.Mesh(rearSeamGeom, materials.recess);
@@ -462,6 +456,8 @@ function buildChassisAndScreen(
     vent.position.set(1.275, 0.72 + i * 0.08, 0);
     consoleGroup.add(vent);
   }
+
+  return glassMesh;
 }
 
 function buildDpadAndSpeaker(
@@ -684,7 +680,12 @@ export function buildConsoleHardwareRig(
 
   const controlMotion = {} as Record<PressableControlKey, ControlMotionState>;
 
-  buildChassisAndScreen(consoleGroup, materials, track, registerInteractive);
+  const glassMesh = buildChassisAndScreen(
+    consoleGroup,
+    materials,
+    track,
+    registerInteractive,
+  );
   buildDpadAndSpeaker(
     consoleGroup,
     materials,
@@ -716,6 +717,7 @@ export function buildConsoleHardwareRig(
   return {
     consoleGroup,
     dialGroup,
+    glassMesh,
     usbPlugGroup,
     cableMesh,
     interactiveMeshes,

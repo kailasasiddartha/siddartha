@@ -258,8 +258,8 @@ export function createConnectConsoleController(
   addStudioLights(scene);
 
   const screenCanvas = document.createElement('canvas');
-  screenCanvas.width = SCREEN_WIDTH * 2;
-  screenCanvas.height = SCREEN_HEIGHT * 2;
+  screenCanvas.width = SCREEN_WIDTH * 3;
+  screenCanvas.height = SCREEN_HEIGHT * 3;
   const screenCtx = screenCanvas.getContext('2d');
   if (!screenCtx) {
     envRT.dispose();
@@ -270,7 +270,8 @@ export function createConnectConsoleController(
 
   const screenTexture = track(new THREE.CanvasTexture(screenCanvas));
   screenTexture.colorSpace = THREE.SRGBColorSpace;
-  screenTexture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  screenTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  screenTexture.generateMipmaps = false;
   screenTexture.minFilter = THREE.LinearFilter;
   screenTexture.magFilter = THREE.LinearFilter;
 
@@ -281,6 +282,7 @@ export function createConnectConsoleController(
   const {
     consoleGroup,
     dialGroup,
+    glassMesh,
     usbPlugGroup,
     cableMesh,
     interactiveMeshes,
@@ -525,6 +527,7 @@ export function createConnectConsoleController(
     consoleGroup.rotation.set(pitch, yaw, roll);
     dialGroup.rotation.z = dialAngle;
     const isPlugged = current.powerState !== 'standby';
+    glassMesh.visible = !isPlugged;
     usbPlugGroup.visible = isPlugged;
     cableMesh.visible = isPlugged;
     if (isPlugged) {
