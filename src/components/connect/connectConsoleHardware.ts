@@ -375,7 +375,7 @@ function buildChassisAndScreen(
   rearSeamMesh.position.set(0, -0.22, -0.231);
   consoleGroup.add(rearSeamMesh);
 
-  const screenGeom = track(createRoundedRectPlaneGeometry(1.94, 1.34, 0.06));
+  const screenGeom = track(createRoundedRectPlaneGeometry(2.16, 1.48, 0.08));
   const screenMesh = new THREE.Mesh(screenGeom, materials.screen);
   screenMesh.position.set(0, SCREEN_CENTER_Y, 0.235);
   consoleGroup.add(screenMesh);
@@ -389,7 +389,7 @@ function buildChassisAndScreen(
       toneMapped: false,
     }),
   );
-  const glassGeom = track(createRoundedRectPlaneGeometry(1.94, 1.34, 0.06));
+  const glassGeom = track(createRoundedRectPlaneGeometry(2.16, 1.48, 0.08));
   const glassMesh = new THREE.Mesh(glassGeom, glassMat);
   glassMesh.position.set(0, SCREEN_CENTER_Y, 0.24);
   consoleGroup.add(glassMesh);

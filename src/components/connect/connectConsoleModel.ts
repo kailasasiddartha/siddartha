@@ -412,7 +412,7 @@ function drawBadgePill(
   ctx.stroke();
 
   ctx.fillStyle = colors.text;
-  ctx.font = `700 13px ${FONT_MONO}`;
+  ctx.font = `700 16px ${FONT_MONO}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, x + width / 2, y + height / 2 + 0.5);
@@ -540,8 +540,8 @@ function drawActionRow(
   }
 
   ctx.fillStyle = isSelected ? accent : isLight ? '#111215' : '#FFF8F2';
-  ctx.font = `700 38px ${FONT_SANS}`;
-  ctx.fillText(action.label, row.x + 68, row.y + 64);
+  ctx.font = `700 44px ${FONT_SANS}`;
+  ctx.fillText(action.label, row.x + 68, row.y + 62);
 
   ctx.fillStyle = isSelected
     ? isLight
@@ -550,8 +550,8 @@ function drawActionRow(
     : isLight
       ? '#525866'
       : '#B4B4BE';
-  ctx.font = `500 24px ${FONT_SANS}`;
-  ctx.fillText(action.sublabel, row.x + 68, row.y + 120);
+  ctx.font = `500 28px ${FONT_SANS}`;
+  ctx.fillText(action.sublabel, row.x + 68, row.y + 122);
 
   if (action.id === 'copy') {
     if (copyStatus === 'copied') {
