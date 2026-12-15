@@ -161,7 +161,7 @@ export function stepSpring(
  */
 export function computeCameraPlacement(aspect: number): CameraPlacement {
   const tanHalfFov = Math.tan(((CAMERA_FOV_DEG / 2) * Math.PI) / 180);
-  const requiredZForHeight = 1.62 / tanHalfFov;
+  const requiredZForHeight = 1.76 / tanHalfFov;
   const safeAspect = Number.isFinite(aspect) && aspect > 0.1 ? aspect : 1;
   const requiredZForWidth = 1.48 / (tanHalfFov * safeAspect);
   const zCam = Math.max(requiredZForHeight, requiredZForWidth);
