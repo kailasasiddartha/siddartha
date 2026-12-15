@@ -281,7 +281,7 @@ button:focus-visible, a:focus-visible {
   padding-bottom: 40px;
   box-sizing: border-box;
   overflow: hidden;
-  background-color: var(--bg-primary);
+  background-color: #f8f9fa;
 }
 
 /* Subtle architectural dot-grid backdrop */
@@ -441,11 +441,6 @@ button:focus-visible, a:focus-visible {
   width: 100%;
   max-width: 920px;
   text-align: center;
-  background: rgba(255, 253, 249, 0.94);
-  border: 1px solid #eae6df;
-  border-radius: 28px;
-  padding: clamp(32px, 5vw, 56px) clamp(24px, 4vw, 48px);
-  box-shadow: 0 22px 54px rgba(17, 17, 17, 0.14);
 }
 
 .hero-intro-label {
