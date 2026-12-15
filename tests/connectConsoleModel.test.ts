@@ -112,24 +112,36 @@ describe('buildConnectMailDraft', () => {
 
 describe('hitTestScreenUv', () => {
   it('maps Three.js bottom-up V coordinates to top-down canvas rows and clear badge', () => {
-    // Upper rows have high Three.js V (near 1.0); lower rows have low V (near 0.0)
-    const firstRow = hitTestScreenUv(0.5, 0.64, false);
-    expect(firstRow).toEqual({ type: 'row', actionId: 'email', index: 0 });
+    // Upper slot (y: 252..438 -> v ~ 0.43..0.67); lower slot (y: 466..652 -> v ~ 0.15..0.39)
+    expect(hitTestScreenUv(0.5, 0.55, false, 0)).toEqual({
+      type: 'row',
+      actionId: 'email',
+      index: 0,
+    });
+    expect(hitTestScreenUv(0.5, 0.28, false, 0)).toEqual({
+      type: 'row',
+      actionId: 'copy',
+      index: 1,
+    });
 
-    const secondRow = hitTestScreenUv(0.5, 0.48, false);
-    expect(secondRow).toEqual({ type: 'row', actionId: 'copy', index: 1 });
+    // Page 2 (selectedIndex = 2 or 3) shows GitHub and LinkedIn
+    expect(hitTestScreenUv(0.5, 0.55, false, 2)).toEqual({
+      type: 'row',
+      actionId: 'github',
+      index: 2,
+    });
+    expect(hitTestScreenUv(0.5, 0.28, false, 2)).toEqual({
+      type: 'row',
+      actionId: 'linkedin',
+      index: 3,
+    });
 
-    const thirdRow = hitTestScreenUv(0.5, 0.32, false);
-    expect(thirdRow).toEqual({ type: 'row', actionId: 'github', index: 2 });
+    expect(hitTestScreenUv(0.86, 0.78, false, 0)).toEqual({ type: 'toggle-page' });
+    expect(hitTestScreenUv(0.86, 0.88, false, 0)).toBeNull();
+    expect(hitTestScreenUv(0.86, 0.88, true, 0)).toEqual({ type: 'clear-project' });
 
-    const lastRow = hitTestScreenUv(0.5, 0.16, false);
-    expect(lastRow).toEqual({ type: 'row', actionId: 'linkedin', index: 3 });
-
-    expect(hitTestScreenUv(0.86, 0.88, false)).toBeNull();
-    expect(hitTestScreenUv(0.86, 0.88, true)).toEqual({ type: 'clear-project' });
-
-    expect(hitTestScreenUv(0.02, 0.64, false)).toBeNull();
-    expect(hitTestScreenUv(1.2, 0.5, true)).toBeNull();
+    expect(hitTestScreenUv(0.02, 0.55, false, 0)).toBeNull();
+    expect(hitTestScreenUv(1.2, 0.5, true, 0)).toBeNull();
   });
 });
 

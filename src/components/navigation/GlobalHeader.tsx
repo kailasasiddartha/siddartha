@@ -30,7 +30,7 @@ const NAV_ITEMS: NavItemDef[] = [
   { id: 'about', label: 'About', color: 'var(--color-green)', sectionId: 'about' },
   { id: 'education', label: 'Education', color: 'var(--color-yellow)', sectionId: 'education' },
   { id: 'experience', label: 'Experience', color: 'var(--color-red)', sectionId: 'experience' },
-  { id: 'contact', label: 'Contact', color: 'var(--color-blue)', sectionId: 'connect' },
+  { id: 'contact', label: 'Contact', color: '#FF5218', sectionId: 'connect' },
   { id: 'projects', label: 'Projects', color: 'var(--color-green)', isRoute: true },
 ];
 

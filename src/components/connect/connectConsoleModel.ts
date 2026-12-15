@@ -63,21 +63,29 @@ export interface ScreenRowRect extends ScreenRect {
 }
 
 const ROW_START_X = 56;
-const ROW_START_Y = 230;
+const ROW_START_Y = 252;
 const ROW_WIDTH = 912;
-const ROW_HEIGHT = 102;
-const ROW_GAP = 18;
+const ROW_HEIGHT = 186;
+const ROW_GAP = 28;
+export const CONSOLE_PAGE_SIZE = 2;
 
-export const SCREEN_ROW_RECTS: readonly ScreenRowRect[] = CONSOLE_ACTIONS.map(
-  (action, index) => ({
-    actionId: action.id,
-    index,
+export const SCREEN_ROW_RECTS: readonly ScreenRowRect[] = [0, 1].map(
+  (slotIndex) => ({
+    actionId: CONSOLE_ACTIONS[slotIndex].id,
+    index: slotIndex,
     x: ROW_START_X,
-    y: ROW_START_Y + index * (ROW_HEIGHT + ROW_GAP),
+    y: ROW_START_Y + slotIndex * (ROW_HEIGHT + ROW_GAP),
     width: ROW_WIDTH,
     height: ROW_HEIGHT,
   }),
 );
+
+export const PAGE_TOGGLE_RECT: ScreenRect = {
+  x: 804,
+  y: 144,
+  width: 164,
+  height: 40,
+};
 
 export const CLEAR_PROJECT_RECT: ScreenRect = {
   x: 760,
@@ -95,6 +103,7 @@ export interface ConnectMailDraft {
 export type ScreenHitResult =
   | { type: 'row'; actionId: ConsoleActionId; index: number }
   | { type: 'clear-project' }
+  | { type: 'toggle-page' }
   | null;
 
 export interface ConsoleScreenRenderParams {
@@ -121,7 +130,23 @@ function clamp01(value: number): number {
 }
 
 function normalizeIndex(index: number, length: number): number {
-  return ((index % length) + length) % length;
+  const safe = Number.isFinite(index) ? Math.trunc(index) : 0;
+  return ((safe % length) + length) % length;
+}
+
+export function getVisibleConsoleActions(selectedIndex: number): {
+  page: number;
+  totalPages: number;
+  items: readonly { action: ConsoleActionItem; index: number }[];
+} {
+  const safeIdx = normalizeIndex(selectedIndex, CONSOLE_ACTIONS.length);
+  const page = Math.floor(safeIdx / CONSOLE_PAGE_SIZE);
+  const totalPages = Math.ceil(CONSOLE_ACTIONS.length / CONSOLE_PAGE_SIZE);
+  const start = page * CONSOLE_PAGE_SIZE;
+  const items = CONSOLE_ACTIONS.slice(start, start + CONSOLE_PAGE_SIZE).map(
+    (action, offset) => ({ action, index: start + offset }),
+  );
+  return { page, totalPages, items };
 }
 
 function isPointInRect(x: number, y: number, rect: ScreenRect): boolean {
@@ -290,6 +315,7 @@ export function hitTestScreenUv(
   u: number,
   v: number,
   hasProjectHint: boolean,
+  selectedIndex = 0,
 ): ScreenHitResult {
   if (!Number.isFinite(u) || !Number.isFinite(v) || u < 0 || u > 1 || v < 0 || v > 1) {
     return null;
@@ -302,9 +328,16 @@ export function hitTestScreenUv(
     return { type: 'clear-project' };
   }
 
-  for (const row of SCREEN_ROW_RECTS) {
-    if (isPointInRect(x, y, row)) {
-      return { type: 'row', actionId: row.actionId, index: row.index };
+  if (isPointInRect(x, y, PAGE_TOGGLE_RECT)) {
+    return { type: 'toggle-page' };
+  }
+
+  const { items } = getVisibleConsoleActions(selectedIndex);
+  for (let slot = 0; slot < SCREEN_ROW_RECTS.length; slot++) {
+    const rect = SCREEN_ROW_RECTS[slot];
+    const item = items[slot];
+    if (rect && item && isPointInRect(x, y, rect)) {
+      return { type: 'row', actionId: item.action.id, index: item.index };
     }
   }
 
@@ -515,21 +548,21 @@ function drawActionRow(
   ctx.textAlign = 'left';
   if (isSelected) {
     ctx.fillStyle = '#FF6B2B';
-    ctx.font = `700 22px ${FONT_SANS}`;
-    ctx.fillText('▸', row.x + 24, centerY);
+    ctx.font = `700 28px ${FONT_SANS}`;
+    ctx.fillText('▸', row.x + 28, centerY);
   }
 
   ctx.fillStyle = '#FFF8F2';
-  ctx.font = `700 23px ${FONT_SANS}`;
-  ctx.fillText(action.label, row.x + 56, row.y + 37);
+  ctx.font = `700 32px ${FONT_SANS}`;
+  ctx.fillText(action.label, row.x + 68, row.y + 66);
 
   ctx.fillStyle = isSelected ? '#E5DDD5' : '#A1A1AA';
-  ctx.font = `500 15px ${FONT_SANS}`;
-  ctx.fillText(action.sublabel, row.x + 56, row.y + 69);
+  ctx.font = `500 20px ${FONT_SANS}`;
+  ctx.fillText(action.sublabel, row.x + 68, row.y + 116);
 
   if (action.id === 'copy') {
     if (copyStatus === 'copied') {
-      drawBadgePill(ctx, row.x + row.width - 144, centerY - 17, 120, 34, 'Copied!', {
+      drawBadgePill(ctx, row.x + row.width - 156, centerY - 21, 128, 42, 'Copied!', {
         fill: 'rgba(52, 211, 153, 0.2)',
         stroke: '#34D399',
         text: '#34D399',
@@ -537,10 +570,10 @@ function drawActionRow(
     } else if (copyStatus === 'failed') {
       drawBadgePill(
         ctx,
-        row.x + row.width - 160,
-        centerY - 17,
-        136,
-        34,
+        row.x + row.width - 170,
+        centerY - 21,
+        142,
+        42,
         'Copy failed',
         {
           fill: 'rgba(248, 113, 113, 0.16)',
@@ -549,7 +582,7 @@ function drawActionRow(
         },
       );
     } else {
-      drawBadgePill(ctx, row.x + row.width - 122, centerY - 17, 98, 34, 'COPY', {
+      drawBadgePill(ctx, row.x + row.width - 134, centerY - 21, 106, 42, 'COPY', {
         fill: 'rgba(255, 248, 242, 0.08)',
         stroke: 'rgba(255, 248, 242, 0.22)',
         text: '#FFF8F2',
@@ -558,7 +591,7 @@ function drawActionRow(
     return;
   }
 
-  drawBadgePill(ctx, row.x + row.width - 120, centerY - 17, 96, 34, '↗', {
+  drawBadgePill(ctx, row.x + row.width - 130, centerY - 21, 102, 42, '↗', {
     fill:
       isSelected || isHovered
         ? 'rgba(255, 107, 43, 0.24)'
@@ -578,17 +611,34 @@ function drawActiveState(
   drawActiveHeader(ctx, params);
 
   const selectedIndex = normalizeIndex(params.selectedIndex, CONSOLE_ACTIONS.length);
-  for (const row of SCREEN_ROW_RECTS) {
-    const action = CONSOLE_ACTIONS[row.index];
+  const { page, totalPages, items } = getVisibleConsoleActions(selectedIndex);
+
+  drawBadgePill(
+    ctx,
+    PAGE_TOGGLE_RECT.x,
+    PAGE_TOGGLE_RECT.y,
+    PAGE_TOGGLE_RECT.width,
+    PAGE_TOGGLE_RECT.height,
+    `${page + 1} / ${totalPages}  ${page === 0 ? '▾' : '▴'}`,
+    {
+      fill: 'rgba(255, 248, 242, 0.07)',
+      stroke: 'rgba(255, 248, 242, 0.22)',
+      text: '#E5DDD5',
+    },
+  );
+
+  items.forEach(({ action, index }, slot) => {
+    const row = SCREEN_ROW_RECTS[slot];
+    if (!row) return;
     drawActionRow(
       ctx,
       row,
       action,
-      selectedIndex === row.index,
+      selectedIndex === index,
       params.hoveredActionId === action.id,
       params.copyStatus,
     );
-  }
+  });
 
   ctx.fillStyle = '#34D399';
   ctx.beginPath();
@@ -615,6 +665,14 @@ export function renderConsoleScreen(
 ): void {
   ctx.save();
   try {
+    const scale =
+      ctx.canvas && typeof ctx.canvas.width === 'number' && ctx.canvas.width > SCREEN_WIDTH
+        ? ctx.canvas.width / SCREEN_WIDTH
+        : 1;
+    if (scale !== 1 && typeof ctx.scale === 'function') {
+      ctx.scale(scale, scale);
+    }
+
     drawOledBackground(ctx, params.theme);
 
     if (params.powerState === 'standby') {

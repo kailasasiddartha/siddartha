@@ -156,9 +156,13 @@ function dispatchConsoleClick(
         hit.uv.x,
         hit.uv.y,
         Boolean(current.projectTitle?.trim()),
+        current.selectedIndex,
       );
       if (screenHit?.type === 'clear-project') {
         current.onClearProjectHint();
+      } else if (screenHit?.type === 'toggle-page') {
+        current.onMoveSelection(1);
+        current.onMoveSelection(1);
       } else if (screenHit?.type === 'row') {
         current.onTriggerAction(screenHit.actionId);
       }
@@ -249,8 +253,8 @@ export function createConnectConsoleController(
   addStudioLights(scene);
 
   const screenCanvas = document.createElement('canvas');
-  screenCanvas.width = SCREEN_WIDTH;
-  screenCanvas.height = SCREEN_HEIGHT;
+  screenCanvas.width = SCREEN_WIDTH * 2;
+  screenCanvas.height = SCREEN_HEIGHT * 2;
   const screenCtx = screenCanvas.getContext('2d');
   if (!screenCtx) {
     envRT.dispose();
@@ -616,6 +620,7 @@ export function createConnectConsoleController(
         hit.uv.x,
         hit.uv.y,
         Boolean(current.projectTitle?.trim()),
+        current.selectedIndex,
       );
       hoveredActionId = screenHit?.type === 'row' ? screenHit.actionId : null;
       hoveredClearProject = screenHit?.type === 'clear-project';

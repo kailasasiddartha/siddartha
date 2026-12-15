@@ -54,9 +54,9 @@ export interface CameraPlacement {
 
 export const THEME_PALETTES: Record<ConsoleTheme, ThemePalette> = {
   light: {
-    chassis: '#FF5218',
+    chassis: '#FF6B2B',
     bezel: '#18191D',
-    recess: '#CC3408',
+    recess: '#D9430E',
     button: '#25262B',
     okButton: '#2F3036',
     dial: '#2A2B30',
@@ -66,9 +66,9 @@ export const THEME_PALETTES: Record<ConsoleTheme, ThemePalette> = {
     cable: '#15161A',
   },
   dark: {
-    chassis: '#FA4A12',
+    chassis: '#FF6224',
     bezel: '#15161A',
-    recess: '#B82E06',
+    recess: '#C73B0A',
     button: '#222328',
     okButton: '#2C2D33',
     dial: '#26272C',
@@ -91,10 +91,10 @@ export const CABLE_BOTTOM_ANCHOR_Y = -2.1;
 export const THROTTLED_FRAME_MS = 1000 / 24;
 export const DIAL_STEP_RAD = Math.PI / 4;
 
-export const SCREEN_CENTER_Y = 0.42;
+export const SCREEN_CENTER_Y = 0.44;
 export const DPAD_CENTER_X = -0.58;
 export const DPAD_CENTER_Y = -0.52;
-export const DIAL_CENTER_X = 0.56;
+export const DIAL_CENTER_X = 0.58;
 export const DIAL_CENTER_Y = -0.68;
 export const SPEAKER_DOTS_CENTER_Y = -1.105;
 export const SPEAKER_DOTS_ROW_STEP = 0.052;
