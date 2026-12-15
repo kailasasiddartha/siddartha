@@ -240,7 +240,7 @@ export function createConnectConsoleController(
     return null;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.02;
@@ -258,9 +258,10 @@ export function createConnectConsoleController(
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV_DEG, 1, 0.1, 30);
   addStudioLights(scene);
 
+  const texScale = renderer.capabilities.maxTextureSize >= 4096 ? 4 : 2;
   const screenCanvas = document.createElement('canvas');
-  screenCanvas.width = SCREEN_WIDTH * 2;
-  screenCanvas.height = SCREEN_HEIGHT * 2;
+  screenCanvas.width = SCREEN_WIDTH * texScale;
+  screenCanvas.height = SCREEN_HEIGHT * texScale;
   const screenCtx = screenCanvas.getContext('2d');
   if (!screenCtx) {
     envRT.dispose();
@@ -591,7 +592,7 @@ export function createConnectConsoleController(
 
     const aspect = width / height;
     const { zCam, camY } = computeCameraPlacement(aspect);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
     renderer.setSize(width, height, false);
     camera.aspect = aspect;
     camera.position.set(0, camY, zCam);

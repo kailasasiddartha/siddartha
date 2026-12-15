@@ -489,19 +489,19 @@ function drawActionRow(
   ctx.save();
   if (isHovered || isSelected) {
     ctx.shadowColor = isLight
-      ? 'rgba(255, 82, 24, 0.16)'
-      : 'rgba(255, 107, 43, 0.25)';
+      ? 'rgba(37, 99, 235, 0.16)'
+      : 'rgba(59, 130, 246, 0.25)';
     ctx.shadowBlur = isHovered ? 16 : 10;
   }
 
   if (isSelected && isHovered) {
     ctx.fillStyle = isLight
-      ? 'rgba(255, 82, 24, 0.14)'
-      : 'rgba(255, 107, 43, 0.24)';
+      ? 'rgba(37, 99, 235, 0.14)'
+      : 'rgba(59, 130, 246, 0.24)';
   } else if (isSelected) {
     ctx.fillStyle = isLight
-      ? 'rgba(255, 82, 24, 0.09)'
-      : 'rgba(255, 107, 43, 0.16)';
+      ? 'rgba(37, 99, 235, 0.09)'
+      : 'rgba(59, 130, 246, 0.16)';
   } else if (isHovered) {
     ctx.fillStyle = isLight
       ? 'rgba(17, 18, 21, 0.05)'
@@ -514,10 +514,10 @@ function drawActionRow(
 
   ctx.strokeStyle = isSelected
     ? isLight
-      ? '#FF5218'
-      : '#FF6B2B'
+      ? '#2563EB'
+      : '#3B82F6'
     : isHovered
-      ? 'rgba(255, 107, 43, 0.6)'
+      ? 'rgba(59, 130, 246, 0.6)'
       : isLight
         ? '#E2E5EC'
         : 'rgba(255, 248, 242, 0.12)';
@@ -529,7 +529,7 @@ function drawActionRow(
   ctx.restore();
 
   const centerY = row.y + row.height / 2;
-  const accent = isLight ? '#FF5218' : '#FF6B2B';
+  const accent = isLight ? '#2563EB' : '#3B82F6';
 
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
@@ -588,20 +588,20 @@ function drawActionRow(
     fill:
       isSelected || isHovered
         ? isLight
-          ? 'rgba(255, 82, 24, 0.14)'
-          : 'rgba(255, 107, 43, 0.24)'
+          ? 'rgba(37, 99, 235, 0.14)'
+          : 'rgba(59, 130, 246, 0.24)'
         : isLight
           ? '#ECEEF2'
           : 'rgba(255, 248, 242, 0.08)',
     stroke:
       isSelected || isHovered
         ? isLight
-          ? 'rgba(255, 82, 24, 0.65)'
-          : 'rgba(255, 107, 43, 0.7)'
+          ? 'rgba(37, 99, 235, 0.65)'
+          : 'rgba(59, 130, 246, 0.7)'
         : isLight
           ? '#D4D8E1'
           : 'rgba(255, 248, 242, 0.22)',
-    text: isLight ? (isSelected || isHovered ? '#FF5218' : '#111215') : '#FFF8F2',
+    text: isLight ? (isSelected || isHovered ? '#2563EB' : '#111215') : '#FFF8F2',
   });
 }
 

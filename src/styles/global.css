@@ -2417,7 +2417,7 @@ button:focus-visible, a:focus-visible {
   padding: 6px 24px;
   border-radius: var(--radius-full);
   background: transparent;
-  border: 1px solid rgba(255, 248, 242, 0.52);
+  border: 1px solid var(--text-primary);
   box-shadow: none;
   color: var(--text-primary);
   font-family: 'Nothing You Could Do', 'Caveat', cursive, var(--font-main);
@@ -2434,14 +2434,15 @@ button:focus-visible, a:focus-visible {
 
 .connect-cable-pill[data-state='active'],
 .connect-cable-pill[data-state='booting'] {
-  background: rgba(20, 20, 24, 0.88);
-  border-color: rgba(255, 248, 242, 0.28);
+  background: #171717;
+  border-color: #171717;
+  color: #FFFFFF;
 }
 
 .connect-cable-pill:hover {
   transform: translateY(-1px);
-  background: rgba(255, 248, 242, 0.18);
-  border-color: #FFF8F2;
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  border-color: var(--text-primary);
 }
 
 .connect-cable-pill[data-state='active']:hover,
