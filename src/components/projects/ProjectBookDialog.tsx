@@ -197,6 +197,8 @@ export const ProjectBookDialog: React.FC<ProjectBookDialogProps> = ({
                       <img
                         src={project.previewImage}
                         alt={`${project.title} live application preview`}
+                        loading="lazy"
+                        decoding="async"
                       />
                     </div>
                   )}
@@ -244,6 +246,8 @@ export const ProjectBookDialog: React.FC<ProjectBookDialogProps> = ({
                           <img
                             src={matchedCertificate.assetUrl}
                             alt={matchedCertificate.title}
+                            loading="lazy"
+                            decoding="async"
                           />
                         </div>
                       )}
@@ -310,7 +314,11 @@ export const ProjectBookDialog: React.FC<ProjectBookDialogProps> = ({
                 <div className="book-page-inner book-front-page">
                   <div className="book-front-art">
                     {coverImage ? (
-                      <img src={coverImage} alt={`${project.title} cover artwork`} />
+                      <img
+                        src={coverImage}
+                        alt={`${project.title} cover artwork`}
+                        decoding="async"
+                      />
                     ) : (
                       <div className="book-front-art-fallback">{numLabel}</div>
                     )}

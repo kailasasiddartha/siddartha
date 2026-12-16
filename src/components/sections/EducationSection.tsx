@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ACHIEVEMENTS_DATA,
   EDUCATION_DATA,
@@ -28,6 +28,7 @@ interface AppliedTrack {
 
 interface RunwayPhase {
   id: string;
+  chapterCode: string;
   label: string;
   window: string;
   status: string;
@@ -41,6 +42,7 @@ interface RunwayPhase {
 const RUNWAY_PHASES: RunwayPhase[] = [
   {
     id: 'sem-1-2',
+    chapterCode: '01',
     label: 'SEM 1–2',
     window: '2025–26',
     status: 'Current Phase',
@@ -86,6 +88,7 @@ const RUNWAY_PHASES: RunwayPhase[] = [
   },
   {
     id: 'sem-3-4',
+    chapterCode: '02',
     label: 'SEM 3–4',
     window: '2026–27',
     status: 'Upcoming',
@@ -131,6 +134,7 @@ const RUNWAY_PHASES: RunwayPhase[] = [
   },
   {
     id: 'sem-5-6',
+    chapterCode: '03',
     label: 'SEM 5–6',
     window: '2027–28',
     status: 'Planned',
@@ -176,6 +180,7 @@ const RUNWAY_PHASES: RunwayPhase[] = [
   },
   {
     id: 'sem-7-8',
+    chapterCode: '04',
     label: 'SEM 7–8',
     window: '2028–29',
     status: 'Capstone',
@@ -221,371 +226,152 @@ const RUNWAY_PHASES: RunwayPhase[] = [
   },
 ];
 
-const MINI_SPINE_COLORS: Record<string, string> = {
-  'earth-lens': '#18181B',
-  healthgrid: '#B91C1C',
-  'ghost-queue': '#0F172A',
-  finteens: '#EAB308',
-  aavarta: '#1D4ED8',
-  kavacha: '#14532D',
-};
-
-const SPIRAL_LOOPS = Array.from({ length: 13 }, (_, idx) => idx);
-
-interface TurningState {
-  fromPhase: RunwayPhase;
-  toPhase: RunwayPhase;
-  direction: 'forward' | 'backward';
-  key: number;
-}
-
 export const EducationSection: React.FC<EducationSectionProps> = ({
   onOpenProjects,
 }) => {
-  const [selectedPhaseId, setSelectedPhaseId] = useState<string>(RUNWAY_PHASES[0].id);
-  const [selectedTrackId, setSelectedTrackId] = useState<string>(RUNWAY_PHASES[0].tracks[0].id);
-  const [turningState, setTurningState] = useState<TurningState | null>(null);
-  const turnTimerRef = useRef<number | null>(null);
+  const [spread, setSpread] = useState<number>(0);
+  const [selectedTracks, setSelectedTracks] = useState<Record<string, string>>({
+    'sem-1-2': RUNWAY_PHASES[0].tracks[0].id,
+    'sem-3-4': RUNWAY_PHASES[1].tracks[0].id,
+    'sem-5-6': RUNWAY_PHASES[2].tracks[0].id,
+    'sem-7-8': RUNWAY_PHASES[3].tracks[0].id,
+  });
 
-  const activePhaseIndex = RUNWAY_PHASES.findIndex((p) => p.id === selectedPhaseId);
-  const activePhase = RUNWAY_PHASES[activePhaseIndex] ?? RUNWAY_PHASES[0];
-  const awardCount = ACHIEVEMENTS_DATA.filter((a) => a.category === 'Competition Award').length;
   const primaryEdu = EDUCATION_DATA[0];
+  const awardCount = ACHIEVEMENTS_DATA.filter((a) => a.category === 'Competition Award').length;
+  const maxSpread = RUNWAY_PHASES.length - 1;
 
-  useEffect(() => {
-    return () => {
-      if (turnTimerRef.current !== null) {
-        window.clearTimeout(turnTimerRef.current);
-      }
-    };
-  }, []);
-
-  const handleSelectPhase = (phaseId: string, targetIdx: number) => {
-    if (phaseId === selectedPhaseId || turningState) return;
-    const fromPhase = activePhase;
-    const toPhase = RUNWAY_PHASES[targetIdx] ?? activePhase;
-    const direction = targetIdx > activePhaseIndex ? 'forward' : 'backward';
-
-    setSelectedPhaseId(phaseId);
-    setSelectedTrackId(toPhase.tracks[0].id);
-    setTurningState({
-      fromPhase,
-      toPhase,
-      direction,
-      key: Date.now(),
-    });
-
-    if (turnTimerRef.current !== null) {
-      window.clearTimeout(turnTimerRef.current);
-    }
-    turnTimerRef.current = window.setTimeout(() => {
-      setTurningState(null);
-    }, 760);
+  const turnForward = () => {
+    setSpread((prev) => (prev < maxSpread ? prev + 1 : prev));
   };
 
-  const handleTurnNext = () => {
-    if (activePhaseIndex < RUNWAY_PHASES.length - 1) {
-      const nextIdx = activePhaseIndex + 1;
-      handleSelectPhase(RUNWAY_PHASES[nextIdx].id, nextIdx);
-    }
-  };
-
-  const handleTurnPrev = () => {
-    if (activePhaseIndex > 0) {
-      const prevIdx = activePhaseIndex - 1;
-      handleSelectPhase(RUNWAY_PHASES[prevIdx].id, prevIdx);
-    }
+  const turnBackward = () => {
+    setSpread((prev) => (prev > 0 ? prev - 1 : prev));
   };
 
   const getTrackIcon = (trackIndex: number, color: string) => {
     switch (trackIndex % 4) {
       case 0:
-        return <Cpu size={15} color={color} aria-hidden="true" />;
+        return <Cpu size={14} color={color} aria-hidden="true" />;
       case 1:
-        return <Shield size={15} color={color} aria-hidden="true" />;
+        return <Shield size={14} color={color} aria-hidden="true" />;
       case 2:
-        return <Globe size={15} color={color} aria-hidden="true" />;
+        return <Globe size={14} color={color} aria-hidden="true" />;
       default:
-        return <Terminal size={15} color={color} aria-hidden="true" />;
+        return <Terminal size={14} color={color} aria-hidden="true" />;
     }
   };
 
-  const renderLeftPageContent = (phase: RunwayPhase, interactive: boolean) => {
-    const phaseIndex = RUNWAY_PHASES.findIndex((p) => p.id === phase.id);
-    const canTurnBack = interactive && phaseIndex > 0;
+  const renderLeftChapterPage = (phase: RunwayPhase) => (
+    <div className="edu-book-page-inner edu-book-left-inner">
+      <div className="edu-chapter-stamp" style={{ borderColor: phase.tabColor }}>
+        <span className="edu-chapter-num">{phase.chapterCode}</span>
+        <span className="edu-chapter-sub">{phase.label}</span>
+      </div>
 
-    return (
-      <>
-        <div className="edu-dossier-head edu-dossier-head-ruled">
-          <span className="edu-dossier-kicker">B.TECH ACADEMIC DOSSIER</span>
-          <svg className="edu-ink-stamp-svg" viewBox="0 0 92 64" aria-hidden="true">
-            <g transform="rotate(-11 46 32)">
-              <circle cx="30" cy="32" r="22" fill="none" stroke="#3B5B9D" strokeWidth="1.6" strokeDasharray="3 2" />
-              <circle cx="30" cy="32" r="17" fill="none" stroke="#3B5B9D" strokeWidth="1" />
-              <text x="30" y="30" textAnchor="middle" fill="#3B5B9D" fontSize="6.5" fontWeight="800" letterSpacing="0.8">GRIET</text>
-              <text x="30" y="39" textAnchor="middle" fill="#3B5B9D" fontSize="6" fontWeight="700">&lt;/&gt;</text>
-              <ellipse cx="64" cy="32" rx="22" ry="13" fill="none" stroke="#3B5B9D" strokeWidth="1.5" />
-              <text x="64" y="34" textAnchor="middle" fill="#3B5B9D" fontSize="6.5" fontWeight="800" letterSpacing="0.7">AI &amp; ML</text>
-            </g>
-          </svg>
+      <div className="edu-chapter-body">
+        <span className="edu-chapter-window" style={{ color: phase.tabColor }}>
+          {phase.window} · {phase.status.toUpperCase()}
+        </span>
+        <h3 className="edu-chapter-title">{phase.focusTitle}</h3>
+        <p className="edu-chapter-summary">{phase.focusSummary}</p>
+
+        <div className="edu-chapter-ruled-lines">
+          {phase.pillars.map((pillar) => (
+            <div key={pillar} className="edu-chapter-line-item">
+              <CheckCircle size={13} color={phase.tabColor} aria-hidden="true" />
+              <span>{pillar}</span>
+            </div>
+          ))}
         </div>
+      </div>
 
-        {primaryEdu && (
-          <div className="edu-id-row">
-            <div className="edu-griet-id-holder" aria-hidden="true">
-              <div className="edu-griet-lanyard-top">
-                <span className="edu-griet-ribbon" />
-                <span className="edu-badge-metal-clip" />
-              </div>
-              <div className="edu-griet-id-card">
-                <div className="edu-griet-card-header">
-                  <span className="edu-griet-crest">GRIET</span>
-                  <div className="edu-griet-college-text">
-                    <strong>Gokaraju Rangaraju</strong>
-                    <span>Institute of Engineering and Technology</span>
-                  </div>
-                </div>
+      <div className="edu-book-folio">
+        <span>GRIET · B.TECH CSE (AI &amp; ML)</span>
+        <span>{phase.chapterCode}</span>
+      </div>
+    </div>
+  );
 
-                <div className="edu-griet-photo-frame">
-                  <svg viewBox="0 0 64 64" className="edu-griet-avatar-svg">
-                    <rect width="64" height="64" fill="#CBD5E1" />
-                    <circle cx="32" cy="24" r="11" fill="#1E293B" />
-                    <path d="M12 64 C12 48, 21 41, 32 41 C43 41, 52 48, 52 64 Z" fill="#991B1B" />
-                    <path d="M26 41 L32 47 L38 41" fill="#F8FAFC" />
-                  </svg>
-                </div>
-
-                <div className="edu-griet-name">Kailasa Siddartha</div>
-                <div className="edu-griet-roll">25241A66DG</div>
-                <div className="edu-griet-branch">
-                  B.Tech - <span>CSE(AIML)</span>D
-                </div>
-                <div className="edu-griet-valid">Valid upto: July, 2029</div>
-
-                <div className="edu-griet-footer">
-                  <span className="edu-badge-barcode" />
-                  <span className="edu-griet-principal">Principal</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="edu-id-meta">
-              <h3 className="education-degree-title">{primaryEdu.degree}</h3>
-              <div className="education-degree-inst">{primaryEdu.institution}</div>
-              <div className="edu-id-meta-lines">
-                <span>Program: <strong>2025–2029</strong></span>
-                <span>Community: <strong>GDGoC GRIET</strong></span>
-                <span>
-                  Focus:{' '}
-                  <strong style={{ color: phase.tabColor }}>
-                    {phase.label} ({phase.window})
-                  </strong>
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {primaryEdu && (
-          <div className="edu-notebook-stamps-block">
-            <div className="edu-sub-label">NOTEBOOK HIGHLIGHTS</div>
-            <div className="education-highlights">
-              {primaryEdu.highlights.map((hl) => (
-                <div key={hl} className="education-highlight-item">
-                  <CheckCircle
-                    size={14}
-                    aria-hidden="true"
-                    style={{ color: phase.tabColor, flexShrink: 0, marginTop: '2px' }}
-                  />
-                  <span>{hl}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="edu-notebook-semester-block">
-          <div className="education-runway-head">
-            <span>{phase.label} · {phase.window}</span>
-            <span className="education-runway-status" style={{ color: phase.tabColor }}>
-              {phase.status}
-            </span>
-          </div>
-
-          <div className="education-runway-panel">
-            <div className="education-runway-title">{phase.focusTitle}</div>
-            <p className="education-runway-summary">{phase.focusSummary}</p>
-            <div className="education-runway-pillars">
-              {phase.pillars.map((pillar) => (
-                <span key={pillar}>{pillar}</span>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="education-velocity-strip">
-          <div className="education-velocity-item">
-            <strong>{PROJECTS_DATA.length}</strong>
-            <span>Shipped Projects</span>
-          </div>
-          <div className="education-velocity-item">
-            <strong>{awardCount}</strong>
-            <span>Hackathon Honors</span>
-          </div>
-          <div className="education-velocity-item">
-            <strong>GDGoC</strong>
-            <span>Campus Chapter</span>
-          </div>
-        </div>
-
-        {canTurnBack && (
-          <button
-            type="button"
-            className="edu-page-curl-btn edu-page-curl-left"
-            onClick={handleTurnPrev}
-            aria-label="Turn back to previous semester page"
-            title="Previous semester"
-          />
-        )}
-      </>
-    );
-  };
-
-  const renderRightPageContent = (phase: RunwayPhase, interactive: boolean) => {
-    const phaseIndex = RUNWAY_PHASES.findIndex((p) => p.id === phase.id);
+  const renderRightTracksPage = (phase: RunwayPhase) => {
+    const activeTrackId = selectedTracks[phase.id] ?? phase.tracks[0].id;
     const activeTrack =
-      phase.tracks.find((t) => t.id === selectedTrackId) ?? phase.tracks[0];
+      phase.tracks.find((t) => t.id === activeTrackId) ?? phase.tracks[0];
     const trackProjects = PROJECTS_DATA.filter((p) =>
       activeTrack.projectIds.includes(p.id)
     );
-    const canTurnForward = interactive && phaseIndex < RUNWAY_PHASES.length - 1;
 
     return (
-      <>
-        <div>
-          <div className="edu-dossier-head edu-dossier-head-ruled" style={{ marginBottom: '12px' }}>
-            <span className="edu-dossier-kicker">APPLIED TRACKS &amp; PROJECTS</span>
-            <span className="edu-sub-label">{phase.label}</span>
-          </div>
+      <div className="edu-book-page-inner edu-book-right-inner">
+        <div className="edu-right-head">
+          <span className="edu-right-kicker">APPLIED TRACKS · {phase.label}</span>
+          <span className="edu-right-hint">
+            {spread < maxSpread ? 'Click page to turn →' : 'Final Chapter'}
+          </span>
+        </div>
 
-          <div className="edu-tracks-grid" role="group" aria-label="Applied learning tracks">
-            {phase.tracks.map((track, trackIdx) => {
-              const isSelected = track.id === activeTrack.id;
-              return (
-                <button
-                  key={track.id}
-                  type="button"
-                  tabIndex={interactive ? 0 : -1}
-                  aria-pressed={isSelected}
-                  onClick={() => interactive && setSelectedTrackId(track.id)}
-                  className={`edu-track-card ${isSelected ? 'is-selected' : ''}`}
-                  style={{ '--track-accent': track.accent } as React.CSSProperties}
-                >
-                  <div className="edu-track-card-head">
-                    <span className="edu-track-icon-box">
-                      {getTrackIcon(trackIdx, track.accent)}
-                    </span>
-                    <span className="edu-track-card-title">{track.label}</span>
-                  </div>
-                  <ul className="edu-track-bullets">
-                    {track.bullets.map((b) => (
-                      <li key={b}>{b}</li>
-                    ))}
-                  </ul>
-                </button>
-              );
-            })}
+        <div
+          className="edu-tracks-grid"
+          role="group"
+          aria-label={`Applied tracks for ${phase.label}`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {phase.tracks.map((track, trackIdx) => {
+            const isSelected = track.id === activeTrack.id;
+            return (
+              <button
+                key={track.id}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() =>
+                  setSelectedTracks((prev) => ({ ...prev, [phase.id]: track.id }))
+                }
+                className={`edu-track-card ${isSelected ? 'is-selected' : ''}`}
+                style={{ '--track-accent': track.accent } as React.CSSProperties}
+              >
+                <div className="edu-track-card-head">
+                  <span className="edu-track-icon-box">
+                    {getTrackIcon(trackIdx, track.accent)}
+                  </span>
+                  <span className="edu-track-card-title">{track.label}</span>
+                </div>
+                <ul className="edu-track-bullets">
+                  {track.bullets.map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          className="edu-track-spotlight"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <p className="edu-mini-shelf-note">{activeTrack.note}</p>
+          <div className="edu-mini-shelf-links">
+            {trackProjects.map((proj) => (
+              <button
+                key={proj.id}
+                type="button"
+                onClick={() => onOpenProjects?.(proj.id)}
+                className="edu-mini-project-link"
+              >
+                <span>{proj.title}</span>
+                <ArrowUpRight size={13} aria-hidden="true" />
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="edu-mini-shelf-section">
-          <div className="edu-sub-label" style={{ marginBottom: '6px' }}>
-            TRACK SHELF · {activeTrack.label.toUpperCase()}
-          </div>
-          <div className="edu-mini-shelf-box">
-            <div className="edu-mini-spines">
-              {PROJECTS_DATA.map((proj, idx) => {
-                const isTrackMatch = activeTrack.projectIds.includes(proj.id);
-                return (
-                  <button
-                    key={proj.id}
-                    type="button"
-                    tabIndex={interactive ? 0 : -1}
-                    onClick={() => interactive && onOpenProjects?.(proj.id)}
-                    title={proj.title}
-                    className={`edu-mini-spine ${isTrackMatch ? 'is-highlighted' : ''}`}
-                    style={{
-                      backgroundColor: MINI_SPINE_COLORS[proj.id] ?? '#27272A',
-                    }}
-                  >
-                    <span>0{idx + 1}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="edu-mini-shelf-info">
-              <p className="edu-mini-shelf-note">{activeTrack.note}</p>
-              <div className="edu-mini-shelf-links">
-                {trackProjects.map((proj) => (
-                  <button
-                    key={proj.id}
-                    type="button"
-                    tabIndex={interactive ? 0 : -1}
-                    onClick={() => interactive && onOpenProjects?.(proj.id)}
-                    className="edu-mini-project-link"
-                  >
-                    <span>{proj.title}</span>
-                    <ArrowUpRight size={13} aria-hidden="true" />
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
+        <div className="edu-book-folio">
+          <span>PROJECTS: {PROJECTS_DATA.length} · HONORS: {awardCount}</span>
+          <span>0{RUNWAY_PHASES.findIndex((p) => p.id === phase.id) + 1}</span>
         </div>
-
-        <div className="edu-notebook-folio">
-          <span>PROJECTS COMPLETED: {PROJECTS_DATA.length}</span>
-          <span>0{phaseIndex + 1} / 0{RUNWAY_PHASES.length}</span>
-        </div>
-
-        {canTurnForward && (
-          <button
-            type="button"
-            className="edu-page-curl-btn edu-page-curl-right"
-            onClick={handleTurnNext}
-            aria-label="Turn to next semester page"
-            title="Next semester"
-          />
-        )}
-      </>
+      </div>
     );
   };
-
-  // Determine which phase is underneath on Left and Right during a 180° leaf turn
-  const baseLeftPhase = turningState
-    ? turningState.direction === 'forward'
-      ? turningState.fromPhase
-      : turningState.toPhase
-    : activePhase;
-
-  const baseRightPhase = turningState
-    ? turningState.direction === 'forward'
-      ? turningState.toPhase
-      : turningState.fromPhase
-    : activePhase;
-
-  const leafFrontPhase = turningState
-    ? turningState.direction === 'forward'
-      ? turningState.fromPhase
-      : turningState.toPhase
-    : null;
-
-  const leafBackPhase = turningState
-    ? turningState.direction === 'forward'
-      ? turningState.toPhase
-      : turningState.fromPhase
-    : null;
 
   return (
     <section id="education" className="portfolio-section section-atmo-yellow">
@@ -612,100 +398,146 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
             Formal undergraduate engineering studies alongside active technical community participation and self-driven system development.
           </p>
 
-          {/* 3D Stitched Leather Ring-Binder Notebook */}
-          <div className="edu-notebook-wrapper">
-            <div className="edu-notebook-binder">
-              {/* Left Divider Column (turned semester tabs) */}
-              <div
-                className="edu-notebook-tabs edu-notebook-tabs-left"
-                role="tablist"
-                aria-label="Turned semester dividers"
-              >
-                {RUNWAY_PHASES.map((phase, idx) => {
-                  const isTurnedLeft = idx < activePhaseIndex;
-                  if (!isTurnedLeft) {
-                    return <span key={phase.id} className="edu-divider-slot-spacer" aria-hidden="true" />;
-                  }
-                  return (
-                    <button
-                      key={phase.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={false}
-                      onClick={() => handleSelectPhase(phase.id, idx)}
-                      className="edu-divider-tab edu-divider-tab-left"
-                      style={{ '--tab-color': phase.tabColor } as React.CSSProperties}
-                    >
-                      <span className="edu-divider-label">{phase.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+          {/* Open 3D Hardcover Book Inside Section Card */}
+        <div className="edu-hardcover-stage">
+          <div className="edu-hardcover-book">
+            {/* Hardcover Boards + Stacked Paper Edges + Red Ribbon Bookmark */}
+            <div className="edu-book-boards" aria-hidden="true" />
+            <div className="edu-book-ribbon" aria-hidden="true" />
 
-              <div className="edu-notebook-page edu-notebook-page-left">
-                {renderLeftPageContent(baseLeftPhase, !turningState)}
-              </div>
-
-              <div className="edu-notebook-spine" aria-hidden="true">
-                {SPIRAL_LOOPS.map((loop) => (
-                  <div key={loop} className="edu-spiral-loop">
-                    <span className="edu-spiral-wire edu-spiral-wire-top" />
-                    <span className="edu-spiral-wire edu-spiral-wire-bottom" />
-                  </div>
-                ))}
-              </div>
-
-              <aside
-                className="edu-notebook-page edu-notebook-page-right"
-                aria-label="Campus community and applied tracks"
-              >
-                {renderRightPageContent(baseRightPhase, !turningState)}
-              </aside>
-
-              {/* Real 2-Sided 180-Degree Turning Page Leaf */}
-              {turningState && leafFrontPhase && leafBackPhase && (
-                <div
-                  key={turningState.key}
-                  className={`edu-turning-leaf is-${turningState.direction}`}
-                  aria-hidden="true"
-                >
-                  <div className="edu-turning-face edu-turning-front edu-notebook-page edu-notebook-page-right">
-                    {renderRightPageContent(leafFrontPhase, false)}
-                  </div>
-                  <div className="edu-turning-face edu-turning-back edu-notebook-page edu-notebook-page-left">
-                    {renderLeftPageContent(leafBackPhase, false)}
-                  </div>
+            {/* Base Left Page (Spread 0: Academic Dossier & GRIET ID Card) */}
+            <div
+              className="edu-book-base-left"
+              onClick={spread > 0 ? turnBackward : undefined}
+            >
+              <div className="edu-book-page-inner edu-book-cover-spread">
+                <div className="edu-dossier-head edu-dossier-head-ruled">
+                  <span className="edu-dossier-kicker">B.TECH ACADEMIC DOSSIER</span>
+                  <span className="edu-dossier-period">{primaryEdu?.period}</span>
                 </div>
-              )}
 
-              {/* Right Divider Column (active & upcoming semester tabs) */}
-              <div
-                className="edu-notebook-tabs edu-notebook-tabs-right"
-                role="tablist"
-                aria-label="Select B.Tech semester divider"
-              >
-                {RUNWAY_PHASES.map((phase, idx) => {
-                  const isTurnedLeft = idx < activePhaseIndex;
-                  if (isTurnedLeft) {
-                    return <span key={phase.id} className="edu-divider-slot-spacer" aria-hidden="true" />;
-                  }
-                  const isSelected = phase.id === selectedPhaseId;
-                  return (
-                    <button
-                      key={phase.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isSelected}
-                      onClick={() => handleSelectPhase(phase.id, idx)}
-                      className={`edu-divider-tab edu-divider-tab-right ${isSelected ? 'is-active' : ''}`}
-                      style={{ '--tab-color': phase.tabColor } as React.CSSProperties}
-                    >
-                      <span className="edu-divider-label">{phase.label}</span>
-                    </button>
-                  );
-                })}
+                {primaryEdu && (
+                  <div className="edu-id-row">
+                    <div className="edu-griet-id-holder" aria-hidden="true">
+                      <div className="edu-griet-lanyard-top">
+                        <span className="edu-griet-ribbon" />
+                        <span className="edu-badge-metal-clip" />
+                      </div>
+                      <div className="edu-griet-id-card">
+                        <div className="edu-griet-card-header">
+                          <span className="edu-griet-crest">GRIET</span>
+                          <div className="edu-griet-college-text">
+                            <strong>Gokaraju Rangaraju</strong>
+                            <span>Institute of Engineering and Technology</span>
+                          </div>
+                        </div>
+
+                        <div className="edu-griet-photo-frame">
+                          <svg viewBox="0 0 64 64" className="edu-griet-avatar-svg">
+                            <rect width="64" height="64" fill="#CBD5E1" />
+                            <circle cx="32" cy="24" r="11" fill="#1E293B" />
+                            <path d="M12 64 C12 48, 21 41, 32 41 C43 41, 52 48, 52 64 Z" fill="#991B1B" />
+                            <path d="M26 41 L32 47 L38 41" fill="#F8FAFC" />
+                          </svg>
+                        </div>
+
+                        <div className="edu-griet-name">Kailasa Siddartha</div>
+                        <div className="edu-griet-roll">25241A66DG</div>
+                        <div className="edu-griet-branch">
+                          B.Tech - <span>CSE(AIML)</span>D
+                        </div>
+                        <div className="edu-griet-valid">Valid upto: July, 2029</div>
+
+                        <div className="edu-griet-footer">
+                          <span className="edu-badge-barcode" />
+                          <span className="edu-griet-principal">Principal</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="edu-id-meta">
+                      <h3 className="education-degree-title">{primaryEdu.degree}</h3>
+                      <div className="education-degree-inst">{primaryEdu.institution}</div>
+                      <div className="edu-id-meta-lines">
+                        <span>Community: <strong>GDGoC GRIET</strong></span>
+                        <span>Location: <strong>Hyderabad, India</strong></span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="edu-cover-plate">
+                  <div className="edu-cover-plate-title">{RUNWAY_PHASES[0].focusTitle}</div>
+                  <p className="edu-cover-plate-copy">{RUNWAY_PHASES[0].focusSummary}</p>
+                </div>
+
+                <div className="edu-book-folio">
+                  <span>ACADEMIC EDITION · 2025–2029</span>
+                  <span>01</span>
+                </div>
               </div>
             </div>
+
+            {/* Base Right Page (Spread 3: Final Chapter Right Page) */}
+            <div
+              className="edu-book-base-right"
+              onClick={spread < maxSpread ? turnForward : undefined}
+            >
+              {renderRightTracksPage(RUNWAY_PHASES[maxSpread])}
+            </div>
+
+            {/* 3D Turning Leaves (Leaves 0, 1, 2) */}
+            {RUNWAY_PHASES.slice(0, maxSpread).map((phase, idx) => {
+              const isTurned = spread > idx;
+              const nextPhase = RUNWAY_PHASES[idx + 1];
+              // Proper stacking order so turning leaves pass naturally over/under each other
+              const zIndex = isTurned ? idx + 2 : maxSpread - idx + 2;
+
+              return (
+                <div
+                  key={phase.id}
+                  className={`edu-story-leaf ${isTurned ? 'is-turned' : ''}`}
+                  style={{ zIndex }}
+                >
+                  {/* Front of leaf -> Right Page of spread `idx` */}
+                  <div
+                    className="edu-story-face edu-story-front"
+                    onClick={turnForward}
+                  >
+                    {renderRightTracksPage(phase)}
+                  </div>
+
+                  {/* Back of leaf -> Left Page of spread `idx + 1` */}
+                  <div
+                    className="edu-story-face edu-story-back"
+                    onClick={turnBackward}
+                  >
+                    {renderLeftChapterPage(nextPhase)}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+          {/* Minimal Dots + Monospace Counter Below Book */}
+          <div className="edu-story-pagination">
+            <div className="project-book-dots" role="tablist" aria-label="Education book chapters">
+              {RUNWAY_PHASES.map((phase, idx) => (
+                <button
+                  key={phase.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={spread === idx}
+                  aria-label={`${phase.label} (${phase.window})`}
+                  className={`edu-story-dot ${spread === idx ? 'is-active' : ''}`}
+                  onClick={() => setSpread(idx)}
+                />
+              ))}
+            </div>
+            <span className="edu-story-counter">
+              0{spread + 1} / 0{RUNWAY_PHASES.length}
+            </span>
           </div>
         </div>
       </div>

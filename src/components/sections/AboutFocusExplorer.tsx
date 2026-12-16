@@ -94,8 +94,12 @@ export const AboutFocusExplorer: React.FC<AboutFocusExplorerProps> = ({
   onSelectId,
   onOpenProjects,
 }) => {
+  const shellRef = useRef<HTMLDivElement>(null);
   const stackRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const manualLockUntilRef = useRef<number>(0);
+  const scrollSwitchCooldownRef = useRef<number>(0);
+
   const [barGeo, setBarGeo] = useState<{ top: number; height: number }>({
     top: 0,
     height: 180,
@@ -120,7 +124,13 @@ export const AboutFocusExplorer: React.FC<AboutFocusExplorerProps> = ({
 
   useLayoutEffect(() => {
     measureActiveRow();
-  }, [measureActiveRow]);
+    const idx = FOCUS_LENSES.findIndex((l) => l.id === selectedId);
+    const activeEl = rowRefs.current[idx >= 0 ? idx : 0];
+    if (!activeEl || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => measureActiveRow());
+    ro.observe(activeEl);
+    return () => ro.disconnect();
+  }, [measureActiveRow, selectedId]);
 
   useEffect(() => {
     const onResize = () => measureActiveRow();
@@ -128,8 +138,69 @@ export const AboutFocusExplorer: React.FC<AboutFocusExplorerProps> = ({
     return () => window.removeEventListener('resize', onResize);
   }, [measureActiveRow]);
 
+  // Scroll-driven glide: stable hysteresis using outer shell & rAF throttle to prevent jank
+  useEffect(() => {
+    let lastScrollY = window.scrollY;
+    let rafId: number | null = null;
+
+    const processScroll = () => {
+      rafId = null;
+      const now = Date.now();
+      const scrollY = window.scrollY;
+      const scrolledDown = scrollY >= lastScrollY;
+      lastScrollY = scrollY;
+
+      if (
+        isDragging ||
+        now < manualLockUntilRef.current ||
+        now < scrollSwitchCooldownRef.current
+      ) {
+        return;
+      }
+
+      const shellEl = shellRef.current;
+      if (!shellEl) return;
+      const rect = shellEl.getBoundingClientRect();
+      const vh = window.innerHeight || 800;
+
+      if (rect.bottom < vh * 0.2 || rect.top > vh * 0.85) return;
+
+      const rawProgress = (vh * 0.58 - rect.top) / Math.max(260, rect.height * 0.72);
+      const progress = Math.max(0, Math.min(0.999, rawProgress));
+      const targetIdx = Math.min(
+        FOCUS_LENSES.length - 1,
+        Math.floor(progress * FOCUS_LENSES.length)
+      );
+      const currentIdx = FOCUS_LENSES.findIndex((l) => l.id === selectedId);
+
+      // Only advance in the direction the user is scrolling to eliminate layout-shift oscillation
+      if (scrolledDown && targetIdx > currentIdx) {
+        scrollSwitchCooldownRef.current = now + 260;
+        onSelectId(FOCUS_LENSES[targetIdx].id);
+      } else if (!scrolledDown && targetIdx < currentIdx) {
+        scrollSwitchCooldownRef.current = now + 260;
+        onSelectId(FOCUS_LENSES[targetIdx].id);
+      }
+    };
+
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(processScroll);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
+  }, [isDragging, selectedId, onSelectId]);
+
+  const selectManually = (id: FocusAreaId) => {
+    manualLockUntilRef.current = Date.now() + 1800;
+    onSelectId(id);
+  };
+
   const handleBarPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    // Allow clicking buttons/links inside active row without starting a drag
     const target = e.target as HTMLElement;
     if (target.closest('button, a')) return;
 
@@ -137,6 +208,7 @@ export const AboutFocusExplorer: React.FC<AboutFocusExplorerProps> = ({
     if (!stackEl) return;
 
     e.preventDefault();
+    manualLockUntilRef.current = Date.now() + 2500;
     const lastRow = rowRefs.current[FOCUS_LENSES.length - 1];
     const maxTop = lastRow ? lastRow.offsetTop : Math.max(0, stackEl.offsetHeight - 64);
     dragMetaRef.current = {
@@ -158,7 +230,6 @@ export const AboutFocusExplorer: React.FC<AboutFocusExplorerProps> = ({
     const clampedTop = Math.max(0, Math.min(dynamicMaxTop, rawTop));
     setDragTop(clampedTop);
 
-    // Find which row is closest to the dragged glass bar's top/center
     const barCenter = clampedTop + barGeo.height * 0.45;
     let closestIdx = 0;
     let minDist = Infinity;
@@ -174,7 +245,7 @@ export const AboutFocusExplorer: React.FC<AboutFocusExplorerProps> = ({
 
     const targetLens = FOCUS_LENSES[closestIdx];
     if (targetLens && targetLens.id !== selectedId) {
-      onSelectId(targetLens.id);
+      selectManually(targetLens.id);
     }
   };
 
@@ -191,7 +262,7 @@ export const AboutFocusExplorer: React.FC<AboutFocusExplorerProps> = ({
 
   const selectByIndex = (idx: number) => {
     const normalized = (idx + FOCUS_LENSES.length) % FOCUS_LENSES.length;
-    onSelectId(FOCUS_LENSES[normalized].id);
+    selectManually(FOCUS_LENSES[normalized].id);
     rowRefs.current[normalized]?.focus();
   };
 
@@ -212,12 +283,13 @@ export const AboutFocusExplorer: React.FC<AboutFocusExplorerProps> = ({
   };
 
   const currentTop = isDragging && dragTop !== null ? dragTop : barGeo.top;
+  const knurlOffsetPx = Math.round(currentTop * 0.65);
 
   return (
-    <div className="blueprint-matrix-shell">
+    <div ref={shellRef} className="blueprint-matrix-shell">
       <div className="blueprint-matrix-header">
         <Sparkles size={13} color="var(--color-green)" aria-hidden="true" />
-        <span>OPTICAL SLIDING GLASS READING BAR · DRAG BAR OR CLICK ANY ROW</span>
+        <span>OPTICAL SLIDING GLASS READING BAR OVER BLUEPRINT MATRIX</span>
       </div>
 
       <div className="blueprint-drafting-stage">
@@ -227,18 +299,21 @@ export const AboutFocusExplorer: React.FC<AboutFocusExplorerProps> = ({
           role="tablist"
           aria-label="Engineering focus matrix"
         >
-          {/* Continuous Draggable Optical Glass Bar + Steel Rail Carriages */}
+          {/* Continuous Draggable & Scroll-Synced Optical Glass Bar */}
           <div
             className={`optical-glass-bar ${isDragging ? 'is-dragging' : ''}`}
-            style={{
-              transform: `translateY(${currentTop}px)`,
-              height: `${barGeo.height + 6}px`,
-            }}
+            style={
+              {
+                transform: `translateY(${currentTop}px)`,
+                height: `${barGeo.height + 6}px`,
+                '--knurl-shift': `${knurlOffsetPx}px`,
+              } as React.CSSProperties
+            }
             onPointerDown={handleBarPointerDown}
             onPointerMove={handleBarPointerMove}
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
-            title="Drag optical reading bar up or down"
+            title="Drag optical reading bar or scroll to roll"
           >
             <span className="optical-carriage optical-carriage-left">
               <span className="optical-carriage-screw optical-screw-top" />
@@ -271,7 +346,7 @@ export const AboutFocusExplorer: React.FC<AboutFocusExplorerProps> = ({
                 role="tab"
                 tabIndex={isSelected ? 0 : -1}
                 aria-selected={isSelected}
-                onClick={() => !isSelected && onSelectId(lens.id)}
+                onClick={() => !isSelected && selectManually(lens.id)}
                 onKeyDown={(e) => handleKeyDown(e, idx)}
                 className={`blueprint-row ${isSelected ? 'is-under-glass' : ''}`}
                 style={{ '--row-accent': lens.accent } as React.CSSProperties}

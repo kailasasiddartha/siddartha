@@ -20,6 +20,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const [isTvOn, setIsTvOn] = useState(true);
   const [isTorchOn, setIsTorchOn] = useState(true);
   const [tvIntensity, setTvIntensity] = useState(80);
+  const [isHeroVisible, setIsHeroVisible] = useState(true);
+  const torchRafRef = useRef<number | null>(null);
   const [reducedMotion, setReducedMotion] = useState(() =>
     typeof window !== 'undefined'
       ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -34,16 +36,38 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   }, []);
 
   useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setIsHeroVisible(entry.isIntersecting);
+      },
+      { rootMargin: '120px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    if (isTvOn && !reducedMotion) {
+    if (isTvOn && isHeroVisible && !reducedMotion) {
       video.play().catch(() => {
         // Ignore autoplay restrictions
       });
     } else {
       video.pause();
     }
-  }, [isTvOn, reducedMotion]);
+  }, [isTvOn, isHeroVisible, reducedMotion]);
+
+  useEffect(() => {
+    return () => {
+      if (torchRafRef.current !== null) {
+        cancelAnimationFrame(torchRafRef.current);
+      }
+    };
+  }, []);
 
   const updateTvTorch = useCallback((clientX: number, clientY: number) => {
     const el = screenRef.current;
@@ -58,7 +82,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const handleScreenPointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (!isTorchOn) return;
-      updateTvTorch(e.clientX, e.clientY);
+      const clientX = e.clientX;
+      const clientY = e.clientY;
+      if (torchRafRef.current !== null) return;
+      torchRafRef.current = requestAnimationFrame(() => {
+        torchRafRef.current = null;
+        updateTvTorch(clientX, clientY);
+      });
     },
     [isTorchOn, updateTvTorch]
   );

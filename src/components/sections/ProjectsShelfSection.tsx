@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { PROJECTS_DATA } from '../../config/portfolioData';
 import { ProjectItem } from '../../types';
-import { ProjectBookDialog } from '../projects/ProjectBookDialog';
+
+const LazyProjectBookDialog = lazy(() =>
+  import('../projects/ProjectBookDialog').then((m) => ({ default: m.ProjectBookDialog }))
+);
 
 interface ProjectsShelfSectionProps {
   onOpenProjects?: (projectId?: string) => void;
@@ -195,6 +198,7 @@ export const ProjectsShelfSection: React.FC<ProjectsShelfSectionProps> = ({
                             src={meta.coverImage}
                             alt={`${project.title} book cover`}
                             loading="lazy"
+                            decoding="async"
                           />
                           <div className="shelf-cover-overlay">
                             <span className="shelf-cover-index">{numLabel}</span>
@@ -253,13 +257,17 @@ export const ProjectsShelfSection: React.FC<ProjectsShelfSectionProps> = ({
         </div>
       </div>
 
-      <ProjectBookDialog
-        project={modalProject}
-        projectIndex={bookModalIndex ?? 0}
-        coverImage={modalCover}
-        onClose={() => setBookModalIndex(null)}
-        onOpenFullShowcase={onOpenProjects}
-      />
+      {modalProject && (
+        <Suspense fallback={null}>
+          <LazyProjectBookDialog
+            project={modalProject}
+            projectIndex={bookModalIndex ?? 0}
+            coverImage={modalCover}
+            onClose={() => setBookModalIndex(null)}
+            onOpenFullShowcase={onOpenProjects}
+          />
+        </Suspense>
+      )}
     </section>
   );
 };

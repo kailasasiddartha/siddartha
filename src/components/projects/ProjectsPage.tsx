@@ -1,11 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, ExternalLink, Github } from 'lucide-react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowUpRight, Award, BookOpen, ExternalLink, Github, Pause, Play, X } from 'lucide-react';
 import { PROJECTS_DATA } from '../../config/portfolioData';
 import { ProjectItem, SectionId } from '../../types';
 import { PageRoute } from '../../routes/usePortfolioNavigation';
-import { SwarmRebuildOverlay, SwarmStage } from './SwarmRebuildOverlay';
-import { ProjectDetailDialog } from './ProjectDetailDialog';
 import { ProjectPreviewStage } from './ProjectPreviewStage';
+
+const LazyProjectBookDialog = lazy(() =>
+  import('./ProjectBookDialog').then((m) => ({ default: m.ProjectBookDialog }))
+);
 
 interface ProjectsPageProps {
   focusedProjectId?: string | null;
@@ -28,17 +30,16 @@ const DESTINATION_LABELS: Record<SectionId | PageRoute, string> = {
 };
 
 type FilterCategory = 'All' | 'AI & Data' | 'Web Apps' | '3D & Systems';
-
-function getTimeAwarePreviewImage(project: ProjectItem, hour: number): string | undefined {
-  if (project.previewImagesByTime) {
-    if (hour >= 5 && hour < 12) return project.previewImagesByTime.morning;
-    if (hour >= 12 && hour < 17) return project.previewImagesByTime.afternoon;
-    return project.previewImagesByTime.evening;
-  }
-  return project.previewImage;
-}
-
 const FILTER_OPTIONS: FilterCategory[] = ['All', 'AI & Data', 'Web Apps', '3D & Systems'];
+
+const COVER_MAP: Record<string, string> = {
+  'earth-lens': '/projects/covers/earth-lens-cover.jpg',
+  healthgrid: '/projects/covers/healthgrid-cover.jpg',
+  'ghost-queue': '/projects/covers/ghost-queue-cover.jpg',
+  finteens: '/projects/covers/finteens-cover.jpg',
+  aavarta: '/projects/covers/aavarta-cover.jpg',
+  kavacha: '/projects/covers/kavacha-cover.jpg',
+};
 
 function matchesFilter(project: ProjectItem, filter: FilterCategory): boolean {
   if (filter === 'All') return true;
@@ -51,12 +52,23 @@ function matchesFilter(project: ProjectItem, filter: FilterCategory): boolean {
   return project.category.includes('3D') || project.category.includes('Systems');
 }
 
-const STAGE_ORDER: Record<SwarmStage, number> = {
-  box: 1,
-  content: 2,
-  tags: 3,
-  links: 4,
-};
+interface FloatBody {
+  id: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  rot: number;
+}
+
+const INITIAL_ANCHORS: Array<{ x: number; y: number; vx: number; vy: number; rot: number }> = [
+  { x: 0.14, y: 0.22, vx: 0.24, vy: 0.18, rot: -2.5 },
+  { x: 0.48, y: 0.14, vx: -0.2, vy: 0.22, rot: 2.0 },
+  { x: 0.78, y: 0.2, vx: -0.26, vy: -0.16, rot: -1.8 },
+  { x: 0.18, y: 0.68, vx: 0.22, vy: -0.2, rot: 2.4 },
+  { x: 0.52, y: 0.74, vx: -0.18, vy: -0.24, rot: -2.1 },
+  { x: 0.8, y: 0.66, vx: -0.22, vy: 0.18, rot: 1.6 },
+];
 
 export const ProjectsPage: React.FC<ProjectsPageProps> = ({
   focusedProjectId,
@@ -65,12 +77,19 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
   onBackToHome,
   onDiscussProject,
 }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [isRebuilding, setIsRebuilding] = useState(true);
-  const [stageMap, setStageMap] = useState<Record<number, number>>({});
+  const stageRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const bodiesRef = useRef<FloatBody[]>([]);
+  const hoveredIdRef = useRef<string | null>(null);
+
   const [activeFilter, setActiveFilter] = useState<FilterCategory>('All');
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
-  const [activePreviewId, setActivePreviewId] = useState<string | null>(null);
+  const [bookProject, setBookProject] = useState<ProjectItem | null>(null);
+  const [isDriftPaused, setIsDriftPaused] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  );
   const autoReturnOnCloseRef = useRef(false);
 
   useEffect(() => {
@@ -79,12 +98,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
     if (match) {
       autoReturnOnCloseRef.current = Boolean(returnDestination);
       setActiveFilter('All');
-      setActivePreviewId(match.id);
       setSelectedProject(match);
-      setIsRebuilding(false);
-      const full: Record<number, number> = {};
-      for (let i = 0; i <= PROJECTS_DATA.length; i++) full[i] = 4;
-      setStageMap(full);
     }
   }, [focusedProjectId, returnDestination]);
 
@@ -93,39 +107,118 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
     [activeFilter]
   );
 
-  const handleAdvanceStage = useCallback((targetIdx: number, stage: SwarmStage) => {
-    const rank = STAGE_ORDER[stage];
-    setStageMap((prev) => {
-      if ((prev[targetIdx] ?? 0) >= rank) return prev;
-      return { ...prev, [targetIdx]: rank };
-    });
-  }, []);
+  // Initialize & animate free-floating project cards inside the cream canvas
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
 
-  const handleSwarmComplete = useCallback(() => {
-    setIsRebuilding(false);
-    const full: Record<number, number> = {};
-    for (let i = 0; i <= PROJECTS_DATA.length; i++) full[i] = 4;
-    setStageMap(full);
-  }, []);
+    const cardW = 212;
+    const cardH = 148;
 
-  const handleSelectFilter = (filter: FilterCategory) => {
-    setActiveFilter(filter);
-    setActivePreviewId((prev) => {
-      if (!prev) return null;
-      const keepsActive = PROJECTS_DATA.some((p) => p.id === prev && matchesFilter(p, filter));
-      return keepsActive ? prev : null;
-    });
-    if (isRebuilding) {
-      handleSwarmComplete();
-    }
-  };
+    const initBodies = () => {
+      const w = Math.max(320, stage.clientWidth);
+      const h = Math.max(420, stage.clientHeight);
+      bodiesRef.current = PROJECTS_DATA.map((proj, idx) => {
+        const existing = bodiesRef.current.find((b) => b.id === proj.id);
+        if (existing) {
+          return {
+            ...existing,
+            x: Math.min(Math.max(16, existing.x), Math.max(20, w - cardW - 16)),
+            y: Math.min(Math.max(16, existing.y), Math.max(20, h - cardH - 16)),
+          };
+        }
+        const anchor = INITIAL_ANCHORS[idx % INITIAL_ANCHORS.length];
+        return {
+          id: proj.id,
+          x: Math.max(16, Math.min(w - cardW - 16, anchor.x * (w - cardW))),
+          y: Math.max(16, Math.min(h - cardH - 16, anchor.y * (h - cardH))),
+          vx: anchor.vx,
+          vy: anchor.vy,
+          rot: anchor.rot,
+        };
+      });
+    };
 
-  const openProjectDialog = useCallback((project: ProjectItem) => {
-    autoReturnOnCloseRef.current = false;
-    setSelectedProject(project);
-  }, []);
+    initBodies();
 
-  const handleCloseDialog = useCallback(() => {
+    const applyTransforms = () => {
+      for (const body of bodiesRef.current) {
+        const el = cardRefs.current[body.id];
+        if (el) {
+          el.style.transform = `translate3d(${body.x.toFixed(1)}px, ${body.y.toFixed(1)}px, 0) rotate(${body.rot}deg)`;
+        }
+      }
+    };
+
+    applyTransforms();
+
+    let rafId = 0;
+    const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      if (isDriftPaused) return;
+
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      if (w < 400) return; // On narrow mobile, cards stack cleanly in grid
+
+      const maxX = Math.max(20, w - cardW - 16);
+      const maxY = Math.max(20, h - cardH - 16);
+      const bodies = bodiesRef.current;
+
+      for (let i = 0; i < bodies.length; i++) {
+        const b = bodies[i];
+        if (hoveredIdRef.current === b.id) continue;
+
+        b.x += b.vx;
+        b.y += b.vy;
+
+        if (b.x <= 16) {
+          b.x = 16;
+          b.vx = Math.abs(b.vx);
+        } else if (b.x >= maxX) {
+          b.x = maxX;
+          b.vx = -Math.abs(b.vx);
+        }
+
+        if (b.y <= 16) {
+          b.y = 16;
+          b.vy = Math.abs(b.vy);
+        } else if (b.y >= maxY) {
+          b.y = maxY;
+          b.vy = -Math.abs(b.vy);
+        }
+
+        // Gentle soft-body repulsion so floating cards stay readable and spread out
+        for (let j = i + 1; j < bodies.length; j++) {
+          const o = bodies[j];
+          const dx = b.x - o.x;
+          const dy = b.y - o.y;
+          const minDistX = cardW * 0.88;
+          const minDistY = cardH * 0.88;
+          if (Math.abs(dx) < minDistX && Math.abs(dy) < minDistY) {
+            const pushX = (dx >= 0 ? 1 : -1) * 0.04;
+            const pushY = (dy >= 0 ? 1 : -1) * 0.04;
+            b.vx = Math.max(-0.45, Math.min(0.45, b.vx + pushX));
+            b.vy = Math.max(-0.45, Math.min(0.45, b.vy + pushY));
+            o.vx = Math.max(-0.45, Math.min(0.45, o.vx - pushX));
+            o.vy = Math.max(-0.45, Math.min(0.45, o.vy - pushY));
+          }
+        }
+      }
+
+      applyTransforms();
+    };
+
+    rafId = requestAnimationFrame(tick);
+    window.addEventListener('resize', initBodies);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', initBodies);
+    };
+  }, [isDriftPaused, filteredProjects]);
+
+  const handleCloseCaseStudy = useCallback(() => {
     setSelectedProject(null);
     onClearFocusedProject?.();
     if (autoReturnOnCloseRef.current) {
@@ -134,314 +227,245 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
     }
   }, [onBackToHome, onClearFocusedProject]);
 
-  const hasStage = (idx: number, stage: SwarmStage) =>
-    !isRebuilding || (stageMap[idx] ?? 0) >= STAGE_ORDER[stage];
+  const selectedIndex = selectedProject
+    ? PROJECTS_DATA.findIndex((p) => p.id === selectedProject.id)
+    : -1;
+  const bookIndex = bookProject
+    ? PROJECTS_DATA.findIndex((p) => p.id === bookProject.id)
+    : 0;
 
   return (
-    <div
-      className="projects-page-wrapper portfolio-section"
-      style={{
-        alignItems: 'flex-start',
-        color: 'var(--text-primary)',
-        zIndex: 20,
-      }}
-    >
-      <div className="section-container">
-        <div
-          ref={containerRef}
-          className="section-inner"
-          style={{ position: 'relative' }}
+    <div className="projects-canvas-page">
+      <div className="projects-canvas-topbar">
+        <button
+          type="button"
+          onClick={onBackToHome}
+          className="projects-canvas-back-btn"
         >
-          {isRebuilding && (
-            <SwarmRebuildOverlay
-              containerRef={containerRef}
-              totalCards={PROJECTS_DATA.length}
-              onAdvanceStage={handleAdvanceStage}
-              onComplete={handleSwarmComplete}
-            />
-          )}
+          <ArrowLeft size={15} aria-hidden="true" />
+          <span>
+            {returnDestination
+              ? `Back to ${DESTINATION_LABELS[returnDestination]}`
+              : 'Back to Portfolio'}
+          </span>
+        </button>
 
-          {/* Top Bar */}
-          <div className="projects-topbar">
+        <div className="projects-canvas-filters" role="group" aria-label="Filter projects">
+          {FILTER_OPTIONS.map((filter) => (
             <button
+              key={filter}
               type="button"
-              onClick={onBackToHome}
-              className="projects-back-btn"
+              aria-pressed={activeFilter === filter}
+              onClick={() => setActiveFilter(filter)}
+              className={`projects-canvas-filter-pill ${activeFilter === filter ? 'is-active' : ''}`}
             >
-              <ArrowLeft size={18} aria-hidden="true" />
-              <span>
-                {returnDestination ? `Back to ${DESTINATION_LABELS[returnDestination]}` : 'Back to Home'}
-              </span>
+              {filter}
             </button>
-          </div>
-
-          {/* Page Hero */}
-          <div
-            data-swarm-box="0"
-            className={`swarm-target ${hasStage(0, 'box') ? 'swarm-built' : 'swarm-wireframe'}`}
-          >
-            <div className="section-pill">
-              <span
-                aria-hidden="true"
-                style={{
-                  width: '6px',
-                  height: '6px',
-                  borderRadius: '50%',
-                  backgroundColor: 'var(--accent)',
-                }}
-              />
-              <span>Engineered Products & Experiments</span>
-            </div>
-
-            <h1 className="section-heading">
-              Selected Works & <span className="gradient-text">Systems Architecture</span>.
-            </h1>
-
-            <p className="section-lead" style={{ marginBottom: '28px' }}>
-              A curated showcase of verified technical systems, distributed engines, spatial tools, and interactive applications developed by Siddartha Kailasa.
-            </p>
-          </div>
-
-          {/* Filter Pills */}
-          <div className="projects-filter-bar" role="group" aria-label="Filter projects by domain">
-            {FILTER_OPTIONS.map((filter) => {
-              const count = PROJECTS_DATA.filter((p) => matchesFilter(p, filter)).length;
-              const isSelected = activeFilter === filter;
-              return (
-                <button
-                  key={filter}
-                  type="button"
-                  onClick={() => handleSelectFilter(filter)}
-                  className={`projects-filter-pill ${isSelected ? 'active' : ''}`}
-                  aria-pressed={isSelected}
-                >
-                  <span>{filter}</span>
-                  <span className="projects-filter-count">{count}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Alternating Showcase Rows: Live App Photo + Clickable Info */}
-          <div className="projects-showcase-list">
-            {filteredProjects.map((project, idx) => {
-              const contentBuilt = hasStage(idx + 1, 'content');
-              const isCardLive = contentBuilt && activePreviewId === project.id && !selectedProject;
-              const isReversed = idx % 2 === 1;
-              const frameHost = project.liveUrl
-                ? project.liveUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')
-                : `github.com/kailasasiddartha/${project.id}`;
-              const previewSrc = getTimeAwarePreviewImage(project, new Date().getHours());
-
-              return (
-                <article
-                  key={project.id}
-                  data-swarm-box={activeFilter === 'All' ? idx + 1 : undefined}
-                  className={`swarm-target project-card project-showcase-row spotlight-surface ${
-                    isReversed ? 'is-reversed' : ''
-                  } ${focusedProjectId === project.id ? 'project-card-highlighted' : ''} ${
-                    hasStage(idx + 1, 'box') ? 'swarm-built' : 'swarm-wireframe'
-                  }`}
-                  onPointerEnter={(e) => {
-                    if (e.pointerType !== 'touch' && contentBuilt) {
-                      setActivePreviewId(project.id);
-                    }
-                  }}
-                  onPointerLeave={(e) => {
-                    if (e.pointerType !== 'touch') {
-                      setActivePreviewId((prev) => (prev === project.id ? null : prev));
-                    }
-                  }}
-                  onFocusCapture={() => {
-                    if (contentBuilt) {
-                      setActivePreviewId(project.id);
-                    }
-                  }}
-                  onBlurCapture={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                      setActivePreviewId((prev) => (prev === project.id ? null : prev));
-                    }
-                  }}
-                >
-                  {/* Visual Showcase Side: Live Web App Photo or Interactive Stage */}
-                  <div
-                    data-swarm-part="content"
-                    className={`swarm-part project-visual-col ${
-                      contentBuilt ? 'swarm-part-visible' : 'swarm-part-hidden'
-                    }`}
-                  >
-                    <div className="project-browser-frame">
-                      <div className="project-browser-bar">
-                        <div className="project-browser-dots" aria-hidden="true">
-                          <span />
-                          <span />
-                          <span />
-                        </div>
-                        <span className="project-browser-url">{frameHost}</span>
-                        <span className="project-browser-badge">
-                          {previewSrc ? 'Live App' : 'Interactive'}
-                        </span>
-                      </div>
-
-                      {previewSrc ? (
-                        project.liveUrl ? (
-                          <a
-                            href={project.liveUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="project-visual-shot-btn"
-                            aria-label={`Open live site for ${project.title}`}
-                          >
-                            <img
-                              src={previewSrc}
-                              alt={`${project.title} live web application screenshot`}
-                              loading="lazy"
-                              className="project-visual-img"
-                            />
-                          </a>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => openProjectDialog(project)}
-                            className="project-visual-shot-btn"
-                            aria-label={`Open complete details for ${project.title}`}
-                          >
-                            <img
-                              src={previewSrc}
-                              alt={`${project.title} live web application screenshot`}
-                              loading="lazy"
-                              className="project-visual-img"
-                            />
-                          </button>
-                        )
-                      ) : (
-                        <div className="project-visual-interactive-wrap">
-                          <ProjectPreviewStage
-                            projectId={project.id}
-                            variant="compact"
-                            isActive={isCardLive}
-                            onActivate={() => {
-                              if (contentBuilt) {
-                                setActivePreviewId(project.id);
-                              }
-                            }}
-                            onToggleActive={() => {
-                              if (!contentBuilt) return;
-                              setActivePreviewId((prev) => (prev === project.id ? null : project.id));
-                            }}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Info Side: Clicking anywhere on info opens complete details */}
-                  <div className="project-info-col">
-                    <div
-                      className={`swarm-part project-info-main ${
-                        contentBuilt ? 'swarm-part-visible' : 'swarm-part-hidden'
-                      }`}
-                    >
-                      <div className="project-info-meta-row">
-                        <span className="project-info-category">{project.category}</span>
-                        <span className="project-info-status">{project.status}</span>
-                      </div>
-
-                      <h2 className="project-card-title">
-                        <button
-                          type="button"
-                          onClick={() => openProjectDialog(project)}
-                          className="project-info-card-trigger"
-                        >
-                          {project.title}
-                        </button>
-                      </h2>
-
-                      {project.event && <div className="project-info-event">{project.event}</div>}
-
-                      <p className="project-card-tagline">{project.tagline}</p>
-
-                      <p className="project-showcase-desc">{project.description}</p>
-                    </div>
-
-                    <div
-                      data-swarm-part="tags"
-                      className={`swarm-part project-showcase-tags ${
-                        hasStage(idx + 1, 'tags') ? 'swarm-part-visible' : 'swarm-part-hidden'
-                      }`}
-                    >
-                      {project.tags.map((tag) => (
-                        <span key={tag} className="project-showcase-tag">
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-
-                    <div
-                      data-swarm-part="links"
-                      className={`swarm-part project-showcase-actions ${
-                        hasStage(idx + 1, 'links') ? 'swarm-part-visible' : 'swarm-part-hidden'
-                      }`}
-                    >
-                      <div className="project-showcase-ext-links">
-                        {project.githubUrl && (
-                          <a
-                            href={project.githubUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="project-btn-secondary"
-                          >
-                            <Github size={15} aria-hidden="true" />
-                            <span>Repository</span>
-                          </a>
-                        )}
-
-                        {project.liveUrl && (
-                          <a
-                            href={project.liveUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`${project.title} Live Site`}
-                            className="project-btn-primary"
-                          >
-                            <ExternalLink size={15} aria-hidden="true" />
-                            <span>Live Site</span>
-                          </a>
-                        )}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => openProjectDialog(project)}
-                        className="project-showcase-detail-hint"
-                        aria-label={`Complete details for ${project.title}`}
-                      >
-                        <span>Complete Details</span>
-                        <ArrowUpRight size={14} aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          ))}
         </div>
+
+        <button
+          type="button"
+          onClick={() => setIsDriftPaused((p) => !p)}
+          className="projects-canvas-drift-btn"
+          aria-pressed={isDriftPaused}
+        >
+          {isDriftPaused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}
+          <span>{isDriftPaused ? 'Resume Drift' : 'Pause Drift'}</span>
+        </button>
       </div>
 
-      <ProjectDetailDialog
-        project={selectedProject}
-        onClose={handleCloseDialog}
-        onDiscussProject={
-          onDiscussProject
-            ? (project) => {
-                autoReturnOnCloseRef.current = false;
-                setSelectedProject(null);
-                onClearFocusedProject?.();
-                onDiscussProject(project);
-              }
-            : undefined
-        }
-      />
+      {/* Main White/Cream Spatial Canvas */}
+      <div ref={stageRef} className="projects-spatial-canvas">
+        <div className="projects-canvas-hint" aria-hidden="true">
+          CLICK ANY FLOATING PROJECT TO INSPECT
+        </div>
+
+        {/* Free-Floating Project Mini-Cards */}
+        <div className="projects-float-layer">
+          {filteredProjects.map((project) => {
+            const globalIdx = PROJECTS_DATA.findIndex((p) => p.id === project.id);
+            const numLabel = String(globalIdx + 1).padStart(2, '0');
+            const thumb = project.previewImage ?? COVER_MAP[project.id];
+            const isSelected = selectedProject?.id === project.id;
+
+            return (
+              <button
+                key={project.id}
+                ref={(el) => {
+                  cardRefs.current[project.id] = el;
+                }}
+                type="button"
+                onMouseEnter={() => {
+                  hoveredIdRef.current = project.id;
+                }}
+                onMouseLeave={() => {
+                  if (hoveredIdRef.current === project.id) hoveredIdRef.current = null;
+                }}
+                onClick={() => setSelectedProject(project)}
+                className={`floating-project-card ${isSelected ? 'is-selected' : ''}`}
+              >
+                <div className="floating-card-thumb">
+                  {thumb && (
+                    <img
+                      src={thumb}
+                      alt={`${project.title} thumbnail`}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  )}
+                </div>
+                <div className="floating-card-meta">
+                  <div className="floating-card-title">
+                    <span>{numLabel}</span> | {project.title}
+                  </div>
+                  <div className="floating-card-sub">{project.category}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Center Pop-Open Active Case Study Card */}
+        {selectedProject && (
+          <div
+            className="projects-case-study-backdrop"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) handleCloseCaseStudy();
+            }}
+          >
+            <article
+              className="projects-case-study-card"
+              aria-label={`${selectedProject.title} case study`}
+            >
+              <div className="case-study-topbar">
+                <span className="case-study-kicker">
+                  polishing case studies &amp; live builds · active breakdown
+                </span>
+
+                <div className="case-study-top-right">
+                  <span className="case-study-badge">ACTIVE CASE STUDY · LIVE BUILD</span>
+                  <button
+                    type="button"
+                    className="case-study-close-btn"
+                    onClick={handleCloseCaseStudy}
+                    aria-label="Close case study"
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="case-study-body">
+                <div className="case-study-left">
+                  <div className="case-study-title-row">
+                    <span className="case-study-num">
+                      {String(selectedIndex + 1).padStart(2, '0')}
+                    </span>
+                    <span className="case-study-sep">|</span>
+                    <h2 className="case-study-title">{selectedProject.title.toUpperCase()}</h2>
+                  </div>
+                  <div className="case-study-cat">
+                    {selectedProject.category.toUpperCase()}
+                  </div>
+
+                  <p className="case-study-desc">{selectedProject.description}</p>
+
+                  {selectedProject.highlights && selectedProject.highlights.length > 0 && (
+                    <div className="case-study-breakthroughs">
+                      <strong>Key Breakthroughs:</strong> {selectedProject.highlights.join(' ')}
+                    </div>
+                  )}
+
+                  <div className="case-study-tags">
+                    {selectedProject.tags.map((tag) => (
+                      <span key={tag} className="case-study-tag">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+
+                  {selectedProject.event && (
+                    <div className="case-study-award">
+                      <Award size={14} color="#B45309" aria-hidden="true" />
+                      <span>{selectedProject.event}</span>
+                    </div>
+                  )}
+
+                  <div className="case-study-actions">
+                    <button
+                      type="button"
+                      className="case-study-btn-outline"
+                      onClick={() => setBookProject(selectedProject)}
+                    >
+                      <BookOpen size={14} aria-hidden="true" />
+                      <span>Open Book</span>
+                    </button>
+
+                    {selectedProject.liveUrl && (
+                      <a
+                        href={selectedProject.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="case-study-btn-primary"
+                      >
+                        <span>Launch Live Build</span>
+                        <ExternalLink size={14} aria-hidden="true" />
+                      </a>
+                    )}
+
+                    {selectedProject.githubUrl && (
+                      <a
+                        href={selectedProject.githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="case-study-btn-outline"
+                      >
+                        <Github size={14} aria-hidden="true" />
+                        <span>GitHub</span>
+                      </a>
+                    )}
+
+                    {onDiscussProject && (
+                      <button
+                        type="button"
+                        className="case-study-btn-outline"
+                        onClick={() => {
+                          handleCloseCaseStudy();
+                          onDiscussProject(selectedProject);
+                        }}
+                      >
+                        <span>Discuss</span>
+                        <ArrowUpRight size={14} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="case-study-right">
+                  <div className="case-study-demo-pill">LIVE INTERACTIVE DEMO</div>
+                  <ProjectPreviewStage
+                    projectId={selectedProject.id}
+                    variant="dialog"
+                    isActive={true}
+                  />
+                </div>
+              </div>
+            </article>
+          </div>
+        )}
+      </div>
+
+      {bookProject && (
+        <Suspense fallback={null}>
+          <LazyProjectBookDialog
+            project={bookProject}
+            projectIndex={bookIndex >= 0 ? bookIndex : 0}
+            coverImage={COVER_MAP[bookProject.id] ?? null}
+            onClose={() => setBookProject(null)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

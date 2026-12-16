@@ -47,18 +47,25 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenProjects }) =>
             Building practical technology through <span style={{ color: 'var(--color-green)' }}>systems curiosity</span> and empirical experimentation.
           </h2>
 
-          {/* Full Drafting Area Framed by Twin Vertical Brushed-Steel Guide Rails */}
+          {/* Full Drafting Area Framed by Twin 3D Brushed-Steel Guide Rails */}
           <div className="about-blueprint-rails-area">
-            <div className="blueprint-rail blueprint-rail-left" aria-hidden="true">
-              <span className="blueprint-rail-mount blueprint-rail-mount-top" />
-              <span className="blueprint-rail-rod" />
-              <span className="blueprint-rail-mount blueprint-rail-mount-bottom" />
-            </div>
-            <div className="blueprint-rail blueprint-rail-right" aria-hidden="true">
-              <span className="blueprint-rail-mount blueprint-rail-mount-top" />
-              <span className="blueprint-rail-rod" />
-              <span className="blueprint-rail-mount blueprint-rail-mount-bottom" />
-            </div>
+            {(['left', 'right'] as const).map((side) => (
+              <div key={side} className={`blueprint-rail blueprint-rail-${side}`} aria-hidden="true">
+                <span className="blueprint-rail-dim" />
+                <div className="blueprint-rail-track">
+                  <span className="blueprint-rail-backplate">
+                    <span className="rail-screw-head" />
+                  </span>
+                  <span className="blueprint-rail-mount blueprint-rail-mount-top">
+                    <span className="rail-screw-head" />
+                  </span>
+                  <span className="blueprint-rail-rod" />
+                  <span className="blueprint-rail-mount blueprint-rail-mount-bottom">
+                    <span className="rail-screw-head" />
+                  </span>
+                </div>
+              </div>
+            ))}
 
             {/* Top Blueprint Row: Narrative Bio + Riveted Profile Snapshot */}
             <div className="about-blueprint-top">
