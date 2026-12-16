@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { CertFilter, ExperienceFilter, SectionId } from '../types';
 
-export type PageRoute = 'projects' | 'experience-archive' | 'certificates';
+export type PageRoute = 'experience-archive' | 'certificates';
 type Destination = SectionId | PageRoute;
 
 interface ReturnAnchor {
@@ -16,19 +16,19 @@ interface HistoryEntryMeta {
   portfolioScrollY?: number;
 }
 
-const PAGE_ROUTES: PageRoute[] = ['projects', 'experience-archive', 'certificates'];
+const PAGE_ROUTES: PageRoute[] = ['experience-archive', 'certificates'];
 const VALID_DESTINATIONS: Destination[] = [
   'home',
   'about',
   'education',
+  'projects',
   'certifications',
   'experience',
   'connect',
-  'projects',
   'experience-archive',
   'certificates',
 ];
-const SECTIONS: SectionId[] = ['home', 'about', 'education', 'certifications', 'connect'];
+const SECTIONS: SectionId[] = ['home', 'about', 'education', 'projects', 'certifications', 'connect'];
 
 export const preloadProjectsPage = () => import('../components/projects/ProjectsPage');
 
@@ -92,7 +92,7 @@ export function usePortfolioNavigation() {
   const activeRoute: PageRoute | null = isPageRoute(location.destination)
     ? location.destination
     : null;
-  const isProjectsRoute = activeRoute === 'projects';
+  const isProjectsRoute = activeRoute === null && location.destination === 'projects';
 
   const navigating = useRef(false);
   const pendingScrollYRef = useRef<number | null>(null);
@@ -387,10 +387,10 @@ export function usePortfolioNavigation() {
   );
 
   const openProjects = useCallback(
-    (projectId?: string) => {
-      openPage('projects', projectId);
+    (_projectId?: string) => {
+      void navigate('projects');
     },
-    [openPage]
+    [navigate]
   );
 
   const openExperienceArchive = useCallback(() => {

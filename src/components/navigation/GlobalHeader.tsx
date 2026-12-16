@@ -26,9 +26,9 @@ const NAV_ITEMS: NavItemDef[] = [
   { id: 'home', label: 'Home', color: '#111111', sectionId: 'home' },
   { id: 'about', label: 'About', color: '#111111', sectionId: 'about' },
   { id: 'education', label: 'Education', color: '#111111', sectionId: 'education' },
+  { id: 'projects', label: 'Projects', color: '#111111', sectionId: 'projects' },
   { id: 'certifications', label: 'Certifications', color: '#111111', sectionId: 'certifications' },
   { id: 'contact', label: 'Contact', color: '#111111', sectionId: 'connect' },
-  { id: 'projects', label: 'Projects', color: '#111111', isRoute: true },
 ];
 
 export const GlobalHeader: React.FC<GlobalHeaderProps> = ({

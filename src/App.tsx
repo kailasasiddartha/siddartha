@@ -22,17 +22,13 @@ export const App: React.FC = () => {
     activeRoute,
     isScrolled,
     isProjectsRoute,
-    focusedProjectId,
-    returnDestination,
     experienceArchiveFlippedId,
     setExperienceArchiveFlippedId,
     experienceArchiveFilter,
     setExperienceArchiveFilter,
     certificatesFilter,
     setCertificatesFilter,
-    clearFocusedProject,
     navigateSection: handleNavigateSection,
-    openProjects: handleOpenProjects,
     backToHome: handleBackToHome,
     backToOrigin: handleBackToOrigin,
   } = usePortfolioNavigation();
@@ -48,16 +44,16 @@ export const App: React.FC = () => {
 
   const handleOpenOrInspectProjects = useCallback(
     (projectId?: string) => {
-      if (projectId && activeRoute !== 'projects') {
+      if (projectId) {
         const match = PROJECTS_DATA.find((p) => p.id === projectId);
         if (match) {
           setQuickProject(match);
           return;
         }
       }
-      handleOpenProjects(projectId);
+      handleNavigateSection('projects');
     },
-    [activeRoute, handleOpenProjects]
+    [handleNavigateSection]
   );
 
   const handleDiscussProject = useCallback(
@@ -83,9 +79,7 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (activeRoute === 'projects') {
-      document.title = 'Projects — Siddartha Kailasa';
-    } else if (activeRoute === 'experience-archive') {
+    if (activeRoute === 'experience-archive') {
       document.title = 'Experience & Field Reports — Siddartha Kailasa';
     } else if (activeRoute === 'certificates') {
       document.title = 'Certificates — Siddartha Kailasa';
@@ -111,19 +105,7 @@ export const App: React.FC = () => {
         onOpenProjects={handleOpenOrInspectProjects}
       />
 
-      {activeRoute === 'projects' ? (
-        <main id="main-content" tabIndex={-1} className="main-content">
-          <Suspense fallback={<div className="projects-loading-fallback">Loading showcase...</div>}>
-            <ProjectsPage
-              focusedProjectId={focusedProjectId}
-              returnDestination={returnDestination}
-              onClearFocusedProject={clearFocusedProject}
-              onBackToHome={handleBackToOrigin}
-              onDiscussProject={handleDiscussProject}
-            />
-          </Suspense>
-        </main>
-      ) : activeRoute === 'experience-archive' ? (
+      {activeRoute === 'experience-archive' ? (
         <main id="main-content" tabIndex={-1} className="main-content">
           <ExperienceSection
             mode="full"
@@ -156,6 +138,13 @@ export const App: React.FC = () => {
           <AboutSection onOpenProjects={handleOpenOrInspectProjects} />
           <ProjectsShelfSection onOpenProjects={handleOpenOrInspectProjects} />
           <EducationSection onOpenProjects={handleOpenOrInspectProjects} />
+          <Suspense fallback={null}>
+            <ProjectsPage
+              embedded
+              onBackToHome={handleBackToOrigin}
+              onDiscussProject={handleDiscussProject}
+            />
+          </Suspense>
           <CertificatesSection
             id="certifications"
             onOpenProjects={handleOpenOrInspectProjects}
@@ -168,16 +157,14 @@ export const App: React.FC = () => {
         </main>
       )}
 
-      {activeRoute !== 'projects' && (
-        <ProjectDetailDialog
-          project={quickProject}
-          onClose={() => setQuickProject(null)}
-          onDiscussProject={(project) => {
-            setQuickProject(null);
-            handleDiscussProject(project);
-          }}
-        />
-      )}
+      <ProjectDetailDialog
+        project={quickProject}
+        onClose={() => setQuickProject(null)}
+        onDiscussProject={(project) => {
+          setQuickProject(null);
+          handleDiscussProject(project);
+        }}
+      />
 
       <footer className="site-footer">
         <div className="site-footer-inner">
@@ -204,7 +191,7 @@ export const App: React.FC = () => {
                 Home
               </button>
             ) : (
-              <button type="button" onClick={() => handleOpenProjects()} className="site-footer-btn">
+              <button type="button" onClick={() => handleOpenOrInspectProjects()} className="site-footer-btn">
                 Projects
               </button>
             )}

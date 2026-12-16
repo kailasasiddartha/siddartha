@@ -1,5 +1,5 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, Award, BookOpen, ExternalLink, Github, Pause, Play, X } from 'lucide-react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowUpRight, Award, BookOpen, ExternalLink, Github, X } from 'lucide-react';
 import { PROJECTS_DATA } from '../../config/portfolioData';
 import { ProjectItem, SectionId } from '../../types';
 import { PageRoute } from '../../routes/usePortfolioNavigation';
@@ -10,6 +10,7 @@ const LazyProjectBookDialog = lazy(() =>
 );
 
 interface ProjectsPageProps {
+  embedded?: boolean;
   focusedProjectId?: string | null;
   returnDestination?: SectionId | PageRoute | null;
   onClearFocusedProject?: () => void;
@@ -29,9 +30,6 @@ const DESTINATION_LABELS: Record<SectionId | PageRoute, string> = {
   certificates: 'Certificates',
 };
 
-type FilterCategory = 'All' | 'AI & Data' | 'Web Apps' | '3D & Systems';
-const FILTER_OPTIONS: FilterCategory[] = ['All', 'AI & Data', 'Web Apps', '3D & Systems'];
-
 const COVER_MAP: Record<string, string> = {
   'earth-lens': '/projects/covers/earth-lens-cover.jpg',
   healthgrid: '/projects/covers/healthgrid-cover.jpg',
@@ -40,17 +38,6 @@ const COVER_MAP: Record<string, string> = {
   aavarta: '/projects/covers/aavarta-cover.jpg',
   kavacha: '/projects/covers/kavacha-cover.jpg',
 };
-
-function matchesFilter(project: ProjectItem, filter: FilterCategory): boolean {
-  if (filter === 'All') return true;
-  if (filter === 'AI & Data') {
-    return project.category.includes('AI') || project.category.includes('Data');
-  }
-  if (filter === 'Web Apps') {
-    return project.category.includes('Web');
-  }
-  return project.category.includes('3D') || project.category.includes('Systems');
-}
 
 interface FloatBody {
   id: string;
@@ -71,6 +58,7 @@ const INITIAL_ANCHORS: Array<{ x: number; y: number; vx: number; vy: number; rot
 ];
 
 export const ProjectsPage: React.FC<ProjectsPageProps> = ({
+  embedded = false,
   focusedProjectId,
   returnDestination,
   onClearFocusedProject,
@@ -82,14 +70,11 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
   const bodiesRef = useRef<FloatBody[]>([]);
   const hoveredIdRef = useRef<string | null>(null);
 
-  const [activeFilter, setActiveFilter] = useState<FilterCategory>('All');
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [bookProject, setBookProject] = useState<ProjectItem | null>(null);
-  const [isDriftPaused, setIsDriftPaused] = useState(() =>
-    typeof window !== 'undefined'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      : false
-  );
+  const isDriftPaused =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const autoReturnOnCloseRef = useRef(false);
 
   useEffect(() => {
@@ -97,15 +82,9 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
     const match = PROJECTS_DATA.find((p) => p.id === focusedProjectId);
     if (match) {
       autoReturnOnCloseRef.current = Boolean(returnDestination);
-      setActiveFilter('All');
       setSelectedProject(match);
     }
   }, [focusedProjectId, returnDestination]);
-
-  const filteredProjects = useMemo(
-    () => PROJECTS_DATA.filter((project) => matchesFilter(project, activeFilter)),
-    [activeFilter]
-  );
 
   // Initialize & animate free-floating project cards inside the cream canvas
   useEffect(() => {
@@ -131,7 +110,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
         return {
           id: proj.id,
           x: Math.max(16, Math.min(w - cardW - 16, anchor.x * (w - cardW))),
-          y: Math.max(16, Math.min(h - cardH - 16, anchor.y * (h - cardH))),
+          y: Math.max(96, Math.min(h - cardH - 16, 96 + anchor.y * Math.max(120, h - cardH - 112))),
           vx: anchor.vx,
           vy: anchor.vy,
           rot: anchor.rot,
@@ -161,8 +140,9 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
       const h = stage.clientHeight;
       if (w < 400) return; // On narrow mobile, cards stack cleanly in grid
 
+      const minY = 96;
       const maxX = Math.max(20, w - cardW - 16);
-      const maxY = Math.max(20, h - cardH - 16);
+      const maxY = Math.max(minY + 20, h - cardH - 16);
       const bodies = bodiesRef.current;
 
       for (let i = 0; i < bodies.length; i++) {
@@ -180,8 +160,8 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
           b.vx = -Math.abs(b.vx);
         }
 
-        if (b.y <= 16) {
-          b.y = 16;
+        if (b.y <= minY) {
+          b.y = minY;
           b.vy = Math.abs(b.vy);
         } else if (b.y >= maxY) {
           b.y = maxY;
@@ -216,7 +196,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', initBodies);
     };
-  }, [isDriftPaused, filteredProjects]);
+  }, [isDriftPaused]);
 
   const handleCloseCaseStudy = useCallback(() => {
     setSelectedProject(null);
@@ -234,56 +214,23 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
     ? PROJECTS_DATA.findIndex((p) => p.id === bookProject.id)
     : 0;
 
-  return (
-    <div className="projects-canvas-page">
-      <div className="projects-canvas-topbar">
-        <button
-          type="button"
-          onClick={onBackToHome}
-          className="projects-canvas-back-btn"
-        >
-          <ArrowLeft size={15} aria-hidden="true" />
-          <span>
-            {returnDestination
-              ? `Back to ${DESTINATION_LABELS[returnDestination]}`
-              : 'Back to Portfolio'}
-          </span>
-        </button>
-
-        <div className="projects-canvas-filters" role="group" aria-label="Filter projects">
-          {FILTER_OPTIONS.map((filter) => (
-            <button
-              key={filter}
-              type="button"
-              aria-pressed={activeFilter === filter}
-              onClick={() => setActiveFilter(filter)}
-              className={`projects-canvas-filter-pill ${activeFilter === filter ? 'is-active' : ''}`}
-            >
-              {filter}
-            </button>
-          ))}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setIsDriftPaused((p) => !p)}
-          className="projects-canvas-drift-btn"
-          aria-pressed={isDriftPaused}
-        >
-          {isDriftPaused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}
-          <span>{isDriftPaused ? 'Resume Drift' : 'Pause Drift'}</span>
-        </button>
-      </div>
-
+  const canvasNode = (
+    <>
       {/* Main White/Cream Spatial Canvas */}
       <div ref={stageRef} className="projects-spatial-canvas">
-        <div className="projects-canvas-hint" aria-hidden="true">
-          CLICK ANY FLOATING PROJECT TO INSPECT
+        <div className="projects-canvas-header">
+          <div>
+            <p className="projects-canvas-kicker">03 / projects &amp; shipped builds</p>
+            <h2 className="projects-canvas-title">PROJECTS</h2>
+          </div>
+          <div className="projects-canvas-hint" aria-hidden="true">
+            CLICK ANY FLOATING PROJECT TO INSPECT
+          </div>
         </div>
 
         {/* Free-Floating Project Mini-Cards */}
         <div className="projects-float-layer">
-          {filteredProjects.map((project) => {
+          {PROJECTS_DATA.map((project) => {
             const globalIdx = PROJECTS_DATA.findIndex((p) => p.id === project.id);
             const numLabel = String(globalIdx + 1).padStart(2, '0');
             const thumb = project.previewImage ?? COVER_MAP[project.id];
@@ -443,12 +390,20 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                 </div>
 
                 <div className="case-study-right">
-                  <div className="case-study-demo-pill">LIVE INTERACTIVE DEMO</div>
-                  <ProjectPreviewStage
-                    projectId={selectedProject.id}
-                    variant="dialog"
-                    isActive={true}
-                  />
+                  {selectedProject.previewImage ? (
+                    <img
+                      src={selectedProject.previewImage}
+                      alt={`${selectedProject.title} web preview`}
+                      className="case-study-web-shot"
+                      decoding="async"
+                    />
+                  ) : (
+                    <ProjectPreviewStage
+                      projectId={selectedProject.id}
+                      variant="dialog"
+                      isActive={true}
+                    />
+                  )}
                 </div>
               </div>
             </article>
@@ -466,6 +421,41 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
           />
         </Suspense>
       )}
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <section
+        id="projects"
+        className="portfolio-section projects-embedded-section"
+        aria-label="Interactive Projects Canvas"
+      >
+        <div className="section-container" style={{ maxWidth: '1260px' }}>
+          {canvasNode}
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <div className="projects-canvas-page">
+      <div className="projects-canvas-topbar">
+        <button
+          type="button"
+          onClick={onBackToHome}
+          className="projects-canvas-back-btn"
+        >
+          <ArrowLeft size={15} aria-hidden="true" />
+          <span>
+            {returnDestination
+              ? `Back to ${DESTINATION_LABELS[returnDestination]}`
+              : 'Back to Portfolio'}
+          </span>
+        </button>
+      </div>
+
+      {canvasNode}
     </div>
   );
 };

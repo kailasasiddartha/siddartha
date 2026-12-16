@@ -1,4 +1,4 @@
-export type SectionId = 'home' | 'about' | 'education' | 'certifications' | 'experience' | 'connect';
+export type SectionId = 'home' | 'about' | 'projects' | 'education' | 'certifications' | 'experience' | 'connect';
 
 export type ExperienceFilter = 'All' | 'Hackathons' | 'Community & Organizing' | 'Technical Program';
 export type CertFilter = 'All' | 'Honors' | 'Hackathons' | 'Workshops & Events';
