@@ -1494,31 +1494,29 @@ a {
   }
 }
 
-/* Mobile polish for Projects Grid, Case Study Sheet, Shelf, Education & Certifications */
+/* Mobile polish for Projects Floating Canvas, Case Study Sheet, Shelf, Education & Certifications */
 @media (max-width: 760px) {
   .projects-spatial-canvas {
-    min-height: auto;
+    min-height: clamp(540px, 76dvh, 660px);
     border-radius: 20px;
   }
 
   .projects-canvas-header {
-    padding: 20px 16px 6px;
-    gap: 8px;
+    padding: 18px 16px 6px;
+    gap: 6px;
   }
 
   .projects-float-layer {
-    min-height: auto;
-    padding: 14px 14px 20px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    min-height: clamp(460px, 66dvh, 580px);
+    padding: 0;
   }
 
   .floating-project-card {
-    border-radius: 14px;
+    border-radius: 12px;
   }
 
   .floating-card-meta {
-    padding: 8px 10px 10px;
+    padding: 2px 2px 2px;
   }
 
   /* Full-screen scrollable mobile sheet when inspecting a project case study */
@@ -1641,12 +1639,6 @@ a {
   .cert-viewer-step-btn {
     min-height: 44px;
     padding: 0 14px;
-  }
-}
-
-@media (max-width: 390px) {
-  .projects-float-layer {
-    grid-template-columns: 1fr;
   }
 }
 

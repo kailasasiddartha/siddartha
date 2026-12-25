@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ACHIEVEMENTS_DATA,
   EDUCATION_DATA,
@@ -197,6 +197,8 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
   // Open directly on Chapter 03 (Current B.Tech at GRIET) so visitors see current degree first
   // and can flip back to Geetha High School (01) & Vertex Junior College (02) or forward to 2026-29 (04).
   const [spread, setSpread] = useState<number>(2);
+  const [turnDir, setTurnDir] = useState<'next' | 'prev'>('next');
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const [selectedTracks, setSelectedTracks] = useState<Record<string, string>>({
     'btech-now': RUNWAY_PHASES[2].tracks[0].id,
     'runway-2026-29': RUNWAY_PHASES[3].tracks[0].id,
@@ -206,24 +208,46 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
   const awardCount = ACHIEVEMENTS_DATA.filter((a) => a.category === 'Competition Award').length;
   const maxSpread = RUNWAY_PHASES.length - 1;
 
+  const goToSpread = (target: number) => {
+    const clamped = Math.max(0, Math.min(maxSpread, target));
+    if (clamped === spread) return;
+    setTurnDir(clamped > spread ? 'next' : 'prev');
+    playTactileSound('page');
+    setSpread(clamped);
+  };
+
   const turnForward = () => {
-    setSpread((prev) => {
-      if (prev < maxSpread) {
-        playTactileSound('page');
-        return prev + 1;
-      }
-      return prev;
-    });
+    if (spread < maxSpread) {
+      goToSpread(spread + 1);
+    }
   };
 
   const turnBackward = () => {
-    setSpread((prev) => {
-      if (prev > 0) {
-        playTactileSound('page');
-        return prev - 1;
+    if (spread > 0) {
+      goToSpread(spread - 1);
+    }
+  };
+
+  const handleMobileTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    const t = e.touches[0];
+    if (!t) return;
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleMobileTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    const t = e.changedTouches[0];
+    if (!start || !t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) {
+        turnForward();
+      } else {
+        turnBackward();
       }
-      return prev;
-    });
+    }
   };
 
   const getTrackIcon = (trackIndex: number, color: string) => {
@@ -247,7 +271,10 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
       </div>
 
       <div className="edu-sketch-hero-wrap">
-        <EducationPlaceSketch phaseId={phase.id} />
+        <EducationPlaceSketch
+          phaseId={phase.id}
+          activeTrackId={selectedTracks[phase.id]}
+        />
         <div className="edu-sketch-meta-block">
           <span className="edu-chapter-window" style={{ color: phase.tabColor }}>
             {phase.window} · {phase.status.toUpperCase()}
@@ -561,160 +588,205 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
             })}
           </div>
 
-          {/* Mobile Pocket Hardcover Book (<= 860px): compact, single-viewport chapter spread */}
-          <div className="edu-mobile-book-shell" aria-label={`Education chapter ${spread + 1} of ${RUNWAY_PHASES.length}`}>
-            <div className="edu-mobile-book-spine-bar">
-              <span className="edu-mobile-book-ribbon" aria-hidden="true" />
-              <div className="edu-mobile-chapter-tabs" role="tablist" aria-label="Select semester chapter">
-                {RUNWAY_PHASES.map((phase, idx) => (
-                  <button
-                    key={phase.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={spread === idx}
-                    className={`edu-mobile-chapter-tab ${spread === idx ? 'is-active' : ''}`}
-                    style={{ '--tab-accent': phase.tabColor } as React.CSSProperties}
-                    onClick={() => setSpread(idx)}
-                  >
-                    {phase.label}
-                  </button>
-                ))}
-              </div>
+          {/* Mobile Tactile Field-Book (<= 860px): index divider tabs, stitched spine, paper stack & tappable page-curl */}
+          <div
+            className="edu-mobile-book-shell"
+            aria-label={`Education chapter ${spread + 1} of ${RUNWAY_PHASES.length}`}
+            onTouchStart={handleMobileTouchStart}
+            onTouchEnd={handleMobileTouchEnd}
+          >
+            {/* Physical Colored Index Divider Tabs Rising Above the Book */}
+            <div className="edu-mobile-chapter-tabs" role="tablist" aria-label="Select academic chapter">
+              {RUNWAY_PHASES.map((phase, idx) => (
+                <button
+                  key={phase.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={spread === idx}
+                  className={`edu-mobile-chapter-tab ${spread === idx ? 'is-active' : ''}`}
+                  style={{ '--tab-accent': phase.tabColor } as React.CSSProperties}
+                  onClick={() => goToSpread(idx)}
+                >
+                  <span className="edu-mobile-tab-num">{phase.chapterCode}</span>
+                  <span>{phase.label}</span>
+                </button>
+              ))}
             </div>
 
-            <div key={activePhase.id} className="edu-mobile-book-spread">
-              <div className="edu-mobile-book-page edu-mobile-book-page-top">
-                {activePhase.id === 'btech-now' && primaryEdu ? (
-                  <div className="edu-mobile-dossier">
-                    <div className="edu-mobile-dossier-top">
-                      <span className="edu-mobile-crest-pill">GRIET · {primaryEdu.period}</span>
-                      <span className="edu-mobile-roll-code">25241A66DG</span>
-                    </div>
-                    <h3 className="edu-mobile-degree">{primaryEdu.degree}</h3>
-                    <p className="edu-mobile-inst">
-                      {primaryEdu.institution} · <strong>GDGoC GRIET</strong>
-                    </p>
-                    <p className="edu-mobile-summary">{activePhase.focusSummary}</p>
-                  </div>
-                ) : (
-                  <div className="edu-mobile-chapter-header">
-                    <div className="edu-mobile-dossier-top">
-                      <span
-                        className="edu-mobile-crest-pill"
-                        style={{ backgroundColor: activePhase.tabColor, color: '#fffdf9' }}
-                      >
-                        CH {activePhase.chapterCode} · {activePhase.window}
-                      </span>
-                      <span className="edu-mobile-roll-code">{activePhase.status}</span>
-                    </div>
-                    <EducationPlaceSketch phaseId={activePhase.id} />
-                    <h3 className="edu-mobile-degree">{activePhase.focusTitle}</h3>
-                    <p className="edu-mobile-summary">{activePhase.focusSummary}</p>
-                    <div className="edu-mobile-pillar-chips">
-                      {activePhase.pillars.map((pillar) => (
-                        <span key={pillar} className="edu-mobile-pillar-chip">
-                          <CheckCircle size={12} color={activePhase.tabColor} aria-hidden="true" />
-                          <span>{pillar}</span>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
+            <div className="edu-mobile-hardcover-frame">
+              {/* Left Stitched Linen Book Spine */}
+              <div className="edu-mobile-left-spine" aria-hidden="true">
+                <span className="edu-mobile-spine-stitch" />
+                <span className="edu-mobile-spine-ribbon" />
               </div>
 
-              <div className="edu-mobile-book-crease" aria-hidden="true" />
-
-              <div className="edu-mobile-book-page edu-mobile-book-page-bottom">
-                {activePhase.tracks.length === 0 ? (
-                  <div className="edu-story-highlights-list">
-                    {(activePhase.storyHighlights ?? []).map((item, idx) => (
-                      <div key={item.heading} className="edu-story-highlight-row">
-                        <span
-                          className="edu-story-highlight-num"
-                          style={{ color: activePhase.tabColor }}
-                        >
-                          0{idx + 1}
+              <div
+                key={`${activePhase.id}-${turnDir}`}
+                className={`edu-mobile-book-spread is-turn-${turnDir}`}
+              >
+                <div className="edu-mobile-book-page edu-mobile-book-page-top">
+                  {activePhase.id === 'btech-now' && primaryEdu ? (
+                    <div className="edu-mobile-dossier">
+                      <div className="edu-mobile-hand-kicker">
+                        chapter 03 &middot; current degree
+                      </div>
+                      <div className="edu-mobile-id-strip" aria-label="GRIET Student ID card summary">
+                        <div className="edu-mobile-id-avatar" aria-hidden="true">
+                          <svg viewBox="0 0 64 64" className="edu-griet-avatar-svg">
+                            <rect width="64" height="64" fill="#CBD5E1" />
+                            <circle cx="32" cy="24" r="11" fill="#1E293B" />
+                            <path d="M12 64 C12 48, 21 41, 32 41 C43 41, 52 48, 52 64 Z" fill="#991B1B" />
+                            <path d="M26 41 L32 47 L38 41" fill="#F8FAFC" />
+                          </svg>
+                        </div>
+                        <div className="edu-mobile-id-copy">
+                          <div className="edu-mobile-id-head">
+                            <span className="edu-mobile-crest-pill">GRIET</span>
+                            <span className="edu-mobile-roll-code">25241A66DG</span>
+                          </div>
+                          <strong className="edu-mobile-id-name">Kailasa Siddartha</strong>
+                          <span className="edu-mobile-id-branch">
+                            B.Tech CSE (AI &amp; ML) &middot; 2025–2029
+                          </span>
+                        </div>
+                      </div>
+                      <p className="edu-mobile-inst">
+                        {primaryEdu.institution} &middot; <strong>GDGoC GRIET</strong>
+                      </p>
+                      <p className="edu-mobile-summary">{activePhase.focusSummary}</p>
+                    </div>
+                  ) : (
+                    <div className="edu-mobile-chapter-header">
+                      <div className="edu-mobile-dossier-top">
+                        <span className="edu-mobile-hand-kicker">
+                          chapter {activePhase.chapterCode} &middot; {activePhase.status.toLowerCase()}
                         </span>
-                        <div className="edu-story-highlight-copy">
-                          <strong>{item.heading}</strong>
-                          <p>{item.detail}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  (() => {
-                    const activeTrackId =
-                      selectedTracks[activePhase.id] ?? activePhase.tracks[0].id;
-                    const activeTrack =
-                      activePhase.tracks.find((t) => t.id === activeTrackId) ??
-                      activePhase.tracks[0];
-                    const trackProjects = PROJECTS_DATA.filter((p) =>
-                      activeTrack.projectIds.includes(p.id)
-                    );
-
-                    return (
-                      <div className="edu-mobile-tracks-wrap">
-                        <div className="edu-mobile-tracks-kicker">
-                          APPLIED TRACKS · TAP TO INSPECT
-                        </div>
-
-                        <div
-                          className="edu-mobile-tracks-grid"
-                          role="group"
-                          aria-label={`Applied tracks for ${activePhase.label}`}
+                        <span
+                          className="edu-mobile-crest-pill"
+                          style={{ backgroundColor: activePhase.tabColor, color: '#fffdf9' }}
                         >
-                          {activePhase.tracks.map((track, trackIdx) => {
-                            const isSelected = track.id === activeTrack.id;
-                            return (
-                              <button
-                                key={track.id}
-                                type="button"
-                                aria-pressed={isSelected}
-                                onClick={() =>
-                                  setSelectedTracks((prev) => ({
-                                    ...prev,
-                                    [activePhase.id]: track.id,
-                                  }))
-                                }
-                                className={`edu-mobile-track-pill ${isSelected ? 'is-selected' : ''}`}
-                                style={{ '--track-accent': track.accent } as React.CSSProperties}
-                              >
-                                <span className="edu-track-icon-box">
-                                  {getTrackIcon(trackIdx, track.accent)}
-                                </span>
-                                <span className="edu-mobile-track-label">{track.label}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        <div className="edu-mobile-spotlight">
-                          <p className="edu-mobile-spotlight-note">{activeTrack.note}</p>
-                          <div className="edu-mobile-spotlight-bullets">
-                            {activeTrack.bullets.map((b) => (
-                              <span key={b} className="edu-mobile-bullet-chip">
-                                {b}
-                              </span>
-                            ))}
-                          </div>
-                          <div className="edu-mini-shelf-links">
-                            {trackProjects.map((proj) => (
-                              <button
-                                key={proj.id}
-                                type="button"
-                                onClick={() => onOpenProjects?.(proj.id)}
-                                className="edu-mini-project-link"
-                              >
-                                <span>{proj.title}</span>
-                                <ArrowUpRight size={13} aria-hidden="true" />
-                              </button>
-                            ))}
-                          </div>
-                        </div>
+                          {activePhase.window}
+                        </span>
                       </div>
-                    );
-                  })()
+                      <EducationPlaceSketch
+                        phaseId={activePhase.id}
+                        activeTrackId={selectedTracks[activePhase.id]}
+                      />
+                      <h3 className="edu-mobile-degree">{activePhase.focusTitle}</h3>
+                      <p className="edu-mobile-summary">{activePhase.focusSummary}</p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="edu-mobile-book-crease" aria-hidden="true" />
+
+                <div className="edu-mobile-book-page edu-mobile-book-page-bottom">
+                  {activePhase.tracks.length === 0 ? (
+                    <div className="edu-story-highlights-list">
+                      {(activePhase.storyHighlights ?? []).map((item, idx) => (
+                        <div key={item.heading} className="edu-story-highlight-row">
+                          <span
+                            className="edu-story-highlight-num"
+                            style={{ color: activePhase.tabColor }}
+                          >
+                            0{idx + 1}
+                          </span>
+                          <div className="edu-story-highlight-copy">
+                            <strong>{item.heading}</strong>
+                            <p>{item.detail}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    (() => {
+                      const activeTrackId =
+                        selectedTracks[activePhase.id] ?? activePhase.tracks[0].id;
+                      const activeTrack =
+                        activePhase.tracks.find((t) => t.id === activeTrackId) ??
+                        activePhase.tracks[0];
+                      const trackProjects = PROJECTS_DATA.filter((p) =>
+                        activeTrack.projectIds.includes(p.id)
+                      );
+
+                      return (
+                        <div className="edu-mobile-tracks-wrap">
+                          <div className="edu-mobile-tracks-kicker">
+                            APPLIED TRACKS &middot; TAP TO INSPECT
+                          </div>
+
+                          <div
+                            className="edu-mobile-tracks-grid"
+                            role="group"
+                            aria-label={`Applied tracks for ${activePhase.label}`}
+                          >
+                            {activePhase.tracks.map((track, trackIdx) => {
+                              const isSelected = track.id === activeTrack.id;
+                              return (
+                                <button
+                                  key={track.id}
+                                  type="button"
+                                  aria-pressed={isSelected}
+                                  onClick={() =>
+                                    setSelectedTracks((prev) => ({
+                                      ...prev,
+                                      [activePhase.id]: track.id,
+                                    }))
+                                  }
+                                  className={`edu-mobile-track-pill ${isSelected ? 'is-selected' : ''}`}
+                                  style={{ '--track-accent': track.accent } as React.CSSProperties}
+                                >
+                                  <span className="edu-track-icon-box">
+                                    {getTrackIcon(trackIdx, track.accent)}
+                                  </span>
+                                  <span className="edu-mobile-track-label">{track.label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          <div className="edu-mobile-spotlight">
+                            <p className="edu-mobile-spotlight-note">{activeTrack.note}</p>
+                            <div className="edu-mobile-spotlight-bullets">
+                              {activeTrack.bullets.map((b) => (
+                                <span key={b} className="edu-mobile-bullet-chip">
+                                  {b}
+                                </span>
+                              ))}
+                            </div>
+                            <div className="edu-mini-shelf-links">
+                              {trackProjects.map((proj) => (
+                                <button
+                                  key={proj.id}
+                                  type="button"
+                                  onClick={() => onOpenProjects?.(proj.id)}
+                                  className="edu-mini-project-link"
+                                >
+                                  <span>{proj.title}</span>
+                                  <ArrowUpRight size={13} aria-hidden="true" />
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()
+                  )}
+                </div>
+
+                <div className="edu-mobile-book-footer-bar">
+                  <span>SWIPE PAGE OR TAP CORNER</span>
+                  <span>0{spread + 1} / 0{RUNWAY_PHASES.length}</span>
+                </div>
+
+                {/* Tactile Tappable Dog-Ear Page-Curl Corner */}
+                {spread < maxSpread && (
+                  <button
+                    type="button"
+                    className="edu-mobile-dog-ear"
+                    onClick={turnForward}
+                    aria-label="Turn to next chapter"
+                  />
                 )}
               </div>
             </div>
@@ -741,7 +813,7 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
                   aria-selected={spread === idx}
                   aria-label={`${phase.label} (${phase.window})`}
                   className={`edu-story-dot ${spread === idx ? 'is-active' : ''}`}
-                  onClick={() => setSpread(idx)}
+                  onClick={() => goToSpread(idx)}
                 />
               ))}
             </div>

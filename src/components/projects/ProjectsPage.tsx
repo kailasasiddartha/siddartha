@@ -86,50 +86,54 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
     }
   }, [focusedProjectId, returnDestination]);
 
-  // Initialize & animate free-floating project cards inside the cream canvas
+  // Initialize & animate free-floating project cards inside the cream canvas (desktop + mobile)
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
 
-    const cardW = 212;
-    const cardH = 148;
-    let stageW = Math.max(320, stage.clientWidth);
-    let stageH = Math.max(420, stage.clientHeight);
+    let stageW = Math.max(300, stage.clientWidth);
+    let stageH = Math.max(460, stage.clientHeight);
+    let isCompact = stageW < 640;
+    let cardW = isCompact ? Math.min(196, Math.max(152, Math.round(stageW * 0.44))) : 274;
+    let cardH = isCompact ? 138 : 196;
     let isStageVisible = false;
     let isContentSkipped = false;
-    let isMobileGrid = window.innerWidth <= 760;
     let rafId = 0;
 
     const initBodies = () => {
-      stageW = Math.max(320, stage.clientWidth);
-      stageH = Math.max(420, stage.clientHeight);
-      isMobileGrid = window.innerWidth <= 760;
+      stageW = Math.max(300, stage.clientWidth);
+      stageH = Math.max(460, stage.clientHeight);
+      isCompact = stageW < 640;
+      cardW = isCompact ? Math.min(196, Math.max(152, Math.round(stageW * 0.44))) : 274;
+      cardH = isCompact ? 138 : 196;
+      const minY = isCompact ? 78 : 92;
+      const padX = isCompact ? 10 : 18;
+      const maxX = Math.max(padX + 12, stageW - cardW - padX);
+      const maxY = Math.max(minY + 24, stageH - cardH - 16);
+
       bodiesRef.current = PROJECTS_DATA.map((proj, idx) => {
         const existing = bodiesRef.current.find((b) => b.id === proj.id);
         if (existing) {
           return {
             ...existing,
-            x: Math.min(Math.max(16, existing.x), Math.max(20, stageW - cardW - 16)),
-            y: Math.min(Math.max(16, existing.y), Math.max(20, stageH - cardH - 16)),
+            x: Math.min(Math.max(padX, existing.x), maxX),
+            y: Math.min(Math.max(minY, existing.y), maxY),
           };
         }
         const anchor = INITIAL_ANCHORS[idx % INITIAL_ANCHORS.length];
+        const speedScale = isCompact ? 0.78 : 1;
         return {
           id: proj.id,
-          x: Math.max(16, Math.min(stageW - cardW - 16, anchor.x * (stageW - cardW))),
-          y: Math.max(
-            96,
-            Math.min(stageH - cardH - 16, 96 + anchor.y * Math.max(120, stageH - cardH - 112))
-          ),
-          vx: anchor.vx,
-          vy: anchor.vy,
+          x: Math.max(padX, Math.min(maxX, padX + anchor.x * (maxX - padX))),
+          y: Math.max(minY, Math.min(maxY, minY + anchor.y * Math.max(120, maxY - minY))),
+          vx: anchor.vx * speedScale,
+          vy: anchor.vy * speedScale,
           rot: anchor.rot,
         };
       });
     };
 
     const applyTransforms = () => {
-      if (isMobileGrid) return;
       for (const body of bodiesRef.current) {
         const el = cardRefs.current[body.id];
         if (el) {
@@ -140,11 +144,10 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
 
     const shouldRunLoop = () =>
       !isDriftPaused &&
-      !isMobileGrid &&
       !document.hidden &&
       isStageVisible &&
       !isContentSkipped &&
-      stageW >= 400;
+      stageW >= 260;
 
     const stopLoop = () => {
       if (rafId) {
@@ -157,9 +160,11 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
       rafId = 0;
       if (!shouldRunLoop()) return;
 
-      const minY = 96;
-      const maxX = Math.max(20, stageW - cardW - 16);
-      const maxY = Math.max(minY + 20, stageH - cardH - 16);
+      const minY = isCompact ? 78 : 92;
+      const padX = isCompact ? 10 : 18;
+      const maxX = Math.max(padX + 12, stageW - cardW - padX);
+      const maxY = Math.max(minY + 24, stageH - cardH - 16);
+      const maxSpeed = isCompact ? 0.34 : 0.45;
       const bodies = bodiesRef.current;
 
       for (let i = 0; i < bodies.length; i++) {
@@ -169,8 +174,8 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
         b.x += b.vx;
         b.y += b.vy;
 
-        if (b.x <= 16) {
-          b.x = 16;
+        if (b.x <= padX) {
+          b.x = padX;
           b.vx = Math.abs(b.vx);
         } else if (b.x >= maxX) {
           b.x = maxX;
@@ -190,15 +195,15 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
           const o = bodies[j];
           const dx = b.x - o.x;
           const dy = b.y - o.y;
-          const minDistX = cardW * 0.88;
-          const minDistY = cardH * 0.88;
+          const minDistX = cardW * (isCompact ? 0.78 : 0.88);
+          const minDistY = cardH * (isCompact ? 0.78 : 0.88);
           if (Math.abs(dx) < minDistX && Math.abs(dy) < minDistY) {
-            const pushX = (dx >= 0 ? 1 : -1) * 0.04;
-            const pushY = (dy >= 0 ? 1 : -1) * 0.04;
-            b.vx = Math.max(-0.45, Math.min(0.45, b.vx + pushX));
-            b.vy = Math.max(-0.45, Math.min(0.45, b.vy + pushY));
-            o.vx = Math.max(-0.45, Math.min(0.45, o.vx - pushX));
-            o.vy = Math.max(-0.45, Math.min(0.45, o.vy - pushY));
+            const pushX = (dx >= 0 ? 1 : -1) * 0.036;
+            const pushY = (dy >= 0 ? 1 : -1) * 0.036;
+            b.vx = Math.max(-maxSpeed, Math.min(maxSpeed, b.vx + pushX));
+            b.vy = Math.max(-maxSpeed, Math.min(maxSpeed, b.vy + pushY));
+            o.vx = Math.max(-maxSpeed, Math.min(maxSpeed, o.vx - pushX));
+            o.vy = Math.max(-maxSpeed, Math.min(maxSpeed, o.vy - pushY));
           }
         }
       }
