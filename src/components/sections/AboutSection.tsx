@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUpRight, RotateCcw, Stamp } from 'lucide-react';
+import { playTactileSound } from '../../utils/tactileSound';
 import {
   BUILD_LOOP_STEPS,
   CURRENT_OBSESSIONS,
@@ -481,7 +482,10 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenProjects }) =>
               <div className="pin-pass-footer">
                 <button
                   type="button"
-                  onClick={() => setIsStamped((prev) => !prev)}
+                  onClick={() => {
+                  playTactileSound('stamp');
+                  setIsStamped((prev) => !prev);
+                }}
                   className="pin-pass-stamp-btn"
                 >
                   <Stamp size={13} strokeWidth={2.2} aria-hidden="true" />

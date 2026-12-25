@@ -303,7 +303,8 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
             <h2 className="projects-canvas-title">PROJECTS</h2>
           </div>
           <div className="projects-canvas-hint" aria-hidden="true">
-            CLICK ANY FLOATING PROJECT TO INSPECT
+            <span className="hint-desktop">CLICK ANY FLOATING PROJECT TO INSPECT</span>
+            <span className="hint-touch">TAP ANY PROJECT TO INSPECT</span>
           </div>
         </div>
 

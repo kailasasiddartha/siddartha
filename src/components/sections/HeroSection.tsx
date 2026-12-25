@@ -13,6 +13,7 @@ import {
   type HeroTileSpec,
 } from '../hero/heroEditionsModel';
 import { HeroCenterEmblem } from '../hero/HeroCenterEmblem';
+import { playTactileSound } from '../../utils/tactileSound';
 
 interface HeroSectionProps {
   onOpenProjects: (projectId?: string) => void;
@@ -106,6 +107,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       if (prevId === 'shutter-snap' || target.id === 'shutter-snap') {
         setIsSnapping(true);
         setFlashKey((k) => k + 1);
+        playTactileSound('shutter');
         setEditionIndex(target.index);
         schedule(() => setIsSnapping(false), 320);
         return;

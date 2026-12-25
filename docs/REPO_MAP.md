@@ -17,6 +17,7 @@ React 18 + TypeScript + Vite + Three.js portfolio application.
 - `src/config/portfolioData.ts` — Portfolio content (projects, experience, education, certificates, connect links).
 - `src/routes/usePortfolioNavigation.ts` — Client-side navigation hook.
 - `src/hooks/useInteractiveChrome.ts` — Interactive chrome / UI state hook.
+- `src/utils/tactileSound.ts` — Zero-asset Web Audio API tactile micro-sound synthesizer (opt-in, muted by default).
 - `src/styles/variables.css` — CSS custom properties and theme tokens.
 - `src/styles/global.css` — Global styles and layout rules.
 - `src/styles/hero-editions.css` — Unified 4-Edition choreographed hero styles, polarity-adaptive header, native mobile drawer, and cross-device site polish.
@@ -27,7 +28,7 @@ React 18 + TypeScript + Vite + Three.js portfolio application.
 - **Common (`src/components/common/`)**
   - `KSLogo.tsx` — Brand logo component.
 - **Navigation (`src/components/navigation/`)**
-  - `GlobalHeader.tsx` — Top-level site navigation header.
+  - `GlobalHeader.tsx` — Top-level site navigation header with adaptive polarity, tactile sound toggle, and mobile drawer.
 - **Hero Editions (`src/components/hero/`)**
   - `heroEditionsModel.ts` — Pure data & cycling helpers for the 4 interactive hero editions (Ink & Plate, Origami Fold, 35mm Shutter, Gravity Typeset).
   - `HeroCenterEmblem.tsx` — Handcrafted interactive SVG centerpieces (KS print-stamp, Origami prism, 6-blade Leica iris, KS compass).
@@ -36,7 +37,6 @@ React 18 + TypeScript + Vite + Three.js portfolio application.
 - **Sections (`src/components/sections/`)**
   - `HeroSection.tsx` — 4-page scroll-driven tactile hero banner.
   - `AboutSection.tsx` — Interactive Studio Pinboard with draggable manifesto, 0→1 build loop, archival punch-card, and stampable studio pass.
-  - `AboutFocusExplorer.tsx` — Interactive focus explorer within About.
   - `ProjectsShelfSection.tsx` — Interactive spine-to-cover Projects shelf below About.
   - `ExperienceSection.tsx` — Work experience timeline/cards.
   - `EducationSection.tsx` — Education section.
@@ -63,6 +63,7 @@ React 18 + TypeScript + Vite + Three.js portfolio application.
 - `tests/connectSectionFallback.test.ts` — Unit tests for WebGL detection and project-hint state helpers.
 - `tests/heroEditions.test.ts` — Unit tests for the 4-Edition hero model, polarity alternation, and project references.
 - `tests/aboutPinboard.test.ts` — Unit tests for studio pinboard bounds clamping and responsive layout presets.
+- `tests/tactileSound.test.ts` — Unit tests for opt-in tactile sound state, subscriber updates, and SSR-safe playback.
 
 ## Documentation (`docs/`)
 

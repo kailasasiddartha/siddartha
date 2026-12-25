@@ -1,9 +1,14 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Menu, Volume2, VolumeX, X } from 'lucide-react';
 import { KSLogo } from '../common/KSLogo';
 import { SectionId } from '../../types';
 import { PageRoute } from '../../routes/usePortfolioNavigation';
 import type { HeroPolarity } from '../hero/heroEditionsModel';
+import {
+  isTactileSoundEnabled,
+  subscribeTactileSound,
+  toggleTactileSound,
+} from '../../utils/tactileSound';
 
 interface GlobalHeaderProps {
   activeSection: SectionId;
@@ -47,6 +52,9 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
   onOpenProjects,
 }) => {
   const visibleNavItems = NAV_ITEMS;
+  const [soundOn, setSoundOn] = useState<boolean>(() => isTactileSoundEnabled());
+
+  useEffect(() => subscribeTactileSound(setSoundOn), []);
 
   const activeItem = visibleNavItems.find((item) => {
     if (item.isRoute) return isProjectsRoute;
@@ -206,16 +214,33 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
               })}
             </nav>
 
-            <button
-              type="button"
-              className="mobile-menu-trigger"
-              aria-label="Open navigation menu"
-              aria-expanded={isDrawerOpen}
-              aria-controls="mobile-nav-drawer"
-              onClick={openDrawer}
-            >
-              <Menu size={20} strokeWidth={2.2} aria-hidden="true" />
-            </button>
+            <div className="header-utility-actions">
+              <button
+                type="button"
+                className={`header-icon-btn ${soundOn ? 'is-active' : ''}`}
+                onClick={() => toggleTactileSound()}
+                aria-label={soundOn ? 'Mute tactile sound effects' : 'Enable tactile sound effects'}
+                aria-pressed={soundOn}
+                title={soundOn ? 'Tactile Sound: On' : 'Tactile Sound: Off'}
+              >
+                {soundOn ? (
+                  <Volume2 size={15} strokeWidth={2.2} aria-hidden="true" />
+                ) : (
+                  <VolumeX size={15} strokeWidth={2.2} aria-hidden="true" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                className="mobile-menu-trigger"
+                aria-label="Open navigation menu"
+                aria-expanded={isDrawerOpen}
+                aria-controls="mobile-nav-drawer"
+                onClick={openDrawer}
+              >
+                <Menu size={20} strokeWidth={2.2} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
       </header>

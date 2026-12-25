@@ -254,28 +254,40 @@ export function createConnectConsoleController(
 
   const scene = new THREE.Scene();
 
-  const env = new RoomEnvironment();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envRT = pmrem.fromScene(env, 0.04);
-  scene.environment = envRT.texture;
-  scene.environmentIntensity = 0.32;
-  env.dispose();
-  pmrem.dispose();
+  let envRT: THREE.WebGLRenderTarget | null = null;
+  let envInitRaf = 0;
+  let isDisposed = false;
 
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV_DEG, 1, 0.1, 30);
-  addStudioLights(scene);
+  addStudioLights(scene, isCoarsePointer);
 
-  const texScale = isCoarsePointer
-    ? 2
-    : renderer.capabilities.maxTextureSize >= 4096
-      ? 3
-      : 2;
+  // Defer RoomEnvironment PMREM shader compilation off the mount frame (and skip on touch phones
+  // where studio lights already provide the same matte fill) so scrolling into Connect never hitches.
+  if (!isCoarsePointer) {
+    envInitRaf = window.requestAnimationFrame(() => {
+      envInitRaf = 0;
+      if (isDisposed) return;
+      const env = new RoomEnvironment();
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      envRT = pmrem.fromScene(env, 0.04);
+      scene.environment = envRT.texture;
+      scene.environmentIntensity = 0.32;
+      env.dispose();
+      pmrem.dispose();
+      needsRender = true;
+      if (isVisible && !isPageHidden) {
+        wakeLoop();
+      }
+    });
+  }
+
+  // 1024x768 is already 3x-4x supersampled for the on-screen OLED; avoid 28-50MB 3x/4x mipmap uploads
   const screenCanvas = document.createElement('canvas');
-  screenCanvas.width = SCREEN_WIDTH * texScale;
-  screenCanvas.height = SCREEN_HEIGHT * texScale;
+  screenCanvas.width = SCREEN_WIDTH;
+  screenCanvas.height = SCREEN_HEIGHT;
   const screenCtx = screenCanvas.getContext('2d');
   if (!screenCtx) {
-    envRT.dispose();
+    if (envInitRaf !== 0) window.cancelAnimationFrame(envInitRaf);
     renderer.dispose();
     getProps().onContextLost();
     return null;
@@ -283,12 +295,15 @@ export function createConnectConsoleController(
 
   const screenTexture = track(new THREE.CanvasTexture(screenCanvas));
   screenTexture.colorSpace = THREE.SRGBColorSpace;
-  screenTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  screenTexture.generateMipmaps = true;
-  screenTexture.minFilter = THREE.LinearMipmapLinearFilter;
+  screenTexture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  screenTexture.generateMipmaps = false;
+  screenTexture.minFilter = THREE.LinearFilter;
   screenTexture.magFilter = THREE.LinearFilter;
 
   const materials = createConsoleMaterials();
+  if (isCoarsePointer) {
+    materials.chassis.metalness = 0.02;
+  }
   Object.values(materials).forEach((mat) => track(mat));
   materials.screen.map = screenTexture;
 
@@ -315,10 +330,11 @@ export function createConnectConsoleController(
   let hoverParallaxX = 0;
   let hoverParallaxY = 0;
 
+  const UNPLUGGED_OFFSET_Y = -0.78;
   let dialAngle = 0;
   let targetDialAngle = 0;
   let dialVel = 0;
-  let plugOffsetY = getProps().powerState === 'standby' ? -0.36 : 0;
+  let plugOffsetY = getProps().powerState === 'standby' ? UNPLUGGED_OFFSET_Y : 0;
   let plugVelY = 0;
 
   let hoveredActionId: ConsoleActionId | null = null;
@@ -338,12 +354,16 @@ export function createConnectConsoleController(
   let isVisible = true;
   let isPageHidden = document.hidden;
   let rafId = 0;
+  let hoverRafId = 0;
+  let pendingHoverX = 0;
+  let pendingHoverY = 0;
   let lastTickMs = 0;
   let lastThrottledRenderMs = 0;
   let lastBootDrawMs = 0;
   let lastRenderedBoot = -1;
   let needsRender = true;
   let lastCablePoseKey = '';
+  const STANDBY_OLED_MS = 85;
 
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
@@ -407,10 +427,10 @@ export function createConnectConsoleController(
   };
 
   const syncCableToPose = (): void => {
-    const poseKey = `${yaw.toFixed(4)}:${pitch.toFixed(4)}:${roll.toFixed(4)}`;
+    const poseKey = `${yaw.toFixed(3)}:${pitch.toFixed(3)}:${roll.toFixed(3)}:${plugOffsetY.toFixed(3)}:${consoleGroup.position.y.toFixed(3)}`;
     if (poseKey !== lastCablePoseKey) {
       lastCablePoseKey = poseKey;
-      updateCableTubeGeometry(cableMesh, consoleGroup);
+      updateCableTubeGeometry(cableMesh, consoleGroup, plugOffsetY);
     }
   };
 
@@ -545,12 +565,12 @@ export function createConnectConsoleController(
     consoleGroup.rotation.set(pitch, yaw, roll);
     dialGroup.rotation.z = dialAngle;
     const isPlugged = current.powerState !== 'standby';
-    const targetPlugY = isPlugged ? 0 : -0.36;
+    const targetPlugY = isPlugged ? 0 : UNPLUGGED_OFFSET_Y;
     if (current.reducedMotion) {
       plugOffsetY = targetPlugY;
       plugVelY = 0;
     } else {
-      const plugStep = stepSpring(plugOffsetY, plugVelY, targetPlugY, 260, 24, dt);
+      const plugStep = stepSpring(plugOffsetY, plugVelY, targetPlugY, 220, 24, dt);
       plugOffsetY = plugStep.value;
       plugVelY = plugStep.velocity;
       if (!plugStep.settled) {
@@ -560,9 +580,10 @@ export function createConnectConsoleController(
     }
     usbPlugGroup.position.y = plugOffsetY;
     glassMesh.visible = !isPlugged;
-    usbPlugGroup.visible = isPlugged || plugOffsetY > -0.34;
-    cableMesh.visible = isPlugged || plugOffsetY > -0.34;
-    if (usbPlugGroup.visible) {
+    const isPlugVisible = isPlugged || plugOffsetY > UNPLUGGED_OFFSET_Y + 0.04;
+    usbPlugGroup.visible = isPlugVisible;
+    cableMesh.visible = isPlugVisible;
+    if (isPlugVisible) {
       syncCableToPose();
     }
 
@@ -571,7 +592,7 @@ export function createConnectConsoleController(
     const isBooting = current.powerState === 'booting' && !current.reducedMotion;
 
     if (springsActive || isDragging) {
-      if (needsStandbyPulse && now - lastThrottledRenderMs >= THROTTLED_FRAME_MS) {
+      if (needsStandbyPulse && now - lastThrottledRenderMs >= STANDBY_OLED_MS) {
         lastThrottledRenderMs = now;
         redrawOled((now % 2400) / 2400);
       } else if (
@@ -591,7 +612,8 @@ export function createConnectConsoleController(
     }
 
     if (needsStandbyPulse || isBooting) {
-      if (now - lastThrottledRenderMs >= THROTTLED_FRAME_MS) {
+      const intervalMs = needsStandbyPulse ? STANDBY_OLED_MS : THROTTLED_FRAME_MS;
+      if (now - lastThrottledRenderMs >= intervalMs) {
         lastThrottledRenderMs = now;
         if (needsStandbyPulse) {
           redrawOled((now % 2400) / 2400);
@@ -768,10 +790,18 @@ export function createConnectConsoleController(
 
     if (event.pointerType === 'touch') return;
 
-    updateHoverParallaxFromPointer(event.clientX, event.clientY);
-    updateScreenHover(raycastAtClientPoint(event.clientX, event.clientY));
-    if (!getProps().reducedMotion) {
-      wakeLoop();
+    pendingHoverX = event.clientX;
+    pendingHoverY = event.clientY;
+    if (hoverRafId === 0) {
+      hoverRafId = window.requestAnimationFrame(() => {
+        hoverRafId = 0;
+        if (isDragging) return;
+        updateHoverParallaxFromPointer(pendingHoverX, pendingHoverY);
+        updateScreenHover(raycastAtClientPoint(pendingHoverX, pendingHoverY));
+        if (!getProps().reducedMotion) {
+          wakeLoop();
+        }
+      });
     }
   };
 
@@ -824,6 +854,10 @@ export function createConnectConsoleController(
   };
 
   const handlePointerLeave = (): void => {
+    if (hoverRafId !== 0) {
+      window.cancelAnimationFrame(hoverRafId);
+      hoverRafId = 0;
+    }
     if (isDragging) return;
     hoverParallaxX = 0;
     hoverParallaxY = 0;
@@ -924,7 +958,16 @@ export function createConnectConsoleController(
   };
 
   const dispose = (): void => {
+    isDisposed = true;
     cancelFrame();
+    if (envInitRaf !== 0) {
+      window.cancelAnimationFrame(envInitRaf);
+      envInitRaf = 0;
+    }
+    if (hoverRafId !== 0) {
+      window.cancelAnimationFrame(hoverRafId);
+      hoverRafId = 0;
+    }
     resizeObserver?.disconnect();
     intersectionObserver?.disconnect();
 
@@ -941,7 +984,7 @@ export function createConnectConsoleController(
       item.dispose();
     }
     scene.environment = null;
-    envRT.dispose();
+    envRT?.dispose();
     renderer.dispose();
   };
 

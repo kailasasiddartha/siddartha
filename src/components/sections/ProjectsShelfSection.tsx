@@ -145,7 +145,8 @@ export const ProjectsShelfSection: React.FC<ProjectsShelfSectionProps> = ({
             </div>
 
             <div className="projects-shelf-hint">
-              HOVER TO FLIP COVER · CLICK TO OPEN BOOK
+              <span className="hint-desktop">HOVER TO FLIP COVER · CLICK TO OPEN BOOK</span>
+              <span className="hint-touch">TAP TO FLIP COVER · TAP AGAIN TO OPEN</span>
             </div>
           </div>
 

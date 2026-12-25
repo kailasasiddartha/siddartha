@@ -25,7 +25,7 @@ export interface ControlMotionState {
 }
 
 export interface ConsoleMaterials {
-  chassis: THREE.MeshPhysicalMaterial;
+  chassis: THREE.MeshStandardMaterial;
   bezel: THREE.MeshStandardMaterial;
   recess: THREE.MeshStandardMaterial;
   button: THREE.MeshStandardMaterial;
@@ -59,12 +59,10 @@ type RegisterInteractive = (
 
 export function createConsoleMaterials(): ConsoleMaterials {
   return {
-    chassis: new THREE.MeshPhysicalMaterial({
+    chassis: new THREE.MeshStandardMaterial({
       color: '#F5F3EE',
-      roughness: 0.45,
+      roughness: 0.44,
       metalness: 0.08,
-      clearcoat: 0.06,
-      clearcoatRoughness: 0.48,
     }),
     bezel: new THREE.MeshStandardMaterial({
       color: '#0D0F14',
@@ -171,13 +169,17 @@ export function applyConsoleThemeMaterials(
   materials.dialNotch.emissiveIntensity = dialNotchState.emissiveIntensity;
 }
 
-export function addStudioLights(scene: THREE.Scene): void {
-  const hemiLight = new THREE.HemisphereLight('#FFFFFF', '#7A250A', 0.68);
-  const keyLight = new THREE.DirectionalLight('#FFFFFF', 1.35);
+export function addStudioLights(scene: THREE.Scene, isMobile = false): void {
+  const hemiLight = new THREE.HemisphereLight(
+    '#FFFDF9',
+    isMobile ? '#E2C8B8' : '#7A250A',
+    isMobile ? 1.48 : 0.68,
+  );
+  const keyLight = new THREE.DirectionalLight('#FFFFFF', isMobile ? 1.62 : 1.35);
   keyLight.position.set(3.0, 4.2, 5.4);
-  const rimLight = new THREE.DirectionalLight('#FFE4D6', 0.72);
+  const rimLight = new THREE.DirectionalLight('#FFE4D6', isMobile ? 0.95 : 0.72);
   rimLight.position.set(-3.6, 2.2, -2.8);
-  const fillLight = new THREE.DirectionalLight('#FFF0E6', 0.36);
+  const fillLight = new THREE.DirectionalLight('#FFF6EE', isMobile ? 0.68 : 0.36);
   fillLight.position.set(0.8, -3.0, 3.0);
   scene.add(hemiLight, keyLight, rimLight, fillLight);
 }
@@ -185,18 +187,26 @@ export function addStudioLights(scene: THREE.Scene): void {
 export function updateCableTubeGeometry(
   cableMesh: THREE.Mesh,
   consoleGroup: THREE.Group,
+  plugOffsetY = 0,
 ): void {
   consoleGroup.updateMatrixWorld(true);
-  const start = new THREE.Vector3(0, -1.48, 0).applyMatrix4(consoleGroup.matrixWorld);
-  const tangentTop = new THREE.Vector3(0, -1.72, 0).applyMatrix4(
+  // Anchor cable start directly inside the moving USB boot so plug & cord stay locked together
+  const start = new THREE.Vector3(0, -1.69 + plugOffsetY, 0).applyMatrix4(
     consoleGroup.matrixWorld,
   );
-  const mid = new THREE.Vector3(tangentTop.x * 0.45, -1.92, tangentTop.z * 0.45);
-  const approach = new THREE.Vector3(0, -2.02, 0);
-  const end = new THREE.Vector3(0, CABLE_BOTTOM_ANCHOR_Y, 0);
+  const tangentTop = new THREE.Vector3(0, -1.84 + plugOffsetY, 0).applyMatrix4(
+    consoleGroup.matrixWorld,
+  );
+  const endY = Math.min(CABLE_BOTTOM_ANCHOR_Y - 0.25, tangentTop.y - 0.55);
+  const midY = THREE.MathUtils.lerp(tangentTop.y, endY, 0.42);
+  const approachY = THREE.MathUtils.lerp(tangentTop.y, endY, 0.74);
+
+  const mid = new THREE.Vector3(tangentTop.x * 0.45, midY, tangentTop.z * 0.45);
+  const approach = new THREE.Vector3(tangentTop.x * 0.12, approachY, tangentTop.z * 0.12);
+  const end = new THREE.Vector3(0, endY, 0);
 
   const curve = new THREE.CatmullRomCurve3([start, tangentTop, mid, approach, end]);
-  const nextGeometry = new THREE.TubeGeometry(curve, 20, 0.048, 12, false);
+  const nextGeometry = new THREE.TubeGeometry(curve, 16, 0.048, 8, false);
   const prevGeometry = cableMesh.geometry;
   cableMesh.geometry = nextGeometry;
   prevGeometry.dispose();
@@ -274,15 +284,18 @@ function createButtonIconTexture(
   return tex;
 }
 
-function createSmileyTexture(track: TrackDisposable): THREE.CanvasTexture {
+function createSmileyTexture(
+  track: TrackDisposable,
+  color = '#1A1A1E',
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 128;
   canvas.height = 128;
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.clearRect(0, 0, 128, 128);
-    ctx.strokeStyle = '#1A1A1E';
-    ctx.fillStyle = '#1A1A1E';
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
     ctx.lineWidth = 7;
     ctx.beginPath();
     ctx.arc(64, 64, 42, 0, Math.PI * 2);
@@ -337,6 +350,25 @@ function createRoundedRectPlaneGeometry(
   }
   geom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   return geom;
+}
+
+function createDialHintTexture(track: TrackDisposable): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, 512, 96);
+    ctx.fillStyle = '#1A1A1E';
+    ctx.strokeStyle = '#1A1A1E';
+    ctx.font = "800 36px 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('↻  CLICK TO TURN', 256, 50);
+  }
+  const tex = track(new THREE.CanvasTexture(canvas));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 function createGlassSheenTexture(track: TrackDisposable): THREE.CanvasTexture {
@@ -553,14 +585,44 @@ function buildRotaryDial(
   dialGroup.position.set(DIAL_CENTER_X, DIAL_CENTER_Y, 0.234);
   consoleGroup.add(dialGroup);
 
-  // Smaller raised 3D cylinder with an orange indicator dash showing dial rotation
+  // Clean matte-black rotary knob matching the 3 minimal icon buttons beside it,
+  // with a single crisp warm-white indicator dash at 12 o'clock so rotation is unmistakable.
   const dialBodyGeom = track(new THREE.CylinderGeometry(0.31, 0.325, 0.11, 64));
   const dialBodyMesh = new THREE.Mesh(dialBodyGeom, materials.dial);
   dialBodyMesh.rotation.x = Math.PI / 2;
   dialBodyMesh.position.z = 0.05;
 
-  dialGroup.add(dialBodyMesh);
+  const dialMarkMat = track(
+    new THREE.MeshBasicMaterial({
+      color: '#FFF8F2',
+      toneMapped: false,
+    }),
+  );
+  const dialMarkGeom = track(new RoundedBoxGeometry(0.026, 0.11, 0.008, 3, 0.012));
+  const dialMarkMesh = new THREE.Mesh(dialMarkGeom, dialMarkMat);
+  dialMarkMesh.position.set(0, 0.175, 0.106);
+
+  dialGroup.add(dialBodyMesh, dialMarkMesh);
   registerInteractive(dialBodyMesh, 'dial');
+  registerInteractive(dialMarkMesh, 'dial');
+
+  // Subtle hardware silkscreen label printed on the cream chassis right beneath the knob
+  const dialHintMat = track(
+    new THREE.MeshBasicMaterial({
+      map: createDialHintTexture(track),
+      transparent: true,
+      opacity: 0.72,
+      toneMapped: false,
+      depthWrite: false,
+    }),
+  );
+  const dialHintMesh = new THREE.Mesh(
+    track(new THREE.PlaneGeometry(0.58, 0.11)),
+    dialHintMat,
+  );
+  dialHintMesh.position.set(DIAL_CENTER_X, DIAL_CENTER_Y - 0.405, 0.232);
+  consoleGroup.add(dialHintMesh);
+  registerInteractive(dialHintMesh, 'dial');
 
   // Deeply ridged black scroll wheel on +X edge
   const sideWheelGroup = new THREE.Group();
@@ -623,7 +685,7 @@ function buildUsbCable(
 
   const plugSmileyMat = track(
     new THREE.MeshBasicMaterial({
-      map: createSmileyTexture(track),
+      map: createSmileyTexture(track, '#FFF8F2'),
       transparent: true,
       toneMapped: false,
     }),
@@ -634,10 +696,16 @@ function buildUsbCable(
   );
   plugSmileyMesh.position.set(-0.02, -1.49, 0.098);
 
+  const plugPlusMat = track(
+    new THREE.MeshBasicMaterial({
+      color: '#FFF8F2',
+      toneMapped: false,
+    }),
+  );
   const plugPlusGeom = track(new THREE.BoxGeometry(0.038, 0.011, 0.004));
-  const plugPlusH = new THREE.Mesh(plugPlusGeom, materials.detail);
+  const plugPlusH = new THREE.Mesh(plugPlusGeom, plugPlusMat);
   plugPlusH.position.set(0.09, -1.47, 0.097);
-  const plugPlusV = new THREE.Mesh(plugPlusGeom, materials.detail);
+  const plugPlusV = new THREE.Mesh(plugPlusGeom, plugPlusMat);
   plugPlusV.rotation.z = Math.PI / 2;
   plugPlusV.position.set(0.09, -1.47, 0.097);
 

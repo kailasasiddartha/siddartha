@@ -8,6 +8,7 @@ import React, {
   useState,
 } from 'react';
 import { X } from 'lucide-react';
+import { playTactileSound } from '../../utils/tactileSound';
 import { PERSONAL_INFO } from '../../config/portfolioData';
 import {
   buildConnectMailDraft,
@@ -36,9 +37,8 @@ interface ConnectSectionProps {
   theme?: 'light' | 'dark';
 }
 
-const LazyConnectConsole3D = React.lazy(
-  () => import('../connect/ConnectConsole3D'),
-);
+const preloadConnectConsole3D = () => import('../connect/ConnectConsole3D');
+const LazyConnectConsole3D = React.lazy(preloadConnectConsole3D);
 
 const BOOT_DURATION_MS = 1100;
 
@@ -156,6 +156,34 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
     };
   }, [cancelBootAnimation]);
 
+  // Preload the Three.js console chunk quietly during browser idle so scrolling past
+  // Certificates into Connect never stalls waiting to parse 566 KB of JS mid-scroll.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !webglAvailable) return;
+    let idleId: number | null = null;
+    let timerId: number | null = null;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const triggerPreload = () => {
+      void preloadConnectConsole3D();
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(triggerPreload, { timeout: 2200 });
+    } else {
+      timerId = window.setTimeout(triggerPreload, 1400);
+    }
+    return () => {
+      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
+    };
+  }, [webglAvailable]);
+
   useEffect(() => {
     if (isNearViewport) return;
     const node = sectionRef.current;
@@ -171,7 +199,7 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
           observer.disconnect();
         }
       },
-      { rootMargin: '650px 0px' },
+      { rootMargin: '1400px 0px' },
     );
     observer.observe(node);
     return () => observer.disconnect();
@@ -266,6 +294,7 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
   }, [announceStatus, cancelBootAnimation]);
 
   const handleTogglePower = useCallback(() => {
+    playTactileSound('plug');
     cancelBootAnimation();
 
     if (powerState === 'standby') {
@@ -303,6 +332,7 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
   }, [announceStatus, cancelBootAnimation, powerState, putToSleep, reducedMotion]);
 
   const handleMoveSelection = useCallback((delta: 1 | -1) => {
+    playTactileSound('detent');
     setSelectedIndex((current) => moveConsoleSelection(current, delta));
   }, []);
 

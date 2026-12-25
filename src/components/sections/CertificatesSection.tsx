@@ -156,7 +156,12 @@ export const CertificatesSection: React.FC<CertificatesSectionProps> = ({
 
             <div className="certs-cabinet-meta">
               <span className="certs-cabinet-hint">
-                HOVER A FILE TAB TO PULL &middot; CLICK TO OPEN VIEWER
+                <span className="hint-desktop">
+                  HOVER A FILE TAB TO PULL &middot; CLICK TO OPEN VIEWER
+                </span>
+                <span className="hint-touch">
+                  TAP ANY FILE TAB TO OPEN CERTIFICATE
+                </span>
               </span>
             </div>
           </div>
