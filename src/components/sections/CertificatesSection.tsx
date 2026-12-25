@@ -193,6 +193,7 @@ export const CertificatesSection: React.FC<CertificatesSectionProps> = ({
                           alt=""
                           className="cert-hover-thumb"
                           loading="lazy"
+                          decoding="async"
                         />
                       ) : (
                         <span className="cert-hover-thumb cert-hover-thumb--pdf">
@@ -307,6 +308,7 @@ export const CertificatesSection: React.FC<CertificatesSectionProps> = ({
                       src={activeAsset.src}
                       alt={activeCert.title}
                       className="cert-viewer-img"
+                      decoding="async"
                     />
                   )}
                 </div>

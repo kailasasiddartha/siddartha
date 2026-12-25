@@ -19,6 +19,8 @@ React 18 + TypeScript + Vite + Three.js portfolio application.
 - `src/hooks/useInteractiveChrome.ts` — Interactive chrome / UI state hook.
 - `src/styles/variables.css` — CSS custom properties and theme tokens.
 - `src/styles/global.css` — Global styles and layout rules.
+- `src/styles/hero-editions.css` — Unified 4-Edition choreographed hero styles, polarity-adaptive header, native mobile drawer, and cross-device site polish.
+- `src/styles/about-pinboard.css` — Interactive Studio Pinboard About section styles matching Warm Cotton Cream, Vivid Orange, and Sunlit Peach.
 
 ### Components (`src/components/`)
 
@@ -26,9 +28,14 @@ React 18 + TypeScript + Vite + Three.js portfolio application.
   - `KSLogo.tsx` — Brand logo component.
 - **Navigation (`src/components/navigation/`)**
   - `GlobalHeader.tsx` — Top-level site navigation header.
+- **Hero Editions (`src/components/hero/`)**
+  - `heroEditionsModel.ts` — Pure data & cycling helpers for the 4 interactive hero editions (Ink & Plate, Origami Fold, 35mm Shutter, Gravity Typeset).
+  - `HeroCenterEmblem.tsx` — Handcrafted interactive SVG centerpieces (KS print-stamp, Origami prism, 6-blade Leica iris, KS compass).
+- **About Pinboard (`src/components/about/`)**
+  - `aboutPinboardModel.ts` — Pure pinboard layout presets, drag bounds clamping, build-loop steps, and studio pass data.
 - **Sections (`src/components/sections/`)**
-  - `HeroSection.tsx` — Landing hero section.
-  - `AboutSection.tsx` — About section.
+  - `HeroSection.tsx` — 4-page scroll-driven tactile hero banner.
+  - `AboutSection.tsx` — Interactive Studio Pinboard with draggable manifesto, 0→1 build loop, archival punch-card, and stampable studio pass.
   - `AboutFocusExplorer.tsx` — Interactive focus explorer within About.
   - `ProjectsShelfSection.tsx` — Interactive spine-to-cover Projects shelf below About.
   - `ExperienceSection.tsx` — Work experience timeline/cards.
@@ -54,6 +61,8 @@ React 18 + TypeScript + Vite + Three.js portfolio application.
 - `tests/connectConsoleModel.test.ts` — Unit tests for `connectConsoleModel.ts`.
 - `tests/connectConsoleRig.test.ts` — Unit tests for `connectConsoleRig.ts`.
 - `tests/connectSectionFallback.test.ts` — Unit tests for WebGL detection and project-hint state helpers.
+- `tests/heroEditions.test.ts` — Unit tests for the 4-Edition hero model, polarity alternation, and project references.
+- `tests/aboutPinboard.test.ts` — Unit tests for studio pinboard bounds clamping and responsive layout presets.
 
 ## Documentation (`docs/`)
 

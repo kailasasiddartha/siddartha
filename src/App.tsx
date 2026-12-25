@@ -12,6 +12,7 @@ import { useInteractiveChrome } from './hooks/useInteractiveChrome';
 import { PERSONAL_INFO, PROJECTS_DATA } from './config/portfolioData';
 import { ProjectItem } from './types';
 import { ProjectDetailDialog } from './components/projects/ProjectDetailDialog';
+import type { HeroPolarity } from './components/hero/heroEditionsModel';
 
 const ProjectsPage = lazy(preloadProjectsPage);
 const CertificatesPage = lazy(() => import('./components/sections/CertificatesPage'));
@@ -35,11 +36,58 @@ export const App: React.FC = () => {
 
   const [connectHint, setConnectHint] = useState<ConnectHint | null>(null);
   const [quickProject, setQuickProject] = useState<ProjectItem | null>(null);
+  const [heroPolarity, setHeroPolarity] = useState<HeroPolarity>('cream');
+  const [isOverHero, setIsOverHero] = useState<boolean>(true);
 
   useInteractiveChrome(activeRoute ?? 'home');
 
   useEffect(() => {
     setQuickProject(null);
+  }, [activeRoute]);
+
+  useEffect(() => {
+    if (activeRoute !== null) {
+      setIsOverHero(false);
+      return;
+    }
+
+    const heroEl = document.getElementById('home');
+    if (!heroEl) {
+      setIsOverHero(false);
+      return;
+    }
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (entry) {
+            setIsOverHero(entry.isIntersecting);
+          }
+        },
+        { rootMargin: '-82px 0px 0px 0px', threshold: 0 }
+      );
+      observer.observe(heroEl);
+      return () => observer.disconnect();
+    }
+
+    let frame = 0;
+    const updateHeroOverlap = () => {
+      frame = 0;
+      setIsOverHero(heroEl.getBoundingClientRect().bottom > 82);
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(updateHeroOverlap);
+    };
+
+    updateHeroOverlap();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }, [activeRoute]);
 
   const handleOpenOrInspectProjects = useCallback(
@@ -98,6 +146,8 @@ export const App: React.FC = () => {
         activeSection={activeSection}
         activeRoute={activeRoute}
         isScrolled={isScrolled}
+        isOverHero={isOverHero}
+        heroPolarity={heroPolarity}
         isProjectsRoute={isProjectsRoute}
         onPreloadProjects={() => void preloadProjectsPage()}
         onNavigateSection={handleNavigateSection}
@@ -134,6 +184,8 @@ export const App: React.FC = () => {
             onOpenProjects={handleOpenOrInspectProjects}
             onPreloadProjects={() => void preloadProjectsPage()}
             onScrollToAbout={() => handleNavigateSection('about')}
+            onNavigateSection={handleNavigateSection}
+            onPolarityChange={setHeroPolarity}
           />
           <AboutSection onOpenProjects={handleOpenOrInspectProjects} />
           <ProjectsShelfSection onOpenProjects={handleOpenOrInspectProjects} />

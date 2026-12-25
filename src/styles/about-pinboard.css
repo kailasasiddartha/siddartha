@@ -1,0 +1,622 @@
+/* ==========================================================================
+   About Section — Interactive Tactile Studio Pinboard
+   Matches Warm Cotton Cream (#F3EFE6), Vivid Orange (#FF4D1A) & Sunlit Peach
+   ========================================================================== */
+
+.about-studio-section {
+  background: var(--bg-primary);
+  padding: clamp(56px, 7vw, 92px) 0;
+}
+
+.about-pinboard-frame {
+  position: relative;
+  border-radius: 28px;
+  background-color: #f3efe6;
+  background-image: radial-gradient(rgba(20, 20, 20, 0.11) 1px, transparent 1px);
+  background-size: 24px 24px;
+  border: 1px solid rgba(20, 20, 20, 0.1);
+  box-shadow: 0 24px 58px rgba(17, 17, 17, 0.16);
+  padding: clamp(24px, 3.6vw, 44px);
+  overflow: hidden;
+  color: #141414;
+}
+
+.about-paper-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.68;
+  background-image: url('/assets/paper-grain.png');
+  background-size: 128px 128px;
+  background-repeat: repeat;
+  contain: strict;
+  z-index: 1;
+}
+
+/* 4 Hairline Registration Crosshairs */
+.about-reg-cross {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  opacity: 0.34;
+  z-index: 2;
+}
+
+.about-reg-cross::before,
+.about-reg-cross::after {
+  content: '';
+  position: absolute;
+  background: #141414;
+}
+
+.about-reg-cross::before {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.about-reg-cross::after {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.arc-tl { top: 18px; left: 18px; }
+.arc-tr { top: 18px; right: 18px; }
+.arc-bl { bottom: 18px; left: 18px; }
+.arc-br { bottom: 18px; right: 18px; }
+
+/* Header Row */
+.about-studio-header {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid rgba(20, 20, 20, 0.1);
+}
+
+.about-studio-heading {
+  margin: 0;
+  font-size: clamp(2rem, 1.3rem + 2.4vw, 3.2rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+  color: #141414;
+}
+
+.about-studio-sub {
+  margin: 8px 0 0;
+  font-size: clamp(0.92rem, 0.86rem + 0.25vw, 1.02rem);
+  color: rgba(20, 20, 20, 0.68);
+  font-weight: 500;
+  max-width: 54ch;
+}
+
+.about-studio-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.about-studio-coord {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(20, 20, 20, 0.52);
+}
+
+.about-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(20, 20, 20, 0.2);
+  background: #faf7f0;
+  color: #141414;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(20, 20, 20, 0.08);
+  transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+
+.about-reset-btn:hover {
+  transform: translateY(-1px);
+  border-color: #ff4d1a;
+  color: #ff4d1a;
+}
+
+.about-reset-btn:focus-visible,
+.pin-loop-key:focus-visible,
+.pin-pass-stamp-btn:focus-visible,
+.pin-pass-link:focus-visible {
+  outline: 2px solid #ff4d1a;
+  outline-offset: 2px;
+}
+
+/* Freeform Interactive Board (Desktop >= 960px) */
+.about-pinboard-surface {
+  position: relative;
+  z-index: 5;
+  margin-top: 18px;
+}
+
+.about-pinboard-surface.is-freeform {
+  min-height: 580px;
+}
+
+.about-pinboard-surface.is-resetting .studio-pin-card {
+  transition:
+    left 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease;
+}
+
+/* Shared Pinned Artifact Card Base */
+.studio-pin-card {
+  position: relative;
+  border-radius: 16px;
+  user-select: none;
+  box-sizing: border-box;
+  box-shadow:
+    0 16px 34px rgba(20, 20, 20, 0.13),
+    0 4px 10px rgba(20, 20, 20, 0.07);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+}
+
+.about-pinboard-surface.is-freeform .studio-pin-card {
+  position: absolute;
+  cursor: grab;
+  touch-action: none;
+}
+
+.studio-pin-card.is-dragging {
+  cursor: grabbing !important;
+  box-shadow:
+    0 30px 58px rgba(20, 20, 20, 0.24),
+    0 10px 20px rgba(20, 20, 20, 0.12);
+}
+
+/* Translucent Archival Drafting Tape & Tactile Pushpins */
+.pin-drafting-tape {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-2.5deg);
+  width: 78px;
+  height: 22px;
+  background: rgba(235, 224, 204, 0.84);
+  border-left: 1px dashed rgba(20, 20, 20, 0.14);
+  border-right: 1px dashed rgba(20, 20, 20, 0.14);
+  box-shadow: 0 2px 6px rgba(20, 20, 20, 0.08);
+  pointer-events: none;
+}
+
+.pin-tape-tilted {
+  transform: translateX(-50%) rotate(2.4deg);
+}
+
+.pin-tack {
+  position: absolute;
+  top: 13px;
+  right: 14px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.pin-tack-ivory {
+  background: radial-gradient(circle at 35% 35%, #ffffff, #dcd4c6);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.24), inset 0 1px 1px #ffffff;
+}
+
+.pin-tack-orange {
+  background: radial-gradient(circle at 35% 35%, #ff825c, #d9380d);
+  box-shadow: 0 3px 8px rgba(20, 20, 20, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.65);
+}
+
+.pin-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.pin-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ff4d1a;
+}
+
+.pin-head-light .pin-code {
+  color: rgba(255, 249, 242, 0.86);
+}
+
+.pin-drag-dots {
+  width: 18px;
+  height: 10px;
+  background-image: radial-gradient(circle, rgba(20, 20, 20, 0.26) 1.4px, transparent 1.6px);
+  background-size: 6px 5px;
+}
+
+/* Artifact 01: Handwritten Manifesto Sheet (Warm Ivory Ruled Paper) */
+.pin-manifesto {
+  width: clamp(290px, 29vw, 356px);
+  padding: 24px 24px 20px;
+  background-color: #faf7f0;
+  background-image: repeating-linear-gradient(
+    transparent,
+    transparent 29px,
+    rgba(20, 20, 20, 0.055) 30px
+  );
+  border: 1px solid rgba(20, 20, 20, 0.1);
+}
+
+.pin-manifesto-quote {
+  margin: 0;
+  font-family: 'Caveat', 'Nothing You Could Do', Georgia, serif;
+  font-size: clamp(1.38rem, 1.15rem + 0.8vw, 1.72rem);
+  font-weight: 600;
+  line-height: 1.32;
+  color: #141414;
+}
+
+.pin-manifesto-sign {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(20, 20, 20, 0.1);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(20, 20, 20, 0.56);
+}
+
+/* Artifact 02: Vivid Orange Interactive 0 -> 1 Build Loop Plate */
+.pin-build-loop {
+  width: clamp(305px, 31vw, 372px);
+  padding: 22px 22px 20px;
+  background: #ff4d1a;
+  color: #fff9f2;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.pin-loop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.pin-loop-key {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 54px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 249, 242, 0.16);
+  color: #fff9f2;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.14);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, color 180ms ease;
+}
+
+.pin-loop-key:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 249, 242, 0.24);
+}
+
+.pin-loop-key.is-active {
+  background: #faf7f0;
+  color: #141414;
+  border-color: #faf7f0;
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.8),
+    inset 0 -3px 0 rgba(20, 20, 20, 0.12),
+    0 6px 14px rgba(0, 0, 0, 0.16);
+}
+
+.pin-loop-key-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  opacity: 0.72;
+}
+
+.pin-loop-key.is-active .pin-loop-key-code {
+  color: #ff4d1a;
+  opacity: 1;
+}
+
+.pin-loop-key-label {
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.pin-loop-rule {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 249, 242, 0.24);
+  font-size: 13.5px;
+  line-height: 1.52;
+  font-weight: 500;
+  color: rgba(255, 249, 242, 0.96);
+}
+
+/* Artifact 03: Sunlit Biscuit-Peach Archival Punch-Card */
+.pin-obsessions {
+  width: clamp(270px, 26vw, 316px);
+  display: flex;
+  background: #ffe6d5;
+  color: #141414;
+  border: 1px solid rgba(217, 56, 13, 0.2);
+  overflow: hidden;
+}
+
+.pin-punch-holes {
+  width: 28px;
+  flex-shrink: 0;
+  border-right: 1px dashed rgba(154, 36, 6, 0.22);
+  background: rgba(255, 77, 26, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: 16px 0;
+}
+
+.pin-punch-holes span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f3efe6;
+  box-shadow: inset 0 1.5px 2px rgba(20, 20, 20, 0.2);
+}
+
+.pin-obsessions-body {
+  flex: 1;
+  padding: 20px 18px 20px 16px;
+}
+
+.pin-obsessions-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pin-obsessions-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.42;
+  font-weight: 600;
+  color: #241814;
+}
+
+.pin-obs-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  color: #d9380d;
+  padding-top: 2px;
+  flex-shrink: 0;
+}
+
+/* Artifact 04: Perforated Hyderabad Studio Pass + Stamp */
+.pin-studio-pass {
+  width: clamp(320px, 34vw, 412px);
+  padding: 20px 22px 18px;
+  background: #faf7f0;
+  color: #141414;
+  border: 1.5px dashed rgba(20, 20, 20, 0.24);
+}
+
+.pin-pass-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(20, 20, 20, 0.1);
+}
+
+.pin-pass-sub {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(20, 20, 20, 0.65);
+  margin-top: 2px;
+}
+
+.pin-pass-compass {
+  width: 38px;
+  height: 38px;
+  color: #141414;
+  flex-shrink: 0;
+}
+
+.pin-pass-specs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px 0;
+}
+
+.pin-pass-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pin-pass-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(20, 20, 20, 0.48);
+}
+
+.pin-pass-val {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #141414;
+}
+
+.pin-pass-val.is-accent {
+  color: #ff4d1a;
+}
+
+.pin-approval-seal {
+  position: absolute;
+  right: 18px;
+  top: 56px;
+  padding: 5px 10px;
+  border: 2px solid #ff4d1a;
+  border-radius: 6px;
+  background: rgba(255, 77, 26, 0.08);
+  color: #d9380d;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  transform: rotate(-8deg);
+  pointer-events: none;
+  animation: stampPop 240ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes stampPop {
+  from {
+    opacity: 0;
+    transform: rotate(-16deg) scale(1.45);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-8deg) scale(1);
+  }
+}
+
+.pin-pass-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(20, 20, 20, 0.16);
+}
+
+.pin-pass-stamp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(20, 20, 20, 0.22);
+  background: rgba(20, 20, 20, 0.05);
+  color: #141414;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.pin-pass-stamp-btn:hover {
+  border-color: #ff4d1a;
+  color: #ff4d1a;
+}
+
+.pin-pass-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: none;
+  background: #ff4d1a;
+  color: #fff9f2;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 180ms ease, opacity 180ms ease;
+}
+
+.pin-pass-link:hover {
+  transform: translateY(-1px);
+  opacity: 0.94;
+}
+
+/* Tablet & Mobile Responsive Stack (< 960px) */
+.about-pinboard-surface.is-stacked {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+  padding-top: 8px;
+}
+
+.about-pinboard-surface.is-stacked .studio-pin-card {
+  width: 100%;
+  cursor: default;
+}
+
+@media (max-width: 720px) {
+  .about-pinboard-frame {
+    border-radius: 22px;
+    padding: 22px 16px 24px;
+  }
+
+  .about-pinboard-surface.is-stacked {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .pin-pass-specs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  .pin-pass-specs {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-pin-card,
+  .pin-loop-key,
+  .pin-approval-seal {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -47,19 +47,21 @@ function destinationUrl(destination: Destination) {
   return `${window.location.pathname}${window.location.search}${destination === 'home' ? '' : `#${destination}`}`;
 }
 
-function measureVisibleSection(): SectionId {
+function measureVisibleSection(
+  cachedElements?: Partial<Record<SectionId, HTMLElement | null>>
+): SectionId {
   const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
   const activationLine = Math.min(window.innerHeight * 0.35, 300);
   let current: SectionId = 'home';
 
   for (const section of SECTIONS) {
-    const element = document.getElementById(section);
+    const element = cachedElements?.[section] ?? document.getElementById(section);
     if (element && element.getBoundingClientRect().top <= activationLine) {
       current = section;
     }
   }
 
-  const connectEl = document.getElementById('connect');
+  const connectEl = cachedElements?.connect ?? document.getElementById('connect');
   if (connectEl) {
     const rect = connectEl.getBoundingClientRect();
     if (rect.top <= activationLine || (maxScroll > 0 && window.scrollY >= maxScroll - 32)) {
@@ -300,6 +302,13 @@ export function usePortfolioNavigation() {
   useEffect(() => {
     let frame = 0;
     let currentSection: SectionId = 'home';
+    const sectionCache: Partial<Record<SectionId, HTMLElement | null>> = {};
+
+    const refreshSectionCache = () => {
+      for (const section of SECTIONS) {
+        sectionCache[section] = document.getElementById(section);
+      }
+    };
 
     const measure = () => {
       frame = 0;
@@ -308,7 +317,10 @@ export function usePortfolioNavigation() {
 
       if (activeRoute !== null || navigating.current) return;
 
-      currentSection = measureVisibleSection();
+      if (!sectionCache.connect) {
+        refreshSectionCache();
+      }
+      currentSection = measureVisibleSection(sectionCache);
       setActiveSection((prev) => (prev === currentSection ? prev : currentSection));
     };
 
@@ -333,11 +345,13 @@ export function usePortfolioNavigation() {
     };
 
     const onResize = () => {
+      refreshSectionCache();
       if (!frame) frame = window.requestAnimationFrame(measure);
     };
 
+    refreshSectionCache();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onResize);
+    window.addEventListener('resize', onResize, { passive: true });
     const observer = new ResizeObserver(onResize);
     observer.observe(document.documentElement);
     measure();

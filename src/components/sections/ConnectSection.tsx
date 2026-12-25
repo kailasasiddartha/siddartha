@@ -101,12 +101,16 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
   onClearConnectHint,
   theme,
 }) => {
+  const sectionRef = useRef<HTMLElement>(null);
   const copyTimerRef = useRef<number | null>(null);
   const bootRafRef = useRef<number | null>(null);
   const lastLiveMsgRef = useRef<string>('');
   const prevProjectTitleRef = useRef<string | undefined>(connectHint?.projectTitle);
 
   const initialHint = resolveTopicOnHintChange(connectHint);
+  const [isNearViewport, setIsNearViewport] = useState<boolean>(() =>
+    initialHint.shouldAutoBoot || typeof IntersectionObserver === 'undefined',
+  );
 
   const [powerState, setPowerState] = useState<ConsolePowerState>(() =>
     initialHint.shouldAutoBoot ? 'active' : 'standby',
@@ -151,6 +155,27 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
       }
     };
   }, [cancelBootAnimation]);
+
+  useEffect(() => {
+    if (isNearViewport) return;
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setIsNearViewport(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '650px 0px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isNearViewport]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -441,10 +466,13 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
   );
 
   const shouldRender3D = webglAvailable && !consoleCrashed;
+  const shouldMount3D =
+    isNearViewport || powerState !== 'standby' || Boolean(connectHint?.projectTitle);
 
   return (
     <section
       id="connect"
+      ref={sectionRef}
       className="portfolio-section connect-stage-section connect-video-stage"
     >
       <div className="section-container connect-stage-container">
@@ -460,29 +488,31 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
             onKeyDown={handleStageKeyDown}
           >
             {shouldRender3D ? (
-              <ConsoleErrorBoundary
-                fallback={fallbackCard}
-                onError={() => setConsoleCrashed(true)}
-              >
-                <Suspense fallback={null}>
-                  <LazyConnectConsole3D
-                    theme={resolvedTheme}
-                    powerState={powerState}
-                    bootProgress={bootProgress}
-                    selectedIndex={selectedIndex}
-                    activeTopic={activeTopic}
-                    projectTitle={connectHint?.projectTitle}
-                    copyStatus={copyStatus}
-                    reducedMotion={reducedMotion}
-                    onTogglePower={handleTogglePower}
-                    onMoveSelection={handleMoveSelection}
-                    onCycleTopic={handleCycleTopic}
-                    onTriggerAction={handleTriggerAction}
-                    onClearProjectHint={handleClearProjectHint}
-                    onContextLost={() => setWebglAvailable(false)}
-                  />
-                </Suspense>
-              </ConsoleErrorBoundary>
+              shouldMount3D ? (
+                <ConsoleErrorBoundary
+                  fallback={fallbackCard}
+                  onError={() => setConsoleCrashed(true)}
+                >
+                  <Suspense fallback={null}>
+                    <LazyConnectConsole3D
+                      theme={resolvedTheme}
+                      powerState={powerState}
+                      bootProgress={bootProgress}
+                      selectedIndex={selectedIndex}
+                      activeTopic={activeTopic}
+                      projectTitle={connectHint?.projectTitle}
+                      copyStatus={copyStatus}
+                      reducedMotion={reducedMotion}
+                      onTogglePower={handleTogglePower}
+                      onMoveSelection={handleMoveSelection}
+                      onCycleTopic={handleCycleTopic}
+                      onTriggerAction={handleTriggerAction}
+                      onClearProjectHint={handleClearProjectHint}
+                      onContextLost={() => setWebglAvailable(false)}
+                    />
+                  </Suspense>
+                </ConsoleErrorBoundary>
+              ) : null
             ) : (
               fallbackCard
             )}

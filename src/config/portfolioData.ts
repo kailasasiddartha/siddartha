@@ -56,7 +56,7 @@ export const CERTIFICATES_DATA: CertificateItem[] = [
     issuer: 'GDG On Campus · Fr. CRCE (IIC)',
     date: '2026',
     badge: 'Telangana State Winner',
-    assetUrl: '/certificates/bit-n-build-26.png',
+    assetUrl: '/certificates/bit-n-build-26.webp',
     skills: ['Team Klytos', 'Product Engineering', 'Rapid Prototyping'],
     description: "Awarded Telangana State Winner as part of Team Klytos at the Around the World Bit N Build '26 International Hackathon."
   },
@@ -372,7 +372,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
     tags: ['React', 'Firebase', 'Tailwind CSS', 'Cloud Firestore', 'Real-Time', 'Web App'],
     previewImage: '/projects/ghost-queue.png',
     githubUrl: 'https://github.com/kailasasiddartha/GHOST-QUEUE',
-    liveUrl: 'https://ghost-queue-4ddef.web.app/',
+    liveUrl: 'https://ghost-queue-zeta.vercel.app/',
     category: 'Web Applications',
     status: 'Featured'
   },

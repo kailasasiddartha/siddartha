@@ -93,24 +93,34 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
 
     const cardW = 212;
     const cardH = 148;
+    let stageW = Math.max(320, stage.clientWidth);
+    let stageH = Math.max(420, stage.clientHeight);
+    let isStageVisible = false;
+    let isContentSkipped = false;
+    let isMobileGrid = window.innerWidth <= 760;
+    let rafId = 0;
 
     const initBodies = () => {
-      const w = Math.max(320, stage.clientWidth);
-      const h = Math.max(420, stage.clientHeight);
+      stageW = Math.max(320, stage.clientWidth);
+      stageH = Math.max(420, stage.clientHeight);
+      isMobileGrid = window.innerWidth <= 760;
       bodiesRef.current = PROJECTS_DATA.map((proj, idx) => {
         const existing = bodiesRef.current.find((b) => b.id === proj.id);
         if (existing) {
           return {
             ...existing,
-            x: Math.min(Math.max(16, existing.x), Math.max(20, w - cardW - 16)),
-            y: Math.min(Math.max(16, existing.y), Math.max(20, h - cardH - 16)),
+            x: Math.min(Math.max(16, existing.x), Math.max(20, stageW - cardW - 16)),
+            y: Math.min(Math.max(16, existing.y), Math.max(20, stageH - cardH - 16)),
           };
         }
         const anchor = INITIAL_ANCHORS[idx % INITIAL_ANCHORS.length];
         return {
           id: proj.id,
-          x: Math.max(16, Math.min(w - cardW - 16, anchor.x * (w - cardW))),
-          y: Math.max(96, Math.min(h - cardH - 16, 96 + anchor.y * Math.max(120, h - cardH - 112))),
+          x: Math.max(16, Math.min(stageW - cardW - 16, anchor.x * (stageW - cardW))),
+          y: Math.max(
+            96,
+            Math.min(stageH - cardH - 16, 96 + anchor.y * Math.max(120, stageH - cardH - 112))
+          ),
           vx: anchor.vx,
           vy: anchor.vy,
           rot: anchor.rot,
@@ -118,9 +128,8 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
       });
     };
 
-    initBodies();
-
     const applyTransforms = () => {
+      if (isMobileGrid) return;
       for (const body of bodiesRef.current) {
         const el = cardRefs.current[body.id];
         if (el) {
@@ -129,20 +138,28 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
       }
     };
 
-    applyTransforms();
+    const shouldRunLoop = () =>
+      !isDriftPaused &&
+      !isMobileGrid &&
+      !document.hidden &&
+      isStageVisible &&
+      !isContentSkipped &&
+      stageW >= 400;
 
-    let rafId = 0;
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
     const tick = () => {
-      rafId = requestAnimationFrame(tick);
-      if (isDriftPaused) return;
-
-      const w = stage.clientWidth;
-      const h = stage.clientHeight;
-      if (w < 400) return; // On narrow mobile, cards stack cleanly in grid
+      rafId = 0;
+      if (!shouldRunLoop()) return;
 
       const minY = 96;
-      const maxX = Math.max(20, w - cardW - 16);
-      const maxY = Math.max(minY + 20, h - cardH - 16);
+      const maxX = Math.max(20, stageW - cardW - 16);
+      const maxY = Math.max(minY + 20, stageH - cardH - 16);
       const bodies = bodiesRef.current;
 
       for (let i = 0; i < bodies.length; i++) {
@@ -187,14 +204,76 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
       }
 
       applyTransforms();
+      rafId = requestAnimationFrame(tick);
     };
 
-    rafId = requestAnimationFrame(tick);
-    window.addEventListener('resize', initBodies);
+    const syncLoop = () => {
+      if (shouldRunLoop()) {
+        if (!rafId) {
+          rafId = requestAnimationFrame(tick);
+        }
+      } else {
+        stopLoop();
+      }
+    };
+
+    initBodies();
+    applyTransforms();
+
+    const handleResize = () => {
+      initBodies();
+      applyTransforms();
+      syncLoop();
+    };
+
+    const handleVisibilityChange = () => {
+      syncLoop();
+    };
+
+    let resizeObserver: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(handleResize);
+      resizeObserver.observe(stage);
+    }
+
+    let intersectionObserver: IntersectionObserver | undefined;
+    if (typeof IntersectionObserver !== 'undefined') {
+      intersectionObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          isStageVisible = entry.isIntersecting;
+          syncLoop();
+        },
+        { rootMargin: '150px' }
+      );
+      intersectionObserver.observe(stage);
+    } else {
+      isStageVisible = true;
+    }
+
+    const sectionEl = stage.closest('section') ?? stage;
+    const handleContentVisibility = (event: Event) => {
+      const skipped = (event as Event & { skipped?: boolean }).skipped;
+      if (typeof skipped === 'boolean') {
+        isContentSkipped = skipped;
+        syncLoop();
+      }
+    };
+
+    sectionEl.addEventListener('contentvisibilityautostatechange', handleContentVisibility);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('resize', handleResize, { passive: true });
+
+    syncLoop();
 
     return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', initBodies);
+      stopLoop();
+      resizeObserver?.disconnect();
+      intersectionObserver?.disconnect();
+      sectionEl.removeEventListener('contentvisibilityautostatechange', handleContentVisibility);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('resize', handleResize);
     };
   }, [isDriftPaused]);
 

@@ -240,7 +240,13 @@ export function createConnectConsoleController(
     return null;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+  const isCoarsePointer =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches;
+
+  const maxPixelRatio = isCoarsePointer ? 1.75 : 2;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -259,7 +265,11 @@ export function createConnectConsoleController(
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV_DEG, 1, 0.1, 30);
   addStudioLights(scene);
 
-  const texScale = renderer.capabilities.maxTextureSize >= 4096 ? 4 : 2;
+  const texScale = isCoarsePointer
+    ? 2
+    : renderer.capabilities.maxTextureSize >= 4096
+      ? 3
+      : 2;
   const screenCanvas = document.createElement('canvas');
   screenCanvas.width = SCREEN_WIDTH * texScale;
   screenCanvas.height = SCREEN_HEIGHT * texScale;
@@ -612,7 +622,7 @@ export function createConnectConsoleController(
 
     const aspect = width / height;
     const { zCam, camY } = computeCameraPlacement(aspect);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
     renderer.setSize(width, height, false);
     camera.aspect = aspect;
     camera.position.set(0, camY, zCam);
