@@ -45,6 +45,30 @@ export const EDUCATION_DATA: EducationItem[] = [
       'Active organizer and builder in campus technical community with GDGoC GRIET',
       'Continuous hands-on project development across AI/ML, full-stack web, and Linux systems security'
     ]
+  },
+  {
+    id: 'edu-vertex',
+    period: 'Classes 11 – 12',
+    degree: 'Intermediate Education (Senior Secondary)',
+    institution: 'Vertex Junior College',
+    location: 'Hyderabad, India',
+    description: 'Two-year Intermediate program building quantitative rigor across mathematics, physics, and analytical problem solving ahead of undergraduate engineering.',
+    highlights: [
+      'Focused analytical training in core mathematics, physics, and structured problem solving',
+      'Prepared the quantitative foundation for Computer Science & AI engineering'
+    ]
+  },
+  {
+    id: 'edu-geetha',
+    period: 'Classes 1 – 10',
+    degree: 'Primary & Secondary Schooling',
+    institution: 'Geetha High School',
+    location: 'India',
+    description: 'Ten years of foundational schooling from Class 1 through Class 10, sparking curiosity in mathematics, science, and how systems work from first principles.',
+    highlights: [
+      'Completed full 1st to 10th grade schooling at Geetha High School',
+      'Built strong fundamentals in logical reasoning, science, and independent learning'
+    ]
   }
 ];
 

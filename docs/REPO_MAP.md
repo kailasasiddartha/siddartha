@@ -34,6 +34,8 @@ React 18 + TypeScript + Vite + Three.js portfolio application.
   - `HeroCenterEmblem.tsx` — Handcrafted interactive SVG centerpieces (KS print-stamp, Origami prism, 6-blade Leica iris, KS compass).
 - **About Pinboard (`src/components/about/`)**
   - `aboutPinboardModel.ts` — Pure pinboard layout presets, drag bounds clamping, build-loop steps, and studio pass data.
+- **Education (`src/components/education/`)**
+  - `EducationPlaceSketch.tsx` — Architectural pen-and-ink SVG elevation sketches for Geetha High School, Vertex Junior College, and the 2026–29 Systems Lab.
 - **Sections (`src/components/sections/`)**
   - `HeroSection.tsx` — 4-page scroll-driven tactile hero banner.
   - `AboutSection.tsx` — Interactive Studio Pinboard with draggable manifesto, 0→1 build loop, archival punch-card, and stampable studio pass.

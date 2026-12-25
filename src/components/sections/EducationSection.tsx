@@ -13,6 +13,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import { playTactileSound } from '../../utils/tactileSound';
+import { EducationPlaceSketch } from '../education/EducationPlaceSketch';
 
 interface EducationSectionProps {
   onOpenProjects?: (projectId?: string) => void;
@@ -38,26 +39,81 @@ interface RunwayPhase {
   focusSummary: string;
   pillars: string[];
   tracks: AppliedTrack[];
+  storyHighlights?: Array<{ heading: string; detail: string }>;
 }
 
 const RUNWAY_PHASES: RunwayPhase[] = [
   {
-    id: 'sem-1-2',
+    id: 'school-1-10',
     chapterCode: '01',
-    label: 'SEM 1–2',
-    window: '2025–26',
+    label: 'SCHOOL',
+    window: 'CLASSES 1–10',
+    status: 'Completed',
+    tabColor: '#B45309',
+    focusTitle: 'Geetha High School',
+    focusSummary:
+      'Completed ten years of primary and secondary schooling from Class 1 through Class 10 at Geetha High School—building core habits in mathematics, science, and first-principles curiosity.',
+    pillars: ['Geetha High School (Classes 1–10)', 'Mathematics & Science Base', 'Early Logic & Curiosity'],
+    tracks: [],
+    storyHighlights: [
+      {
+        heading: '10-Year Core Foundation',
+        detail: 'Completed Classes 1 through 10 with consistent grounding across core school academics.',
+      },
+      {
+        heading: 'Mathematics & Logical Habits',
+        detail: 'Built early comfort with arithmetic, geometry, and structured step-by-step problem solving.',
+      },
+      {
+        heading: 'Science & First-Principles Curiosity',
+        detail: 'Sparked curiosity in how physical systems and computers work under the hood.',
+      },
+    ],
+  },
+  {
+    id: 'inter-11-12',
+    chapterCode: '02',
+    label: 'INTER',
+    window: 'CLASSES 11–12',
+    status: 'Completed',
+    tabColor: '#C2410C',
+    focusTitle: 'Vertex Junior College',
+    focusSummary:
+      'Completed Intermediate education (Classes 11 & 12) at Vertex Junior College—sharpening quantitative reasoning, calculus, physics, and disciplined analytical problem solving ahead of engineering.',
+    pillars: ['Vertex Junior College (Classes 11–12)', 'Quantitative & Analytical Rigor', 'Pre-Engineering Bridge'],
+    tracks: [],
+    storyHighlights: [
+      {
+        heading: 'Intermediate (11th & 12th)',
+        detail: 'Two years of focused senior secondary study preparing for Computer Science & AI engineering.',
+      },
+      {
+        heading: 'Mathematics & Physics Depth',
+        detail: 'Strengthened calculus, matrices, probability, and mechanics fundamentals.',
+      },
+      {
+        heading: 'Structured Problem Solving',
+        detail: 'Trained in breaking multi-step quantitative problems down cleanly under pressure.',
+      },
+    ],
+  },
+  {
+    id: 'btech-now',
+    chapterCode: '03',
+    label: 'B.TECH',
+    window: '2025–2029',
     status: 'Current Phase',
     tabColor: '#FF4D1A',
     focusTitle: 'Foundations + Early Shipped Prototypes',
     focusSummary:
-      'Grounding in core programming and logic while building end-to-end hackathon applications in AI, real-time web systems, and browser 3D simulation.',
-    pillars: ['Problem Solving & C/Python', 'Modern Web (React/TS)', 'GDGoC GRIET Participation'],
+      'Pursuing B.Tech CSE (AI & ML) at GRIET while shipping end-to-end hackathon builds across multimodal AI, real-time web systems, WebGL2 simulations, and Linux defense.',
+    pillars: ['GRIET · B.Tech CSE (AI & ML)', 'GDGoC GRIET Community', 'Shipped Hackathon Builds'],
     tracks: [
       {
         id: 'y1-logic',
         label: 'C & Python Logic',
         accent: '#FF4D1A',
-        note: 'First-year algorithmic foundations paired with rapid multimodal civic prototyping.',
+        note: 'Algorithmic foundations paired with rapid multimodal civic prototyping.',
         bullets: ['Problem Solving', 'Python Pipelines', 'CLI Prototyping'],
         projectIds: ['earth-lens'],
       },
@@ -82,146 +138,54 @@ const RUNWAY_PHASES: RunwayPhase[] = [
         label: 'GDGoC Hackathons',
         accent: '#B45309',
         note: 'Shipping functional prototypes under 24-hour sprint constraints with campus teams.',
-        bullets: ['Rapid Sprints', 'TechSprint Top 10', 'Team Builds'],
+        bullets: ['Bit N Build Winner', 'TechSprint Top 10', 'Team Builds'],
         projectIds: ['earth-lens', 'healthgrid'],
       },
     ],
   },
   {
-    id: 'sem-3-4',
-    chapterCode: '02',
-    label: 'SEM 3–4',
-    window: '2026–27',
-    status: 'Upcoming',
-    tabColor: '#141414',
-    focusTitle: 'Algorithms, Operating Systems & Data Pipelines',
-    focusSummary:
-      'Deepening theoretical grounding in data structures, OS internals, and database design alongside Linux tooling and synthetic data experimentation.',
-    pillars: ['Data Structures & Algorithms', 'OS & Linux Internals', 'DBMS & Backend Patterns'],
-    tracks: [
-      {
-        id: 'y2-dsa',
-        label: 'DSA & Complexity',
-        accent: '#141414',
-        note: 'Applying graph structures, statistical validation, and optimization to clinical datasets.',
-        bullets: ['Graphs & Trees', 'Dynamic Prog', 'Data Validation'],
-        projectIds: ['healthgrid'],
-      },
-      {
-        id: 'y2-linux',
-        label: 'Linux & OS Internals',
-        accent: '#FF4D1A',
-        note: 'Studying host telemetry, kernel-level containment, and reversible firewall rules.',
-        bullets: ['Kernel Telemetry', 'nftables / iptables', 'Process Audit'],
-        projectIds: ['kavacha'],
-      },
-      {
-        id: 'y2-dbms',
-        label: 'DBMS & Real-Time',
-        accent: '#C2410C',
-        note: 'Designing atomic Firestore transactions and multi-language real-time sync.',
-        bullets: ['Firestore Sync', 'Atomic Writes', 'Data Modeling'],
-        projectIds: ['ghost-queue'],
-      },
-      {
-        id: 'y2-causal',
-        label: 'Causal & Privacy ML',
-        accent: '#B45309',
-        note: 'Generating privacy-preserving synthetic cohorts with Structural Causal Models.',
-        bullets: ['SCM Steering', 'Copula Baseline', 'MIA Testing'],
-        projectIds: ['healthgrid'],
-      },
-    ],
-  },
-  {
-    id: 'sem-5-6',
-    chapterCode: '03',
-    label: 'SEM 5–6',
-    window: '2027–28',
-    status: 'Planned',
-    tabColor: '#C2410C',
-    focusTitle: 'Applied AI Systems, Security & Distributed Tooling',
-    focusSummary:
-      'Connecting systems architecture with multimodal machine learning inference, privacy-aware workflows, and practical community mentorship.',
-    pillars: ['Multimodal ML Engineering', 'Systems Security Practice', 'Technical Community Lead'],
-    tracks: [
-      {
-        id: 'y3-multimodal',
-        label: 'Multimodal AI',
-        accent: '#FF4D1A',
-        note: 'Deploying low-latency vision-language pipelines for real-time hazard classification.',
-        bullets: ['Gemini Vision', 'Real-Time Triage', 'Edge Inference'],
-        projectIds: ['earth-lens'],
-      },
-      {
-        id: 'y3-soc',
-        label: 'Host Defense & SOC',
-        accent: '#141414',
-        note: 'Building human-in-the-loop edge defense with tamper-evident SHA-256 audit ledgers.',
-        bullets: ['BOLA/IDOR Trap', 'Human-in-Loop', 'SHA-256 Ledger'],
-        projectIds: ['kavacha'],
-      },
-      {
-        id: 'y3-gpu',
-        label: 'GPU Observability',
-        accent: '#C2410C',
-        note: 'Scaling real-time 262,144-particle coastal drift telemetry across 6 analytical views.',
-        bullets: ['262K Particles', 'Multi-Pass HDR', 'Dispatch Views'],
-        projectIds: ['aavarta'],
-      },
-      {
-        id: 'y3-community',
-        label: 'Community & Mentorship',
-        accent: '#B45309',
-        note: 'Leading technical workshops and mentoring student builders across campus tracks.',
-        bullets: ['GDGoC Organizing', 'Workshop Ops', 'Peer Reviews'],
-        projectIds: ['finteens'],
-      },
-    ],
-  },
-  {
-    id: 'sem-7-8',
+    id: 'runway-2026-29',
     chapterCode: '04',
-    label: 'SEM 7–8',
-    window: '2028–29',
-    status: 'Capstone',
-    tabColor: '#B45309',
-    focusTitle: 'Research Capstone & Production Systems Engineering',
+    label: '2026–29',
+    window: '2026–2029',
+    status: 'Runway',
+    tabColor: '#141414',
+    focusTitle: 'Systems, Applied AI & Capstone Runway',
     focusSummary:
-      'Completing the B.Tech thesis and graduating with a verified body of real-world engineering builds and collaborative open systems.',
-    pillars: ['B.Tech Engineering Capstone', 'Systems Architecture', 'Graduation · 2029'],
+      'Deepening core systems mastery across OS & Linux internals, causal and multimodal ML, GPU observability, and completing the B.Tech engineering capstone by 2029.',
+    pillars: ['OS, Linux & Distributed Systems', 'Causal & Multimodal AI', 'B.Tech Capstone · 2029'],
     tracks: [
       {
         id: 'y4-capstone',
         label: 'AI Systems Capstone',
         accent: '#FF4D1A',
-        note: 'Synthesizing empirical ML evaluation and production web interfaces for thesis work.',
+        note: 'Synthesizing empirical ML evaluation, synthetic clinical data, and production web interfaces.',
         bullets: ['End-to-End ML', 'Empirical Eval', 'Production APIs'],
         projectIds: ['healthgrid', 'earth-lens'],
       },
       {
         id: 'y4-edge',
-        label: 'Resilient Edge Infra',
+        label: 'Linux & Edge Defense',
         accent: '#141414',
         note: 'Hardening autonomous Raspberry Pi and Linux edge deployments with TTL auto-rollback.',
-        bullets: ['Auto-Rollback', 'Zero-Trust Edge', 'Raspberry Pi'],
+        bullets: ['Kernel Telemetry', 'Auto-Rollback', 'SHA-256 Ledger'],
         projectIds: ['kavacha'],
       },
       {
-        id: 'y4-apps',
-        label: 'Interactive Web Apps',
+        id: 'y4-gpu',
+        label: 'GPU Observability',
         accent: '#C2410C',
-        note: 'Shipping accessible, localized, offline-capable web products for real-world users.',
-        bullets: ['Accessible UI', 'Multi-Language', 'Offline-First'],
-        projectIds: ['ghost-queue', 'finteens'],
+        note: 'Scaling real-time 262,144-particle coastal drift telemetry across analytical views.',
+        bullets: ['262K Particles', 'Multi-Pass HDR', 'WebGL2 Shaders'],
+        projectIds: ['aavarta'],
       },
       {
-        id: 'y4-research',
-        label: 'Research & Open Source',
+        id: 'y4-apps',
+        label: 'Open Source & Web',
         accent: '#B45309',
-        note: 'Documenting systems architecture, simulation tooling, and open engineering artifacts.',
-        bullets: ['Technical Writing', 'Architecture', '2029 Graduation'],
-        projectIds: ['aavarta'],
+        note: 'Shipping accessible, localized, offline-capable web products and open engineering artifacts.',
+        bullets: ['Accessible UI', 'Offline-First', '2029 Graduation'],
+        projectIds: ['ghost-queue', 'finteens'],
       },
     ],
   },
@@ -230,12 +194,12 @@ const RUNWAY_PHASES: RunwayPhase[] = [
 export const EducationSection: React.FC<EducationSectionProps> = ({
   onOpenProjects,
 }) => {
-  const [spread, setSpread] = useState<number>(0);
+  // Open directly on Chapter 03 (Current B.Tech at GRIET) so visitors see current degree first
+  // and can flip back to Geetha High School (01) & Vertex Junior College (02) or forward to 2026-29 (04).
+  const [spread, setSpread] = useState<number>(2);
   const [selectedTracks, setSelectedTracks] = useState<Record<string, string>>({
-    'sem-1-2': RUNWAY_PHASES[0].tracks[0].id,
-    'sem-3-4': RUNWAY_PHASES[1].tracks[0].id,
-    'sem-5-6': RUNWAY_PHASES[2].tracks[0].id,
-    'sem-7-8': RUNWAY_PHASES[3].tracks[0].id,
+    'btech-now': RUNWAY_PHASES[2].tracks[0].id,
+    'runway-2026-29': RUNWAY_PHASES[3].tracks[0].id,
   });
 
   const primaryEdu = EDUCATION_DATA[0];
@@ -276,55 +240,109 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
   };
 
   const renderLeftChapterPage = (phase: RunwayPhase) => (
-    <div className="edu-book-page-inner edu-book-left-inner">
+    <div className="edu-book-page-inner edu-book-left-inner edu-book-sketch-spread">
       <div className="edu-chapter-stamp" style={{ borderColor: phase.tabColor }}>
         <span className="edu-chapter-num">{phase.chapterCode}</span>
         <span className="edu-chapter-sub">{phase.label}</span>
       </div>
 
-      <div className="edu-chapter-body">
-        <span className="edu-chapter-window" style={{ color: phase.tabColor }}>
-          {phase.window} · {phase.status.toUpperCase()}
-        </span>
-        <h3 className="edu-chapter-title">{phase.focusTitle}</h3>
-        <p className="edu-chapter-summary">{phase.focusSummary}</p>
-
-        <div className="edu-chapter-ruled-lines">
-          {phase.pillars.map((pillar) => (
-            <div key={pillar} className="edu-chapter-line-item">
-              <CheckCircle size={13} color={phase.tabColor} aria-hidden="true" />
-              <span>{pillar}</span>
-            </div>
-          ))}
+      <div className="edu-sketch-hero-wrap">
+        <EducationPlaceSketch phaseId={phase.id} />
+        <div className="edu-sketch-meta-block">
+          <span className="edu-chapter-window" style={{ color: phase.tabColor }}>
+            {phase.window} · {phase.status.toUpperCase()}
+          </span>
+          <h3 className="edu-sketch-place-title">{phase.focusTitle}</h3>
         </div>
       </div>
 
       <div className="edu-book-folio">
-        <span>GRIET · B.TECH CSE (AI &amp; ML)</span>
+        <span>
+          {phase.id === 'school-1-10'
+            ? 'GEETHA HIGH SCHOOL · CLASSES 1–10'
+            : phase.id === 'inter-11-12'
+              ? 'VERTEX JUNIOR COLLEGE · CLASSES 11–12'
+              : 'GRIET · B.TECH CSE (AI & ML)'}
+        </span>
         <span>{phase.chapterCode}</span>
       </div>
     </div>
   );
 
   const renderRightTracksPage = (phase: RunwayPhase) => {
+    if (phase.tracks.length === 0) {
+      return (
+        <div className="edu-book-page-inner edu-book-right-inner">
+          <div className="edu-right-head">
+            <span className="edu-right-kicker">
+              {phase.label} · ACADEMIC RECORD
+            </span>
+            <span className="edu-right-hint">
+              {spread < maxSpread ? 'Click page to turn →' : 'Final Chapter'}
+            </span>
+          </div>
+
+          <div className="edu-story-editorial-body">
+            <p className="edu-story-editorial-lead">{phase.focusSummary}</p>
+
+            <div className="edu-story-highlights-list">
+              {(phase.storyHighlights ?? []).map((item, idx) => (
+                <div key={item.heading} className="edu-story-highlight-row">
+                  <span className="edu-story-highlight-num" style={{ color: phase.tabColor }}>
+                    0{idx + 1}
+                  </span>
+                  <div className="edu-story-highlight-copy">
+                    <strong>{item.heading}</strong>
+                    <p>{item.detail}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="edu-book-folio">
+            <span>{phase.window}</span>
+            <span>0{RUNWAY_PHASES.findIndex((p) => p.id === phase.id) + 1}</span>
+          </div>
+        </div>
+      );
+    }
+
     const activeTrackId = selectedTracks[phase.id] ?? phase.tracks[0].id;
     const activeTrack =
       phase.tracks.find((t) => t.id === activeTrackId) ?? phase.tracks[0];
     const trackProjects = PROJECTS_DATA.filter((p) =>
       activeTrack.projectIds.includes(p.id)
     );
+    const showChapterInfoOnRight = phase.id !== 'btech-now';
 
     return (
       <div className="edu-book-page-inner edu-book-right-inner">
         <div className="edu-right-head">
-          <span className="edu-right-kicker">APPLIED TRACKS · {phase.label}</span>
+          <span className="edu-right-kicker">
+            {showChapterInfoOnRight ? `${phase.label} · OVERVIEW & TRACKS` : `APPLIED TRACKS · ${phase.label}`}
+          </span>
           <span className="edu-right-hint">
             {spread < maxSpread ? 'Click page to turn →' : 'Final Chapter'}
           </span>
         </div>
 
+        {showChapterInfoOnRight && (
+          <div className="edu-right-chapter-brief" onClick={(e) => e.stopPropagation()}>
+            <p className="edu-right-brief-summary">{phase.focusSummary}</p>
+            <div className="edu-right-brief-pillars">
+              {phase.pillars.map((pillar) => (
+                <span key={pillar} className="edu-right-brief-chip">
+                  <CheckCircle size={11} color={phase.tabColor} aria-hidden="true" />
+                  <span>{pillar}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div
-          className="edu-tracks-grid"
+          className={`edu-tracks-grid ${showChapterInfoOnRight ? 'is-compact-right' : ''}`}
           role="group"
           aria-label={`Applied tracks for ${phase.label}`}
           onClick={(e) => e.stopPropagation()}
@@ -348,11 +366,13 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
                   </span>
                   <span className="edu-track-card-title">{track.label}</span>
                 </div>
-                <ul className="edu-track-bullets">
-                  {track.bullets.map((b) => (
-                    <li key={b}>{b}</li>
-                  ))}
-                </ul>
+                {!showChapterInfoOnRight && (
+                  <ul className="edu-track-bullets">
+                    {track.bullets.map((b) => (
+                      <li key={b}>{b}</li>
+                    ))}
+                  </ul>
+                )}
               </button>
             );
           })}
@@ -444,16 +464,19 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
       )}
 
       <div className="edu-cover-plate">
-        <div className="edu-cover-plate-title">{RUNWAY_PHASES[0].focusTitle}</div>
-        <p className="edu-cover-plate-copy">{RUNWAY_PHASES[0].focusSummary}</p>
+        <div className="edu-cover-plate-title">{RUNWAY_PHASES[2].focusTitle}</div>
+        <p className="edu-cover-plate-copy">{RUNWAY_PHASES[2].focusSummary}</p>
       </div>
 
       <div className="edu-book-folio">
         <span>ACADEMIC EDITION · 2025–2029</span>
-        <span>01</span>
+        <span>03</span>
       </div>
     </div>
   );
+
+  const renderLeftPageForPhase = (phase: RunwayPhase) =>
+    phase.id === 'btech-now' ? renderDossierLeftPage() : renderLeftChapterPage(phase);
 
   const activePhase = RUNWAY_PHASES[spread] ?? RUNWAY_PHASES[0];
 
@@ -489,12 +512,12 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
             <div className="edu-book-boards" aria-hidden="true" />
             <div className="edu-book-ribbon" aria-hidden="true" />
 
-            {/* Base Left Page (Spread 0: Academic Dossier & GRIET ID Card) */}
+            {/* Base Left Page (Spread 0: Geetha High School) */}
             <div
               className="edu-book-base-left"
               onClick={spread > 0 ? turnBackward : undefined}
             >
-              {renderDossierLeftPage()}
+              {renderLeftPageForPhase(RUNWAY_PHASES[0])}
             </div>
 
             {/* Base Right Page (Spread 3: Final Chapter Right Page) */}
@@ -531,7 +554,7 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
                     className="edu-story-face edu-story-back"
                     onClick={turnBackward}
                   >
-                    {renderLeftChapterPage(nextPhase)}
+                    {renderLeftPageForPhase(nextPhase)}
                   </div>
                 </div>
               );
@@ -561,7 +584,7 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
 
             <div key={activePhase.id} className="edu-mobile-book-spread">
               <div className="edu-mobile-book-page edu-mobile-book-page-top">
-                {spread === 0 && primaryEdu ? (
+                {activePhase.id === 'btech-now' && primaryEdu ? (
                   <div className="edu-mobile-dossier">
                     <div className="edu-mobile-dossier-top">
                       <span className="edu-mobile-crest-pill">GRIET · {primaryEdu.period}</span>
@@ -584,6 +607,7 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
                       </span>
                       <span className="edu-mobile-roll-code">{activePhase.status}</span>
                     </div>
+                    <EducationPlaceSketch phaseId={activePhase.id} />
                     <h3 className="edu-mobile-degree">{activePhase.focusTitle}</h3>
                     <p className="edu-mobile-summary">{activePhase.focusSummary}</p>
                     <div className="edu-mobile-pillar-chips">
@@ -601,78 +625,97 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
               <div className="edu-mobile-book-crease" aria-hidden="true" />
 
               <div className="edu-mobile-book-page edu-mobile-book-page-bottom">
-                {(() => {
-                  const activeTrackId =
-                    selectedTracks[activePhase.id] ?? activePhase.tracks[0].id;
-                  const activeTrack =
-                    activePhase.tracks.find((t) => t.id === activeTrackId) ??
-                    activePhase.tracks[0];
-                  const trackProjects = PROJECTS_DATA.filter((p) =>
-                    activeTrack.projectIds.includes(p.id)
-                  );
-
-                  return (
-                    <div className="edu-mobile-tracks-wrap">
-                      <div className="edu-mobile-tracks-kicker">
-                        APPLIED TRACKS · TAP TO INSPECT
+                {activePhase.tracks.length === 0 ? (
+                  <div className="edu-story-highlights-list">
+                    {(activePhase.storyHighlights ?? []).map((item, idx) => (
+                      <div key={item.heading} className="edu-story-highlight-row">
+                        <span
+                          className="edu-story-highlight-num"
+                          style={{ color: activePhase.tabColor }}
+                        >
+                          0{idx + 1}
+                        </span>
+                        <div className="edu-story-highlight-copy">
+                          <strong>{item.heading}</strong>
+                          <p>{item.detail}</p>
+                        </div>
                       </div>
+                    ))}
+                  </div>
+                ) : (
+                  (() => {
+                    const activeTrackId =
+                      selectedTracks[activePhase.id] ?? activePhase.tracks[0].id;
+                    const activeTrack =
+                      activePhase.tracks.find((t) => t.id === activeTrackId) ??
+                      activePhase.tracks[0];
+                    const trackProjects = PROJECTS_DATA.filter((p) =>
+                      activeTrack.projectIds.includes(p.id)
+                    );
 
-                      <div
-                        className="edu-mobile-tracks-grid"
-                        role="group"
-                        aria-label={`Applied tracks for ${activePhase.label}`}
-                      >
-                        {activePhase.tracks.map((track, trackIdx) => {
-                          const isSelected = track.id === activeTrack.id;
-                          return (
-                            <button
-                              key={track.id}
-                              type="button"
-                              aria-pressed={isSelected}
-                              onClick={() =>
-                                setSelectedTracks((prev) => ({
-                                  ...prev,
-                                  [activePhase.id]: track.id,
-                                }))
-                              }
-                              className={`edu-mobile-track-pill ${isSelected ? 'is-selected' : ''}`}
-                              style={{ '--track-accent': track.accent } as React.CSSProperties}
-                            >
-                              <span className="edu-track-icon-box">
-                                {getTrackIcon(trackIdx, track.accent)}
+                    return (
+                      <div className="edu-mobile-tracks-wrap">
+                        <div className="edu-mobile-tracks-kicker">
+                          APPLIED TRACKS · TAP TO INSPECT
+                        </div>
+
+                        <div
+                          className="edu-mobile-tracks-grid"
+                          role="group"
+                          aria-label={`Applied tracks for ${activePhase.label}`}
+                        >
+                          {activePhase.tracks.map((track, trackIdx) => {
+                            const isSelected = track.id === activeTrack.id;
+                            return (
+                              <button
+                                key={track.id}
+                                type="button"
+                                aria-pressed={isSelected}
+                                onClick={() =>
+                                  setSelectedTracks((prev) => ({
+                                    ...prev,
+                                    [activePhase.id]: track.id,
+                                  }))
+                                }
+                                className={`edu-mobile-track-pill ${isSelected ? 'is-selected' : ''}`}
+                                style={{ '--track-accent': track.accent } as React.CSSProperties}
+                              >
+                                <span className="edu-track-icon-box">
+                                  {getTrackIcon(trackIdx, track.accent)}
+                                </span>
+                                <span className="edu-mobile-track-label">{track.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <div className="edu-mobile-spotlight">
+                          <p className="edu-mobile-spotlight-note">{activeTrack.note}</p>
+                          <div className="edu-mobile-spotlight-bullets">
+                            {activeTrack.bullets.map((b) => (
+                              <span key={b} className="edu-mobile-bullet-chip">
+                                {b}
                               </span>
-                              <span className="edu-mobile-track-label">{track.label}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      <div className="edu-mobile-spotlight">
-                        <p className="edu-mobile-spotlight-note">{activeTrack.note}</p>
-                        <div className="edu-mobile-spotlight-bullets">
-                          {activeTrack.bullets.map((b) => (
-                            <span key={b} className="edu-mobile-bullet-chip">
-                              {b}
-                            </span>
-                          ))}
-                        </div>
-                        <div className="edu-mini-shelf-links">
-                          {trackProjects.map((proj) => (
-                            <button
-                              key={proj.id}
-                              type="button"
-                              onClick={() => onOpenProjects?.(proj.id)}
-                              className="edu-mini-project-link"
-                            >
-                              <span>{proj.title}</span>
-                              <ArrowUpRight size={13} aria-hidden="true" />
-                            </button>
-                          ))}
+                            ))}
+                          </div>
+                          <div className="edu-mini-shelf-links">
+                            {trackProjects.map((proj) => (
+                              <button
+                                key={proj.id}
+                                type="button"
+                                onClick={() => onOpenProjects?.(proj.id)}
+                                className="edu-mini-project-link"
+                              >
+                                <span>{proj.title}</span>
+                                <ArrowUpRight size={13} aria-hidden="true" />
+                              </button>
+                            ))}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })()}
+                    );
+                  })()
+                )}
               </div>
             </div>
           </div>
@@ -703,7 +746,7 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
               ))}
             </div>
             <span className="edu-story-counter">
-              0{spread + 1} / 0{RUNWAY_PHASES.length}
+              0{spread + 1} / 0{RUNWAY_PHASES.length} · {activePhase.label}
             </span>
             <button
               type="button"
