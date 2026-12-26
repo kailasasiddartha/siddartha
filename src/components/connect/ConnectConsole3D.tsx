@@ -1,9 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import {
   CONSOLE_ACTIONS,
+  type ActiveArcadeState,
   type ConnectTopic,
   type ConsolePowerState,
+  type ConsoleScreenPalette,
   type ConsoleTriggerId,
+  type MiniSnakeState,
 } from './connectConsoleModel';
 import {
   createConnectConsoleController,
@@ -20,9 +23,19 @@ export interface ConnectConsole3DProps {
   projectTitle?: string;
   copyStatus: 'idle' | 'copied' | 'failed';
   reducedMotion: boolean;
+  screenPalette?: ConsoleScreenPalette;
+  showTopicPill?: boolean;
+  osdToast?: string | null;
+  snakeGame?: MiniSnakeState | null;
+  arcadeMenuIndex?: number | null;
+  arcadeGame?: ActiveArcadeState | null;
   onTogglePower: () => void;
   onMoveSelection: (delta: 1 | -1) => void;
   onCycleTopic: (delta: 1 | -1) => void;
+  onSideTopPress?: () => void;
+  onSideBottomPress?: () => void;
+  onSideWheelSpin?: () => void;
+  onScreenArcadeClick?: (u: number, v: number) => void;
   onTriggerAction: (actionId: ConsoleTriggerId) => void;
   onClearProjectHint: () => void;
   onContextLost: () => void;
@@ -70,6 +83,12 @@ export const ConnectConsole3D: React.FC<ConnectConsole3DProps> = (props) => {
     props.projectTitle,
     props.copyStatus,
     props.reducedMotion,
+    props.screenPalette,
+    props.showTopicPill,
+    props.osdToast,
+    props.snakeGame,
+    props.arcadeMenuIndex,
+    props.arcadeGame,
   ]);
 
   useEffect(() => {

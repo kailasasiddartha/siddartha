@@ -16,6 +16,8 @@ export type PressableControlKey =
 
 export type InteractiveTargetKey =
   | PressableControlKey
+  | 'side-top'
+  | 'side-bottom'
   | 'side-wheel'
   | 'screen'
   | 'body';

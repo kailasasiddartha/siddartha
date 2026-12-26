@@ -23,6 +23,20 @@ import {
   type ConsolePowerState,
   type ConsoleTriggerId,
 } from '../connect/connectConsoleModel';
+import {
+  ARCADE_GAMES,
+  ARCADE_H,
+  ARCADE_W,
+  BRICK_PAD_W,
+  PONG_PADDLE_H,
+  createArcadeGame,
+  getNextArcadeGameId,
+  hopFlappy,
+  stepArcadeGame,
+  turnSnakeDir,
+  type ActiveArcadeState,
+  type ArcadeGameId,
+} from '../connect/connectArcadeGames';
 
 export type { CollaborationArea };
 
@@ -40,7 +54,7 @@ interface ConnectSectionProps {
 const preloadConnectConsole3D = () => import('../connect/ConnectConsole3D');
 const LazyConnectConsole3D = React.lazy(preloadConnectConsole3D);
 
-const BOOT_DURATION_MS = 1100;
+const BOOT_DURATION_MS = 2100;
 
 function legacyCopy(text: string): boolean {
   const previousFocus = document.activeElement as HTMLElement | null;
@@ -137,8 +151,66 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
   const [observedTheme, setObservedTheme] = useState<'light' | 'dark'>(
     readDocumentTheme,
   );
+  // null = Contact menu, 0..3 = Arcade cartridge picker
+  const [arcadeMenuIndex, setArcadeMenuIndex] = useState<number | null>(null);
+  const [arcadeGame, setArcadeGame] = useState<ActiveArcadeState | null>(null);
+  const [isStageOnScreen, setIsStageOnScreen] = useState<boolean>(true);
+  const [osdToast, setOsdToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   const resolvedTheme = theme ?? observedTheme;
+
+  const showOsdToast = useCallback((text: string) => {
+    setOsdToast(text);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      toastTimerRef.current = null;
+      setOsdToast(null);
+    }, 1200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Track exact viewport visibility so active arcade game timers auto-pause off-screen
+  useEffect(() => {
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setIsStageOnScreen(entry.isIntersecting);
+        }
+      },
+      { rootMargin: '80px 0px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  // Lightweight fixed-interval game tick (ZERO RAF overhead; pauses when hidden/off-screen/gameOver)
+  const arcadeGameKind = arcadeGame?.kind ?? null;
+  const arcadeGameOver = arcadeGame?.data.gameOver ?? false;
+  useEffect(() => {
+    if (!arcadeGameKind || arcadeGameOver || powerState !== 'active' || !isStageOnScreen) {
+      return;
+    }
+    const meta = ARCADE_GAMES.find((g) => g.id === arcadeGameKind);
+    const tickMs = meta?.tickMs ?? 60;
+    const id = window.setInterval(() => {
+      if (document.hidden) return;
+      setArcadeGame((prev) => (prev ? stepArcadeGame(prev) : null));
+    }, tickMs);
+    return () => window.clearInterval(id);
+  }, [arcadeGameKind, arcadeGameOver, isStageOnScreen, powerState]);
 
   const cancelBootAnimation = useCallback(() => {
     if (bootRafRef.current !== null) {
@@ -287,7 +359,11 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
   );
 
   const putToSleep = useCallback(() => {
+    playTactileSound('poweroff');
     cancelBootAnimation();
+    setArcadeGame(null);
+    setArcadeMenuIndex(null);
+    setOsdToast(null);
     setPowerState('standby');
     setBootProgress(0);
     announceStatus('Console in standby');
@@ -305,6 +381,7 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
         return;
       }
 
+      playTactileSound('boot');
       setPowerState('booting');
       setBootProgress(0);
       const startTime = performance.now();
@@ -331,14 +408,179 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
     putToSleep();
   }, [announceStatus, cancelBootAnimation, powerState, putToSleep, reducedMotion]);
 
-  const handleMoveSelection = useCallback((delta: 1 | -1) => {
-    playTactileSound('detent');
-    setSelectedIndex((current) => moveConsoleSelection(current, delta));
+  const performArcadePrimaryAction = useCallback(() => {
+    setArcadeGame((prev) => {
+      if (!prev) return null;
+      if (prev.data.gameOver) {
+        playTactileSound('detent');
+        return createArcadeGame(prev.kind);
+      }
+      if (prev.kind === 'snake') {
+        playTactileSound('detent');
+        return { kind: 'snake', data: { ...prev.data, dir: turnSnakeDir(prev.data.dir, 'cw') } };
+      }
+      if (prev.kind === 'flappy') {
+        playTactileSound('detent');
+        return { kind: 'flappy', data: hopFlappy(prev.data) };
+      }
+      if (prev.kind === 'pong') {
+        // Smart one-button paddle assist: move toward the ball!
+        const targetDir: -1 | 1 =
+          prev.data.ballY < prev.data.playerY + PONG_PADDLE_H / 2 ? -1 : 1;
+        const maxPadY = ARCADE_H - PONG_PADDLE_H - 12;
+        return {
+          kind: 'pong',
+          data: {
+            ...prev.data,
+            playerY: Math.max(12, Math.min(maxPadY, prev.data.playerY + targetDir * 36)),
+          },
+        };
+      }
+      // bricks: nudge paddle smoothly toward incoming ball
+      const targetDir: -1 | 1 =
+        prev.data.ballX < prev.data.paddleX + BRICK_PAD_W / 2 ? -1 : 1;
+      const maxPadX = ARCADE_W - BRICK_PAD_W - 14;
+      return {
+        kind: 'bricks',
+        data: {
+          ...prev.data,
+          paddleX: Math.max(14, Math.min(maxPadX, prev.data.paddleX + targetDir * 44)),
+        },
+      };
+    });
   }, []);
 
-  const handleCycleTopic = useCallback((delta: 1 | -1) => {
-    setActiveTopic((current) => cycleConnectTopic(current, delta));
+  const launchArcadeGameByIndex = useCallback((idx: number) => {
+    const safeIdx = ((idx % ARCADE_GAMES.length) + ARCADE_GAMES.length) % ARCADE_GAMES.length;
+    const gameId: ArcadeGameId = ARCADE_GAMES[safeIdx].id;
+    playTactileSound('detent');
+    setArcadeMenuIndex(safeIdx);
+    setArcadeGame(createArcadeGame(gameId));
   }, []);
+
+  const handleMoveSelection = useCallback(
+    (delta: 1 | -1) => {
+      playTactileSound('detent');
+      if (arcadeGame) {
+        performArcadePrimaryAction();
+        return;
+      }
+      if (arcadeMenuIndex !== null) {
+        setArcadeMenuIndex((prev) =>
+          (((prev ?? 0) + delta) % ARCADE_GAMES.length + ARCADE_GAMES.length) %
+          ARCADE_GAMES.length,
+        );
+        return;
+      }
+      setSelectedIndex((current) => moveConsoleSelection(current, delta));
+    },
+    [arcadeGame, arcadeMenuIndex, performArcadePrimaryAction],
+  );
+
+  const handleCycleTopic = useCallback(
+    (delta: 1 | -1) => {
+      setActiveTopic((current) => {
+        const next = cycleConnectTopic(current, delta);
+        if (powerState === 'active' && !arcadeGame && arcadeMenuIndex === null) {
+          showOsdToast(`TOPIC: ${next.toUpperCase()}`);
+        }
+        return next;
+      });
+    },
+    [arcadeGame, arcadeMenuIndex, powerState, showOsdToast],
+  );
+
+  // Side Wheel (Knob): Opens Arcade picker and cycles through all 4 games
+  const handleSideWheelSpin = useCallback(() => {
+    playTactileSound('detent');
+    if (powerState === 'standby') {
+      handleTogglePower();
+      return;
+    }
+    if (powerState !== 'active') return;
+
+    if (arcadeGame) {
+      const nextId = getNextArcadeGameId(arcadeGame.kind, 1);
+      const nextIdx = ARCADE_GAMES.findIndex((g) => g.id === nextId);
+      setArcadeMenuIndex(nextIdx >= 0 ? nextIdx : 0);
+      setArcadeGame(createArcadeGame(nextId));
+      return;
+    }
+
+    if (arcadeMenuIndex === null) {
+      setArcadeMenuIndex(0);
+      return;
+    }
+
+    setArcadeMenuIndex((prev) => ((prev ?? 0) + 1) % ARCADE_GAMES.length);
+  }, [arcadeGame, arcadeMenuIndex, handleTogglePower, powerState]);
+
+  // First Side Button (Top Btn): OK / Open Arcade / Launch Game / Primary Action
+  const handleSideTopPress = useCallback(() => {
+    playTactileSound('detent');
+    if (powerState === 'standby') {
+      handleTogglePower();
+      return;
+    }
+    if (powerState !== 'active') return;
+
+    if (arcadeGame) {
+      performArcadePrimaryAction();
+      return;
+    }
+
+    if (arcadeMenuIndex !== null) {
+      launchArcadeGameByIndex(arcadeMenuIndex);
+      return;
+    }
+
+    setArcadeMenuIndex(0);
+  }, [
+    arcadeGame,
+    arcadeMenuIndex,
+    handleTogglePower,
+    launchArcadeGameByIndex,
+    performArcadePrimaryAction,
+    powerState,
+  ]);
+
+  // Second Side Button (Bottom Btn): Close Game -> Close Arcade -> Sleep Console
+  const handleSideBottomPress = useCallback(() => {
+    playTactileSound('detent');
+    if (powerState === 'standby') {
+      handleTogglePower();
+      return;
+    }
+    if (arcadeGame) {
+      setArcadeGame(null);
+      return;
+    }
+    if (arcadeMenuIndex !== null) {
+      setArcadeMenuIndex(null);
+      return;
+    }
+    putToSleep();
+  }, [arcadeGame, arcadeMenuIndex, handleTogglePower, powerState, putToSleep]);
+
+  const handleScreenArcadeClick = useCallback(
+    (u: number, v: number) => {
+      if (arcadeGame) {
+        performArcadePrimaryAction();
+        return;
+      }
+      if (arcadeMenuIndex !== null) {
+        // Map OLED top-down coordinates to the 2x2 cartridge picker grid
+        const x = u * 1024;
+        const y = (1 - v) * 768;
+        if (x >= 84 && x <= 940 && y >= 140 && y <= 644) {
+          const col = x < 512 ? 0 : 1;
+          const row = y < 392 ? 0 : 1;
+          launchArcadeGameByIndex(row * 2 + col);
+        }
+      }
+    },
+    [arcadeGame, arcadeMenuIndex, launchArcadeGameByIndex, performArcadePrimaryAction],
+  );
 
   const handleClearProjectHint = useCallback(() => {
     setActiveTopic(resolveClearHintState());
@@ -370,20 +612,257 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
     [handleCopyEmail, mailDraft.mailtoHref],
   );
 
+  // Global keyboard support strictly while Arcade menu or a game is active
+  // so Arrow keys, Space, Enter, and Escape work immediately without refocusing the div.
+  useEffect(() => {
+    if (powerState !== 'active' || (arcadeGame === null && arcadeMenuIndex === null)) {
+      return;
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (arcadeGame) {
+          setArcadeGame(null);
+        } else {
+          setArcadeMenuIndex(null);
+        }
+        return;
+      }
+
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        if (arcadeGame) {
+          performArcadePrimaryAction();
+        } else if (arcadeMenuIndex !== null) {
+          launchArcadeGameByIndex(arcadeMenuIndex);
+        }
+        return;
+      }
+
+      if (arcadeGame) {
+        if (arcadeGame.kind === 'snake') {
+          const dirMap: Record<string, 'up' | 'down' | 'left' | 'right'> = {
+            ArrowUp: 'up',
+            ArrowDown: 'down',
+            ArrowLeft: 'left',
+            ArrowRight: 'right',
+          };
+          const opp: Record<string, string> = {
+            up: 'down',
+            down: 'up',
+            left: 'right',
+            right: 'left',
+          };
+          const nextDir = dirMap[event.key];
+          if (nextDir) {
+            event.preventDefault();
+            setArcadeGame((prev) =>
+              prev && prev.kind === 'snake' && prev.data.dir !== opp[nextDir]
+                ? { kind: 'snake', data: { ...prev.data, dir: nextDir } }
+                : prev,
+            );
+          }
+        } else if (arcadeGame.kind === 'pong') {
+          if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+            event.preventDefault();
+            const dir: -1 | 1 = event.key === 'ArrowUp' ? -1 : 1;
+            setArcadeGame((prev) =>
+              prev && prev.kind === 'pong'
+                ? { kind: 'pong', data: { ...prev.data, playerDir: dir } }
+                : prev,
+            );
+          }
+        } else if (arcadeGame.kind === 'bricks') {
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            const dir: -1 | 1 = event.key === 'ArrowLeft' ? -1 : 1;
+            setArcadeGame((prev) =>
+              prev && prev.kind === 'bricks'
+                ? { kind: 'bricks', data: { ...prev.data, paddleDir: dir } }
+                : prev,
+            );
+          }
+        } else if (arcadeGame.kind === 'flappy' && event.key === 'ArrowUp') {
+          event.preventDefault();
+          setArcadeGame((prev) =>
+            prev && prev.kind === 'flappy'
+              ? { kind: 'flappy', data: hopFlappy(prev.data) }
+              : prev,
+          );
+        }
+        return;
+      }
+
+      if (arcadeMenuIndex !== null) {
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+          event.preventDefault();
+          handleSideWheelSpin();
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          playTactileSound('detent');
+          setArcadeMenuIndex(
+            (prev) => ((prev ?? 0) - 1 + ARCADE_GAMES.length) % ARCADE_GAMES.length,
+          );
+        }
+      }
+    };
+
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+        setArcadeGame((prev) =>
+          prev && prev.kind === 'pong'
+            ? { kind: 'pong', data: { ...prev.data, playerDir: 0 } }
+            : prev,
+        );
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        setArcadeGame((prev) =>
+          prev && prev.kind === 'bricks'
+            ? { kind: 'bricks', data: { ...prev.data, paddleDir: 0 } }
+            : prev,
+        );
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [
+    arcadeGame,
+    arcadeMenuIndex,
+    handleSideWheelSpin,
+    launchArcadeGameByIndex,
+    performArcadePrimaryAction,
+    powerState,
+  ]);
+
   const handleStageKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return;
+
+    // While Arcade menu or a game is active, the single window key listener handles input cleanly
+    if (powerState === 'active' && (arcadeGame !== null || arcadeMenuIndex !== null)) {
+      return;
+    }
 
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       if (powerState === 'standby') {
         handleTogglePower();
-      } else if (powerState === 'active') {
+        return;
+      }
+      if (arcadeGame) {
+        performArcadePrimaryAction();
+        return;
+      }
+      if (arcadeMenuIndex !== null) {
+        launchArcadeGameByIndex(arcadeMenuIndex);
+        return;
+      }
+      if (powerState === 'active') {
         const action = CONSOLE_ACTIONS[selectedIndex];
         if (action) {
           handleTriggerAction(action.id);
         }
       }
       return;
+    }
+
+    if (arcadeGame && powerState === 'active') {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setArcadeGame(null);
+        return;
+      }
+      if (arcadeGame.kind === 'snake') {
+        const dirMap: Record<string, 'up' | 'down' | 'left' | 'right'> = {
+          ArrowUp: 'up',
+          ArrowDown: 'down',
+          ArrowLeft: 'left',
+          ArrowRight: 'right',
+        };
+        const opp: Record<string, string> = {
+          up: 'down',
+          down: 'up',
+          left: 'right',
+          right: 'left',
+        };
+        const nextDir = dirMap[event.key];
+        if (nextDir) {
+          event.preventDefault();
+          setArcadeGame((prev) =>
+            prev && prev.kind === 'snake' && prev.data.dir !== opp[nextDir]
+              ? { kind: 'snake', data: { ...prev.data, dir: nextDir } }
+              : prev,
+          );
+          return;
+        }
+      } else if (arcadeGame.kind === 'pong') {
+        if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+          event.preventDefault();
+          const dir: -1 | 1 = event.key === 'ArrowUp' ? -1 : 1;
+          setArcadeGame((prev) =>
+            prev && prev.kind === 'pong'
+              ? { kind: 'pong', data: { ...prev.data, playerDir: dir } }
+              : prev,
+          );
+          return;
+        }
+      } else if (arcadeGame.kind === 'bricks') {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          const dir: -1 | 1 = event.key === 'ArrowLeft' ? -1 : 1;
+          setArcadeGame((prev) =>
+            prev && prev.kind === 'bricks'
+              ? { kind: 'bricks', data: { ...prev.data, paddleDir: dir } }
+              : prev,
+          );
+          return;
+        }
+      } else if (arcadeGame.kind === 'flappy') {
+        if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          setArcadeGame((prev) =>
+            prev && prev.kind === 'flappy'
+              ? { kind: 'flappy', data: hopFlappy(prev.data) }
+              : prev,
+          );
+          return;
+        }
+      }
+    }
+
+    if (arcadeMenuIndex !== null && powerState === 'active') {
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+        event.preventDefault();
+        handleSideWheelSpin();
+        return;
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        playTactileSound('detent');
+        setArcadeMenuIndex((prev) => ((prev ?? 0) - 1 + ARCADE_GAMES.length) % ARCADE_GAMES.length);
+        return;
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setArcadeMenuIndex(null);
+        return;
+      }
     }
 
     if (event.key === 'ArrowUp') {
@@ -514,8 +993,24 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
             data-state={powerState}
             tabIndex={0}
             role="region"
-            aria-label="Interactive 3D contact console. Press Enter or Space to toggle power or activate the selected action, Up and Down arrows to select an action, Left and Right arrows to cycle collaboration topic, and Escape to put to sleep."
+            aria-label="Interactive 3D contact console with built-in retro arcade. Spin the side wheel to change games, press top side button for OK or play, bottom side button to close, or use arrow keys."
             onKeyDown={handleStageKeyDown}
+            onKeyUp={(e) => {
+              if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                setArcadeGame((prev) =>
+                  prev && prev.kind === 'pong'
+                    ? { kind: 'pong', data: { ...prev.data, playerDir: 0 } }
+                    : prev,
+                );
+              }
+              if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                setArcadeGame((prev) =>
+                  prev && prev.kind === 'bricks'
+                    ? { kind: 'bricks', data: { ...prev.data, paddleDir: 0 } }
+                    : prev,
+                );
+              }
+            }}
           >
             {shouldRender3D ? (
               shouldMount3D ? (
@@ -533,9 +1028,16 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
                       projectTitle={connectHint?.projectTitle}
                       copyStatus={copyStatus}
                       reducedMotion={reducedMotion}
+                      osdToast={osdToast}
+                      arcadeMenuIndex={arcadeMenuIndex}
+                      arcadeGame={arcadeGame}
                       onTogglePower={handleTogglePower}
                       onMoveSelection={handleMoveSelection}
                       onCycleTopic={handleCycleTopic}
+                      onSideTopPress={handleSideTopPress}
+                      onSideBottomPress={handleSideBottomPress}
+                      onSideWheelSpin={handleSideWheelSpin}
+                      onScreenArcadeClick={handleScreenArcadeClick}
                       onTriggerAction={handleTriggerAction}
                       onClearProjectHint={handleClearProjectHint}
                       onContextLost={() => setWebglAvailable(false)}
@@ -563,6 +1065,11 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
               </span>
             </button>
           </div>
+
+          <p className="connect-arcade-hint">
+            <strong>WHEEL:</strong> CHANGE GAME · <strong>TOP BTN:</strong> OK / PLAY ·{' '}
+            <strong>BOT BTN:</strong> CLOSE
+          </p>
 
           <div className="visually-hidden">
             <a href={mailDraft.mailtoHref}>Send Email</a>

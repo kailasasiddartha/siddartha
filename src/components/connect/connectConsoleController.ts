@@ -4,11 +4,15 @@ import {
   SCREEN_HEIGHT,
   SCREEN_WIDTH,
   hitTestScreenUv,
+  renderConsolePowerOff,
   renderConsoleScreen,
+  type ActiveArcadeState,
   type ConnectTopic,
   type ConsoleActionId,
   type ConsolePowerState,
+  type ConsoleScreenPalette,
   type ConsoleTriggerId,
+  type MiniSnakeState,
 } from './connectConsoleModel';
 import {
   CAMERA_FOV_DEG,
@@ -18,7 +22,6 @@ import {
   STANDBY_PITCH,
   STANDBY_ROLL,
   STANDBY_YAW,
-  THROTTLED_FRAME_MS,
   YAW_MAX,
   clamp,
   clampDragYawOffset,
@@ -46,9 +49,19 @@ export interface ConnectConsoleControllerProps {
   projectTitle?: string;
   copyStatus: 'idle' | 'copied' | 'failed';
   reducedMotion: boolean;
+  screenPalette?: ConsoleScreenPalette;
+  showTopicPill?: boolean;
+  osdToast?: string | null;
+  snakeGame?: MiniSnakeState | null;
+  arcadeMenuIndex?: number | null;
+  arcadeGame?: ActiveArcadeState | null;
   onTogglePower: () => void;
   onMoveSelection: (delta: 1 | -1) => void;
   onCycleTopic: (delta: 1 | -1) => void;
+  onSideTopPress?: () => void;
+  onSideBottomPress?: () => void;
+  onSideWheelSpin?: () => void;
+  onScreenArcadeClick?: (u: number, v: number) => void;
   onTriggerAction: (actionId: ConsoleTriggerId) => void;
   onClearProjectHint: () => void;
   onContextLost: () => void;
@@ -76,6 +89,7 @@ function resolveCursor(
   powerState: ConsolePowerState,
   hoveredActionId: ConsoleActionId | null,
   hoveredClearProject: boolean,
+  hasArcadeActive: boolean,
 ): string {
   if (isDragging) return 'grabbing';
   if (!hoveredTarget) return 'default';
@@ -85,6 +99,7 @@ function resolveCursor(
   if (hoveredTarget === 'screen') {
     const hasClickableTarget =
       powerState === 'standby' ||
+      hasArcadeActive ||
       (powerState === 'active' &&
         (hoveredActionId !== null || hoveredClearProject));
     return hasClickableTarget ? 'pointer' : 'grab';
@@ -93,14 +108,54 @@ function resolveCursor(
 }
 
 function isPressableControl(key: InteractiveTargetKey): key is PressableControlKey {
-  return key !== 'screen' && key !== 'body' && key !== 'side-wheel';
+  return (
+    key !== 'screen' &&
+    key !== 'body' &&
+    key !== 'side-wheel' &&
+    key !== 'side-top' &&
+    key !== 'side-bottom'
+  );
 }
 
 function dispatchConsoleClick(
   hit: HitResult,
   current: ConnectConsoleControllerProps,
   triggerButtonPress: (key: PressableControlKey, depth?: number) => void,
+  triggerSidePress: (which: 'top' | 'bottom') => void,
+  spinSideWheel: () => void,
 ): void {
+  if (hit.key === 'side-top') {
+    triggerSidePress('top');
+    if (current.onSideTopPress) {
+      current.onSideTopPress();
+    } else {
+      current.onTogglePower();
+    }
+    return;
+  }
+
+  if (hit.key === 'side-bottom') {
+    triggerSidePress('bottom');
+    if (current.onSideBottomPress) {
+      current.onSideBottomPress();
+    } else {
+      current.onTogglePower();
+    }
+    return;
+  }
+
+  if (hit.key === 'side-wheel') {
+    spinSideWheel();
+    if (current.powerState === 'standby') {
+      current.onTogglePower();
+    } else if (current.onSideWheelSpin) {
+      current.onSideWheelSpin();
+    } else {
+      current.onCycleTopic(1);
+    }
+    return;
+  }
+
   if (hit.key === 'power') {
     triggerButtonPress('power');
     current.onTogglePower();
@@ -153,11 +208,23 @@ function dispatchConsoleClick(
       triggerButtonPress('dial');
       current.onMoveSelection(1);
       break;
-    case 'side-wheel':
-      current.onCycleTopic(1);
-      break;
     case 'screen': {
       if (!hit.uv) break;
+      if (
+        (current.arcadeGame || typeof current.arcadeMenuIndex === 'number') &&
+        current.onScreenArcadeClick
+      ) {
+        current.onScreenArcadeClick(hit.uv.x, hit.uv.y);
+        break;
+      }
+      // Clicking the bottom-right "SIDE WHEEL → 4 GAMES" footer bar opens Arcade directly
+      const sx = hit.uv.x * SCREEN_WIDTH;
+      const sy = (1 - hit.uv.y) * SCREEN_HEIGHT;
+      if (sx >= 560 && sy >= 680 && current.onSideWheelSpin) {
+        spinSideWheel();
+        current.onSideWheelSpin();
+        break;
+      }
       const screenHit = hitTestScreenUv(
         hit.uv.x,
         hit.uv.y,
@@ -310,6 +377,9 @@ export function createConnectConsoleController(
   const {
     consoleGroup,
     dialGroup,
+    sideWheelGroup,
+    sideTopMotion,
+    sideBotMotion,
     glassMesh,
     usbPlugGroup,
     cableMesh,
@@ -317,6 +387,10 @@ export function createConnectConsoleController(
     raycastTargets,
     controlMotion,
   } = buildConsoleHardwareRig(scene, materials, track);
+
+  let sideWheelAngle = 0;
+  let targetSideWheelAngle = 0;
+  let sideWheelVel = 0;
 
   let yaw = getProps().powerState === 'standby' ? STANDBY_YAW : 0;
   let pitch = getProps().powerState === 'standby' ? STANDBY_PITCH : 0;
@@ -364,6 +438,13 @@ export function createConnectConsoleController(
   let needsRender = true;
   let lastCablePoseKey = '';
   const STANDBY_OLED_MS = 85;
+  const BOOT_OLED_FRAME_MS = 16;
+  const SLEEP_COLLAPSE_MS = 260;
+
+  let lastPowerState: ConsolePowerState = getProps().powerState;
+  let sleepCollapseStartMs = 0;
+  let bodyKickY = 0;
+  let bodyKickVelY = 0;
 
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
@@ -382,6 +463,12 @@ export function createConnectConsoleController(
       hoveredClearProject:
         current.powerState === 'active' ? hoveredClearProject : false,
       pulsePhase,
+      screenPalette: current.screenPalette,
+      showTopicPill: current.showTopicPill,
+      osdToast: current.osdToast,
+      snakeGame: current.snakeGame,
+      arcadeMenuIndex: current.arcadeMenuIndex,
+      arcadeGame: current.arcadeGame,
     });
     screenTexture.needsUpdate = true;
     lastRenderedBoot = current.bootProgress;
@@ -389,12 +476,16 @@ export function createConnectConsoleController(
   };
 
   const syncCursor = (): void => {
+    const current = getProps();
+    const hasArcadeActive =
+      Boolean(current.arcadeGame) || typeof current.arcadeMenuIndex === 'number';
     canvas.style.cursor = resolveCursor(
       isDragging,
       hoveredTarget,
-      getProps().powerState,
+      current.powerState,
       hoveredActionId,
       hoveredClearProject,
+      hasArcadeActive,
     );
   };
 
@@ -453,6 +544,25 @@ export function createConnectConsoleController(
       lastTickMs = 0;
     }
     scheduleFrame();
+  };
+
+  const triggerSidePress = (which: 'top' | 'bottom'): void => {
+    const motion = which === 'top' ? sideTopMotion : sideBotMotion;
+    if (getProps().reducedMotion) {
+      motion.offsetX = 0;
+      motion.velX = 0;
+      motion.target.position.x = motion.restX;
+      return;
+    }
+    motion.offsetX = -0.044;
+    motion.velX = 0;
+    motion.target.position.x = motion.restX + motion.offsetX;
+    wakeLoop();
+  };
+
+  const spinSideWheel = (): void => {
+    targetSideWheelAngle += Math.PI / 3;
+    wakeLoop();
   };
 
   const triggerButtonPress = (key: PressableControlKey, depth = -0.024): void => {
@@ -541,6 +651,21 @@ export function createConnectConsoleController(
       dialAngle = dialStep.value;
       dialVel = dialStep.velocity;
 
+      const sideTopStep = stepSpring(sideTopMotion.offsetX, sideTopMotion.velX, 0, 340, 26, dt);
+      sideTopMotion.offsetX = sideTopStep.value;
+      sideTopMotion.velX = sideTopStep.velocity;
+      sideTopMotion.target.position.x = sideTopMotion.restX + sideTopMotion.offsetX;
+
+      const sideBotStep = stepSpring(sideBotMotion.offsetX, sideBotMotion.velX, 0, 340, 26, dt);
+      sideBotMotion.offsetX = sideBotStep.value;
+      sideBotMotion.velX = sideBotStep.velocity;
+      sideBotMotion.target.position.x = sideBotMotion.restX + sideBotMotion.offsetX;
+
+      const sideWheelStep = stepSpring(sideWheelAngle, sideWheelVel, targetSideWheelAngle, 220, 20, dt);
+      sideWheelAngle = sideWheelStep.value;
+      sideWheelVel = sideWheelStep.velocity;
+      sideWheelGroup.rotation.x = sideWheelAngle;
+
       const buttonsActive = stepButtonSprings(
         controlMotion,
         pressedControl,
@@ -552,6 +677,9 @@ export function createConnectConsoleController(
         !pitchStep.settled ||
         !rollStep.settled ||
         !dialStep.settled ||
+        !sideTopStep.settled ||
+        !sideBotStep.settled ||
+        !sideWheelStep.settled ||
         buttonsActive
       ) {
         springsActive = true;
@@ -559,9 +687,24 @@ export function createConnectConsoleController(
       }
     }
 
+    let kickOffsetY = 0;
+    if (current.reducedMotion) {
+      bodyKickY = 0;
+      bodyKickVelY = 0;
+    } else if (bodyKickY !== 0 || bodyKickVelY !== 0) {
+      const kickStep = stepSpring(bodyKickY, bodyKickVelY, 0, 260, 18, dt);
+      bodyKickY = kickStep.value;
+      bodyKickVelY = kickStep.velocity;
+      kickOffsetY = bodyKickY;
+      if (!kickStep.settled) {
+        springsActive = true;
+        needsRender = true;
+      }
+    }
+
     consoleGroup.position.y = current.reducedMotion
       ? 0
-      : Math.sin(now * 0.0016) * 0.026;
+      : Math.sin(now * 0.0016) * 0.026 + kickOffsetY;
     consoleGroup.rotation.set(pitch, yaw, roll);
     dialGroup.rotation.z = dialAngle;
     const isPlugged = current.powerState !== 'standby';
@@ -579,7 +722,22 @@ export function createConnectConsoleController(
       }
     }
     usbPlugGroup.position.y = plugOffsetY;
-    glassMesh.visible = !isPlugged;
+    // Keep live tilt-reactive optical glass mounted; transition uActive smoothly between standby (0) and active (1)
+    const glassMat = glassMesh.material as THREE.ShaderMaterial;
+    const uActive = glassMat.uniforms?.uActive;
+    if (uActive) {
+      const targetActive = isPlugged ? 1 : 0;
+      if (current.reducedMotion) {
+        uActive.value = targetActive;
+      } else if (Math.abs(uActive.value - targetActive) > 0.004) {
+        uActive.value += (targetActive - uActive.value) * Math.min(1, dt * 8);
+        springsActive = true;
+        needsRender = true;
+      } else {
+        uActive.value = targetActive;
+      }
+    }
+    glassMesh.visible = true;
     const isPlugVisible = isPlugged || plugOffsetY > UNPLUGGED_OFFSET_Y + 0.04;
     usbPlugGroup.visible = isPlugVisible;
     cableMesh.visible = isPlugVisible;
@@ -590,6 +748,29 @@ export function createConnectConsoleController(
     const needsStandbyPulse =
       current.powerState === 'standby' && !current.reducedMotion;
     const isBooting = current.powerState === 'booting' && !current.reducedMotion;
+    const isSleepCollapsing =
+      current.powerState === 'standby' &&
+      !current.reducedMotion &&
+      sleepCollapseStartMs > 0;
+
+    if (isSleepCollapsing) {
+      const collapseP = (now - sleepCollapseStartMs) / SLEEP_COLLAPSE_MS;
+      if (collapseP < 1) {
+        renderConsolePowerOff(screenCtx, collapseP);
+        screenTexture.needsUpdate = true;
+        needsRender = true;
+        renderer.render(scene, camera);
+        needsRender = false;
+        scheduleFrame();
+        return;
+      }
+      sleepCollapseStartMs = 0;
+      redrawOled(0.5);
+      renderer.render(scene, camera);
+      needsRender = false;
+      scheduleFrame();
+      return;
+    }
 
     if (springsActive || isDragging) {
       if (needsStandbyPulse && now - lastThrottledRenderMs >= STANDBY_OLED_MS) {
@@ -598,7 +779,7 @@ export function createConnectConsoleController(
       } else if (
         isBooting &&
         lastRenderedBoot !== current.bootProgress &&
-        now - lastBootDrawMs >= THROTTLED_FRAME_MS
+        now - lastBootDrawMs >= BOOT_OLED_FRAME_MS
       ) {
         lastBootDrawMs = now;
         redrawOled();
@@ -612,7 +793,7 @@ export function createConnectConsoleController(
     }
 
     if (needsStandbyPulse || isBooting) {
-      const intervalMs = needsStandbyPulse ? STANDBY_OLED_MS : THROTTLED_FRAME_MS;
+      const intervalMs = needsStandbyPulse ? STANDBY_OLED_MS : BOOT_OLED_FRAME_MS;
       if (now - lastThrottledRenderMs >= intervalMs) {
         lastThrottledRenderMs = now;
         if (needsStandbyPulse) {
@@ -826,8 +1007,16 @@ export function createConnectConsoleController(
   const handlePointerUp = (event: PointerEvent): void => {
     if (activePointerId !== event.pointerId) return;
 
-    const wasClick = maxTravelPx < DRAG_THRESHOLD_PX;
     const hit = raycastAtClientPoint(event.clientX, event.clientY);
+    const hitTolerance =
+      hit &&
+      (hit.key === 'side-wheel' ||
+        hit.key === 'side-top' ||
+        hit.key === 'side-bottom' ||
+        hit.key === 'dial')
+        ? 14
+        : DRAG_THRESHOLD_PX;
+    const wasClick = maxTravelPx < hitTolerance;
 
     if (event.pointerType === 'touch') {
       hoverParallaxX = 0;
@@ -842,7 +1031,13 @@ export function createConnectConsoleController(
     }
 
     if (wasClick && hit) {
-      dispatchConsoleClick(hit, getProps(), triggerButtonPress);
+      dispatchConsoleClick(
+        hit,
+        getProps(),
+        triggerButtonPress,
+        triggerSidePress,
+        spinSideWheel,
+      );
     }
   };
 
@@ -939,13 +1134,45 @@ export function createConnectConsoleController(
       );
 
       const now = performance.now();
+      const prevPower = lastPowerState;
+      lastPowerState = current.powerState;
+
+      if (prevPower === 'standby' && current.powerState === 'booting' && !current.reducedMotion) {
+        sleepCollapseStartMs = 0;
+        bodyKickY = 0.032;
+        bodyKickVelY = 0.42;
+      } else if (prevPower !== 'standby' && current.powerState === 'standby') {
+        if (!current.reducedMotion) {
+          sleepCollapseStartMs = now;
+          bodyKickY = -0.022;
+          bodyKickVelY = -0.18;
+          renderConsolePowerOff(screenCtx, 0);
+          screenTexture.needsUpdate = true;
+          needsRender = true;
+          wakeLoop();
+          return;
+        }
+        sleepCollapseStartMs = 0;
+      } else if (current.powerState === 'active') {
+        sleepCollapseStartMs = 0;
+      }
+
+      if (
+        sleepCollapseStartMs > 0 &&
+        current.powerState === 'standby' &&
+        !current.reducedMotion
+      ) {
+        wakeLoop();
+        return;
+      }
+
       const isContinuousBoot =
         current.powerState === 'booting' &&
         !current.reducedMotion &&
         current.bootProgress > 0 &&
         current.bootProgress < 1;
 
-      if (!isContinuousBoot || now - lastBootDrawMs >= THROTTLED_FRAME_MS) {
+      if (!isContinuousBoot || now - lastBootDrawMs >= BOOT_OLED_FRAME_MS) {
         lastBootDrawMs = now;
         redrawOled(current.reducedMotion ? 0.5 : (now % 2400) / 2400);
       }

@@ -53,6 +53,7 @@ React 18 + TypeScript + Vite + Three.js portfolio application.
   - `SwarmRebuildOverlay.tsx` — Swarm rebuild overlay effect.
 - **3D Connect Console (`src/components/connect/`)**
   - `ConnectConsole3D.tsx` — Three.js 3D console React wrapper.
+  - `connectArcadeGames.ts` — Pure, zero-DOM engines for the 4 built-in handheld mini-games (`KS-SNAKE`, `PONG DUEL`, `BRICK BREAK`, `ORBIT HOP`).
   - `connectConsoleController.ts` — Console interaction & animation controller.
   - `connectConsoleHardware.ts` — 3D hardware mesh builders.
   - `connectConsoleModel.ts` — Console state/model logic.
@@ -61,6 +62,7 @@ React 18 + TypeScript + Vite + Three.js portfolio application.
 ## Tests (`tests/`)
 
 - `tests/connectConsoleModel.test.ts` — Unit tests for `connectConsoleModel.ts`.
+- `tests/connectArcadeGames.test.ts` — Unit tests for the 4 built-in retro arcade mini-games.
 - `tests/connectConsoleRig.test.ts` — Unit tests for `connectConsoleRig.ts`.
 - `tests/connectSectionFallback.test.ts` — Unit tests for WebGL detection and project-hint state helpers.
 - `tests/heroEditions.test.ts` — Unit tests for the 4-Edition hero model, polarity alternation, and project references.

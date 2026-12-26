@@ -106,6 +106,49 @@ export type ScreenHitResult =
   | { type: 'toggle-page' }
   | null;
 
+import {
+  ARCADE_GAMES,
+  ARCADE_H,
+  ARCADE_W,
+  BRICK_BALL_R,
+  BRICK_PAD_H,
+  BRICK_PAD_W,
+  FLAPPY_GAP_H,
+  FLAPPY_GATE_W,
+  FLAPPY_PLAYER_R,
+  FLAPPY_PLAYER_X,
+  PONG_BALL_R,
+  PONG_PADDLE_H,
+  PONG_PADDLE_W,
+  SNAKE_COLS,
+  SNAKE_ROWS,
+  createInitialSnakeState,
+  spawnSnakeFood,
+  stepMiniSnake,
+  turnSnakeDir,
+  type ActiveArcadeState,
+  type BrickBreakState,
+  type FlappyState,
+  type MiniSnakePoint,
+  type MiniSnakeState,
+  type PongState,
+} from './connectArcadeGames';
+
+export {
+  SNAKE_COLS,
+  SNAKE_ROWS,
+  createInitialSnakeState,
+  spawnSnakeFood,
+  stepMiniSnake,
+  turnSnakeDir,
+  type ActiveArcadeState,
+  type MiniSnakePoint,
+  type MiniSnakeState,
+};
+
+export type ConsoleControlMode = 'hardware' | 'arcade' | 'navigation';
+export type ConsoleScreenPalette = 'cream' | 'arcade' | 'orange';
+
 export interface ConsoleScreenRenderParams {
   powerState: ConsolePowerState;
   bootProgress: number;
@@ -117,6 +160,12 @@ export interface ConsoleScreenRenderParams {
   hoveredActionId?: ConsoleActionId | null;
   hoveredClearProject?: boolean;
   pulsePhase?: number;
+  screenPalette?: ConsoleScreenPalette;
+  showTopicPill?: boolean;
+  osdToast?: string | null;
+  snakeGame?: MiniSnakeState | null;
+  arcadeMenuIndex?: number | null;
+  arcadeGame?: ActiveArcadeState | null;
 }
 
 const FONT_SANS =
@@ -356,9 +405,174 @@ function drawStandbyState(
   ctx: CanvasRenderingContext2D,
   _pulsePhase: number | undefined,
 ): void {
-  // Deep glossy black glass surface when powered off
-  ctx.fillStyle = '#090A0D';
+  // Deep true-OLED obsidian glass with faint upper-right optical depth falloff
+  ctx.fillStyle = '#030406';
   ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+  const depthGrad = ctx.createRadialGradient(
+    SCREEN_WIDTH * 0.78,
+    SCREEN_HEIGHT * 0.16,
+    24,
+    SCREEN_WIDTH * 0.52,
+    SCREEN_HEIGHT * 0.48,
+    SCREEN_WIDTH * 0.85,
+  );
+  depthGrad.addColorStop(0, '#0C0F15');
+  depthGrad.addColorStop(0.42, '#06080C');
+  depthGrad.addColorStop(1, '#020305');
+  ctx.fillStyle = depthGrad;
+  ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+}
+
+function easeOutCubic(t: number): number {
+  const c = clamp01(t);
+  return 1 - Math.pow(1 - c, 3);
+}
+
+function easeOutBack(t: number): number {
+  const c = clamp01(t);
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(c - 1, 3) + c1 * Math.pow(c - 1, 2);
+}
+
+function easeInOutCubic(t: number): number {
+  const c = clamp01(t);
+  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+}
+
+const BOOT_SPARKS: readonly {
+  angle: number;
+  dist: number;
+  size: number;
+  color: string;
+}[] = [
+  { angle: -2.65, dist: 195, size: 11, color: '#FF4D1A' },
+  { angle: -2.1, dist: 165, size: 8, color: '#FFFDF9' },
+  { angle: -1.45, dist: 185, size: 9, color: '#FF825C' },
+  { angle: -0.92, dist: 170, size: 12, color: '#FF4D1A' },
+  { angle: -0.35, dist: 215, size: 8, color: '#34D399' },
+  { angle: 0.18, dist: 190, size: 11, color: '#FFFDF9' },
+  { angle: 0.62, dist: 175, size: 9, color: '#FF4D1A' },
+  { angle: 1.12, dist: 160, size: 10, color: '#FF825C' },
+  { angle: 1.85, dist: 178, size: 8, color: '#FFFDF9' },
+  { angle: 2.38, dist: 192, size: 11, color: '#FF4D1A' },
+  { angle: 2.86, dist: 184, size: 9, color: '#34D399' },
+  { angle: 3.12, dist: 212, size: 8, color: '#FF825C' },
+];
+
+function drawCrtScanlines(ctx: CanvasRenderingContext2D, alpha: number): void {
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+  for (let y = 0; y < SCREEN_HEIGHT; y += 8) {
+    ctx.fillRect(0, y, SCREEN_WIDTH, 2);
+  }
+  ctx.restore();
+}
+
+function drawViewfinderCorners(
+  ctx: CanvasRenderingContext2D,
+  inset: number,
+  arm: number,
+  color: string,
+  alpha: number,
+): void {
+  if (alpha <= 0) return;
+  const r = SCREEN_WIDTH - inset;
+  const b = SCREEN_HEIGHT - inset;
+  ctx.save();
+  ctx.globalAlpha = clamp01(alpha);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'square';
+
+  // Top-left
+  ctx.beginPath();
+  ctx.moveTo(inset, inset + arm);
+  ctx.lineTo(inset, inset);
+  ctx.lineTo(inset + arm, inset);
+  ctx.stroke();
+
+  // Top-right
+  ctx.beginPath();
+  ctx.moveTo(r - arm, inset);
+  ctx.lineTo(r, inset);
+  ctx.lineTo(r, inset + arm);
+  ctx.stroke();
+
+  // Bottom-left
+  ctx.beginPath();
+  ctx.moveTo(inset, b - arm);
+  ctx.lineTo(inset, b);
+  ctx.lineTo(inset + arm, b);
+  ctx.stroke();
+
+  // Bottom-right
+  ctx.beginPath();
+  ctx.moveTo(r - arm, b);
+  ctx.lineTo(r, b);
+  ctx.lineTo(r, b - arm);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawDiamond(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  color: string,
+  alpha: number,
+): void {
+  if (alpha <= 0 || radius <= 0.5) return;
+  ctx.save();
+  ctx.globalAlpha = clamp01(alpha);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y - radius);
+  ctx.lineTo(x + radius, y);
+  ctx.lineTo(x, y + radius);
+  ctx.lineTo(x - radius, y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawGameTileBadge(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  glyph: string,
+  bg: string,
+  shadowColor: string,
+  fg: string,
+): void {
+  const half = size / 2;
+  // Crisp tactile bottom-bevel shadow (retro cartridge keycap look)
+  ctx.fillStyle = shadowColor;
+  drawRoundedRectPath(ctx, x - half, y - half + 8, size, size, 22);
+  ctx.fill();
+
+  // Main keycap tile face
+  ctx.fillStyle = bg;
+  drawRoundedRectPath(ctx, x - half, y - half, size, size, 22);
+  ctx.fill();
+
+  // Subtle top highlight bevel
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+  ctx.lineWidth = 2.5;
+  drawRoundedRectPath(ctx, x - half + 2, y - half + 2, size - 4, size - 4, 20);
+  ctx.stroke();
+
+  // Bold geometric letterform
+  ctx.fillStyle = fg;
+  ctx.font = `800 66px ${FONT_SANS}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(glyph, x, y + 3);
 }
 
 function drawBootingState(
@@ -370,59 +584,306 @@ function drawBootingState(
   const cx = SCREEN_WIDTH / 2;
   const cy = SCREEN_HEIGHT / 2;
 
-  if (progress < 0.45) {
-    // Stage 1: 3 horizontal animated spectrum wave lines
-    const stageP = progress / 0.45;
-    const waveColors = ['#FF4D1A', '#111111', '#FF7A52'];
-    const baseYs = [cy - 56, cy, cy + 56];
+  // Base deep arcade obsidian glass
+  ctx.fillStyle = '#090A0D';
+  ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
-    waveColors.forEach((color, idx) => {
-      ctx.save();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 5;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      const startX = 110;
-      const endX = 110 + (SCREEN_WIDTH - 220) * Math.min(1, stageP * 1.25);
-      for (let x = startX; x <= endX; x += 12) {
-        const t = (x - startX) / (SCREEN_WIDTH - 220);
-        const amp = Math.sin(t * Math.PI) * 14 * Math.sin(stageP * Math.PI * 2 + idx * 1.2);
-        const y = baseYs[idx] + amp;
-        if (x === startX) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-      ctx.restore();
-    });
+  // Stage 1: CRT Phosphor Power Beam Wake (0.00 -> 0.16)
+  if (progress < 0.16) {
+    const p = progress / 0.16;
+    const beamPhase = clamp01(p / 0.48);
+    const openPhase = clamp01((p - 0.38) / 0.62);
+
+    const beamW = 22 + (SCREEN_WIDTH - 64) * easeOutCubic(beamPhase);
+    const beamH = 6 + (SCREEN_HEIGHT - 20) * easeInOutCubic(openPhase);
+    const y0 = cy - beamH / 2;
+
+    if (openPhase > 0.02) {
+      // Expanding dark-arcade viewport lit by radial orange glow
+      ctx.fillStyle = '#111218';
+      ctx.fillRect(cx - beamW / 2, y0, beamW, beamH);
+
+      const glow = ctx.createRadialGradient(cx, cy, 18, cx, cy, 420);
+      glow.addColorStop(0, `rgba(255, 77, 26, ${(0.34 * (1 - openPhase * 0.35)).toFixed(3)})`);
+      glow.addColorStop(0.55, 'rgba(255, 77, 26, 0.08)');
+      glow.addColorStop(1, 'rgba(17, 18, 24, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(cx - beamW / 2, y0, beamW, beamH);
+
+      // Top & bottom luminous CRT scan seams
+      ctx.fillStyle = `rgba(255, 130, 92, ${(0.9 - openPhase * 0.5).toFixed(3)})`;
+      ctx.fillRect(cx - beamW / 2, y0, beamW, 3);
+      ctx.fillRect(cx - beamW / 2, y0 + beamH - 3, beamW, 3);
+    }
+
+    // Blazing horizontal wake filament fading as viewport opens
+    const coreAlpha = 1 - openPhase * 0.85;
+    ctx.save();
+    ctx.globalAlpha = clamp01(coreAlpha);
+    ctx.fillStyle = '#FF4D1A';
+    ctx.fillRect(cx - beamW / 2, cy - 8, beamW, 16);
+    ctx.fillStyle = '#FFFDF9';
+    ctx.fillRect(cx - beamW / 2 + 12, cy - 2.5, Math.max(0, beamW - 24), 5);
+    ctx.restore();
+
+    drawViewfinderCorners(ctx, 42, 28, '#FFFDF9', openPhase * 0.65);
     return;
   }
 
-  // Stage 2: Spinning sun/gear icon + LOADING...
-  const spinP = (progress - 0.45) / 0.55;
-  const angle = spinP * Math.PI * 2;
-  const accent = '#FF4D1A';
+  // Persistent arcade charcoal display + warm center glow + crisp CRT scanlines
+  ctx.fillStyle = '#111218';
+  ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
-  ctx.fillStyle = accent;
-  ctx.beginPath();
-  ctx.arc(cx, cy - 26, 18, 0, Math.PI * 2);
-  ctx.fill();
+  const ambientGlow = ctx.createRadialGradient(cx, cy - 40, 24, cx, cy - 20, 480);
+  ambientGlow.addColorStop(0, 'rgba(255, 77, 26, 0.20)');
+  ambientGlow.addColorStop(0.52, 'rgba(255, 77, 26, 0.06)');
+  ambientGlow.addColorStop(1, 'rgba(17, 18, 24, 0)');
+  ctx.fillStyle = ambientGlow;
+  ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 4;
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + angle;
+  // Subtle retro dot-matrix grid for authentic handheld screen feel
+  ctx.save();
+  ctx.fillStyle = 'rgba(255, 253, 249, 0.035)';
+  for (let gx = 48; gx < SCREEN_WIDTH - 40; gx += 40) {
+    for (let gy = 48; gy < SCREEN_HEIGHT - 40; gy += 40) {
+      ctx.fillRect(gx, gy, 2, 2);
+    }
+  }
+  ctx.restore();
+
+  drawCrtScanlines(ctx, 0.025);
+  drawViewfinderCorners(ctx, 42, 28, 'rgba(255, 253, 249, 0.7)', 0.9);
+
+  // Top retro HUD status bar
+  ctx.font = `700 15px ${FONT_MONO}`;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#FF825C';
+  ctx.fillText('● PWR ON', 72, 74);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(255, 253, 249, 0.56)';
+  ctx.fillText('KS-04 // REV 2.6', SCREEN_WIDTH - 72, 74);
+
+  // Emblem vertical lift smoothly shifts up when the chunky loading bar enters at 0.50
+  const shiftP = easeInOutCubic((progress - 0.50) / 0.14);
+  const logoCenterY = cy - 16 - shiftP * 78;
+
+  // Stage 2: Interlocking K & S Game-Cartridge Tile Drop + Pixel Spark Burst (0.16 -> 0.54)
+  const dropP = clamp01((progress - 0.16) / 0.20);
+  const easedDrop = easeOutBack(dropP);
+  const kOffsetY = -120 * (1 - easedDrop);
+  const sOffsetY = 120 * (1 - easedDrop);
+  const tileAlpha = clamp01(dropP * 1.8);
+
+  // Impact halo ring right when the tiles lock together (~0.32 -> 0.56)
+  if (progress >= 0.30 && progress < 0.62) {
+    const ringP = (progress - 0.30) / 0.32;
+    ctx.save();
+    ctx.globalAlpha = clamp01((1 - ringP) * 0.65);
+    ctx.strokeStyle = '#FF4D1A';
+    ctx.lineWidth = Math.max(1, 7 * (1 - ringP));
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * 26, cy - 26 + Math.sin(a) * 26);
-    ctx.lineTo(cx + Math.cos(a) * 38, cy - 26 + Math.sin(a) * 38);
+    ctx.arc(cx, logoCenterY, 72 + easeOutCubic(ringP) * 210, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
   }
 
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#111111';
-  ctx.font = `700 22px ${FONT_MONO}`;
-  ctx.fillText('LOADING...', cx, cy + 44);
+  // Radial pixel diamond burst
+  if (progress >= 0.30 && progress < 0.64) {
+    const burstP = (progress - 0.30) / 0.34;
+    const easeBurst = easeOutCubic(burstP);
+    const sparkAlpha = 1 - Math.pow(burstP, 1.5);
+    for (const spark of BOOT_SPARKS) {
+      const dist = 48 + spark.dist * easeBurst;
+      const sx = cx + Math.cos(spark.angle) * dist;
+      const sy = logoCenterY + Math.sin(spark.angle) * dist * 0.86;
+      const sSize = spark.size * (1 - burstP * 0.35);
+      drawDiamond(ctx, sx, sy, sSize, spark.color, sparkAlpha);
+    }
+  }
+
+  // Render interlocking K + S keycap tiles
+  ctx.save();
+  ctx.globalAlpha = tileAlpha;
+  drawGameTileBadge(ctx, cx - 64, logoCenterY + kOffsetY, 108, 'K', '#FF4D1A', '#9A2406', '#FFFDF9');
+  drawGameTileBadge(ctx, cx + 64, logoCenterY + sOffsetY, 108, 'S', '#FFFDF9', '#C8C1B4', '#141414');
+  ctx.restore();
+
+  // Brand caption pops beneath tiles
+  const captionAlpha = clamp01((progress - 0.30) / 0.14);
+  if (captionAlpha > 0) {
+    ctx.save();
+    ctx.globalAlpha = captionAlpha;
+    const capY = logoCenterY + 92;
+
+    // Small KS-04 pill + POCKET CONSOLE
+    ctx.fillStyle = '#FF4D1A';
+    drawRoundedRectPath(ctx, cx - 156, capY - 14, 78, 28, 14);
+    ctx.fill();
+
+    ctx.fillStyle = '#FFFDF9';
+    ctx.font = `800 14px ${FONT_MONO}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('KS-04', cx - 117, capY + 0.5);
+
+    ctx.fillStyle = '#F3EFE6';
+    ctx.font = `700 18px ${FONT_MONO}`;
+    ctx.textAlign = 'left';
+    ctx.fillText('POCKET CONSOLE', cx - 64, capY + 1);
+    ctx.restore();
+  }
+
+  // Stage 3: Game-OS Telemetry & Chunky 14-Segment Arcade Load Bar (0.52 -> 0.90)
+  if (progress >= 0.50) {
+    const uiIn = easeOutCubic((progress - 0.50) / 0.10);
+    const loadP = clamp01((progress - 0.52) / 0.33);
+    const percent = Math.min(100, Math.round(loadP * 100));
+    const isReady = progress >= 0.85;
+
+    ctx.save();
+    ctx.globalAlpha = uiIn;
+
+    // Subtle divider rule
+    ctx.fillStyle = 'rgba(255, 253, 249, 0.12)';
+    ctx.fillRect(152, cy + 56, SCREEN_WIDTH - 304, 1.5);
+
+    // 3 quick retro boot status ticks
+    const checks = [
+      { label: 'BIOS OK', active: progress >= 0.52 },
+      { label: 'LINK READY', active: progress >= 0.62 },
+      { label: 'CONNECT OS', active: progress >= 0.72 },
+    ];
+    ctx.font = `700 14px ${FONT_MONO}`;
+    ctx.textBaseline = 'middle';
+    checks.forEach((item, idx) => {
+      const tx = 212 + idx * 246;
+      const ty = cy + 94;
+      ctx.fillStyle = item.active ? '#34D399' : 'rgba(255, 253, 249, 0.24)';
+      ctx.beginPath();
+      ctx.arc(tx, ty, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = item.active ? '#FFFDF9' : 'rgba(255, 253, 249, 0.35)';
+      ctx.textAlign = 'left';
+      ctx.fillText(item.label, tx + 16, ty + 0.5);
+    });
+
+    // Chunky 14-segment arcade progress bar bezel
+    const barW = 684;
+    const barH = 44;
+    const barX = cx - barW / 2;
+    const barY = cy + 132;
+
+    ctx.fillStyle = '#090A0D';
+    ctx.strokeStyle = isReady ? '#34D399' : 'rgba(255, 253, 249, 0.38)';
+    ctx.lineWidth = 2.5;
+    drawRoundedRectPath(ctx, barX, barY, barW, barH, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    const segCount = 14;
+    const innerPad = 8;
+    const gap = 6;
+    const segW = (barW - innerPad * 2 - gap * (segCount - 1)) / segCount;
+    const segH = barH - innerPad * 2;
+    const filledFloat = loadP * segCount;
+
+    for (let i = 0; i < segCount; i++) {
+      const sx = barX + innerPad + i * (segW + gap);
+      const sy = barY + innerPad;
+      if (i < Math.floor(filledFloat)) {
+        ctx.fillStyle = isReady ? '#34D399' : '#FF4D1A';
+        drawRoundedRectPath(ctx, sx, sy, segW, segH, 4);
+        ctx.fill();
+        // Top gloss stripe on lit arcade segment
+        ctx.fillStyle = isReady ? 'rgba(255,255,255,0.34)' : 'rgba(255,255,255,0.22)';
+        ctx.fillRect(sx + 3, sy + 2, segW - 6, 4);
+      } else if (i === Math.floor(filledFloat) && !isReady) {
+        ctx.fillStyle = '#FF825C';
+        drawRoundedRectPath(ctx, sx, sy, segW, segH, 4);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(255, 253, 249, 0.08)';
+        drawRoundedRectPath(ctx, sx, sy, segW, segH, 4);
+        ctx.fill();
+      }
+    }
+
+    // Bottom status row: LOADING... (or READY!) + crisp percentage readout
+    ctx.font = `800 22px ${FONT_MONO}`;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = isReady ? '#34D399' : '#FFFDF9';
+    ctx.fillText(isReady ? 'READY ▸' : 'LOADING...', barX + 4, barY + barH + 38);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = isReady ? '#34D399' : '#FF825C';
+    ctx.fillText(`${String(percent).padStart(3, ' ')}%`, barX + barW - 4, barY + barH + 38);
+    ctx.restore();
+  }
+
+  // Stage 4: Crisp Cream Dual-Curtain Shutter Wipe Into Active Console UI (0.90 -> 1.00)
+  if (progress >= 0.90) {
+    const wipeP = easeInOutCubic((progress - 0.90) / 0.10);
+    const curtainH = (SCREEN_HEIGHT / 2) * wipeP;
+
+    ctx.fillStyle = '#FFFDF9';
+    ctx.fillRect(0, 0, SCREEN_WIDTH, curtainH);
+    ctx.fillRect(0, SCREEN_HEIGHT - curtainH, SCREEN_WIDTH, curtainH);
+
+    // Vivid orange leading seam flashing closed into the active screen
+    if (wipeP < 0.98) {
+      ctx.fillStyle = '#FF4D1A';
+      ctx.fillRect(0, curtainH - 4, SCREEN_WIDTH, 4);
+      ctx.fillRect(0, SCREEN_HEIGHT - curtainH, SCREEN_WIDTH, 4);
+    }
+  }
+}
+
+/**
+ * Renders the crisp retro CRT tube-collapse animation when unplugging the console (`0..1`).
+ */
+export function renderConsolePowerOff(
+  ctx: CanvasRenderingContext2D,
+  collapseProgress: number,
+): void {
+  const p = clamp01(collapseProgress);
+  const cx = SCREEN_WIDTH / 2;
+  const cy = SCREEN_HEIGHT / 2;
+
+  ctx.save();
+  ctx.fillStyle = '#090A0D';
+  ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+  if (p < 0.56) {
+    const vP = easeInOutCubic(p / 0.56);
+    const h = Math.max(5, SCREEN_HEIGHT * (1 - vP));
+    const y0 = cy - h / 2;
+    ctx.fillStyle = vP < 0.65 ? '#FFFDF9' : '#FF825C';
+    ctx.fillRect(0, y0, SCREEN_WIDTH, h);
+
+    ctx.fillStyle = '#FF4D1A';
+    ctx.fillRect(0, y0, SCREEN_WIDTH, 4);
+    ctx.fillRect(0, y0 + h - 4, SCREEN_WIDTH, 4);
+  } else {
+    const hP = easeOutCubic((p - 0.56) / 0.44);
+    const w = Math.max(0, SCREEN_WIDTH * (1 - hP));
+    const glowAlpha = 1 - hP;
+    ctx.globalAlpha = clamp01(glowAlpha);
+    ctx.fillStyle = '#FF4D1A';
+    ctx.fillRect(cx - w / 2, cy - 6, w, 12);
+    ctx.fillStyle = '#FFFDF9';
+    ctx.fillRect(cx - w / 2, cy - 2.5, w, 5);
+
+    if (w < 120) {
+      const sparkR = (1 - hP) * 26;
+      ctx.fillStyle = '#FFFDF9';
+      ctx.beginPath();
+      ctx.arc(cx, cy, sparkR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
 }
 
 function drawBadgePill(
@@ -448,15 +909,131 @@ function drawBadgePill(
   ctx.fillText(text, x + width / 2, y + height / 2 + 0.5);
 }
 
+function resolvePaletteColors(palette: ConsoleScreenPalette): {
+  bg: string;
+  ink: string;
+  subInk: string;
+  divider: string;
+  rowFill: string;
+  rowStroke: string;
+  rowSelectedFill: string;
+  rowSelectedStroke: string;
+  pillFill: string;
+  pillStroke: string;
+  pillText: string;
+  accent: string;
+  isDark: boolean;
+} {
+  if (palette === 'arcade') {
+    return {
+      bg: '#111218',
+      ink: '#FFFDF9',
+      subInk: '#B8B4AC',
+      divider: 'rgba(255, 253, 249, 0.14)',
+      rowFill: 'rgba(255, 253, 249, 0.06)',
+      rowStroke: 'rgba(255, 253, 249, 0.16)',
+      rowSelectedFill: 'rgba(255, 77, 26, 0.18)',
+      rowSelectedStroke: '#FF4D1A',
+      pillFill: 'rgba(255, 253, 249, 0.1)',
+      pillStroke: 'rgba(255, 253, 249, 0.24)',
+      pillText: '#FFFDF9',
+      accent: '#FF6B3D',
+      isDark: true,
+    };
+  }
+  if (palette === 'orange') {
+    return {
+      bg: '#FF4D1A',
+      ink: '#FFFDF9',
+      subInk: '#6B240E',
+      divider: 'rgba(255, 253, 249, 0.28)',
+      rowFill: '#FAF7F0',
+      rowStroke: 'rgba(20, 20, 20, 0.12)',
+      rowSelectedFill: '#FFFDF9',
+      rowSelectedStroke: '#141414',
+      pillFill: 'rgba(20, 20, 20, 0.16)',
+      pillStroke: 'rgba(255, 253, 249, 0.35)',
+      pillText: '#FFFDF9',
+      accent: '#141414',
+      isDark: false,
+    };
+  }
+  return {
+    bg: '#F6F2E9',
+    ink: '#141414',
+    subInk: '#5B564D',
+    divider: 'rgba(20, 20, 20, 0.14)',
+    rowFill: '#FFFDF9',
+    rowStroke: 'rgba(20, 20, 20, 0.14)',
+    rowSelectedFill: '#FFFDF9',
+    rowSelectedStroke: '#FF4D1A',
+    pillFill: '#ECE6DA',
+    pillStroke: 'rgba(20, 20, 20, 0.18)',
+    pillText: '#141414',
+    accent: '#FF4D1A',
+    isDark: false,
+  };
+}
+
 function drawActiveHeader(
   ctx: CanvasRenderingContext2D,
   params: ConsoleScreenRenderParams,
 ): void {
-  ctx.fillStyle = '#111111';
+  const palette = params.screenPalette ?? 'cream';
+  const colors = resolvePaletteColors(palette);
+
+  // Micro handheld OS status bar at top edge
+  ctx.fillStyle = palette === 'cream' ? '#FF4D1A' : colors.accent;
+  ctx.beginPath();
+  ctx.arc(62, 34, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = colors.subInk;
+  ctx.font = `800 12px ${FONT_MONO}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('KS-04 // CONNECT OS', 76, 34.5);
+
+  // Micro right-side battery icon + ONLINE readout
+  const batX = 930;
+  const batY = 27;
+  ctx.strokeStyle = colors.subInk;
+  ctx.lineWidth = 1.5;
+  drawRoundedRectPath(ctx, batX, batY, 32, 14, 3);
+  ctx.stroke();
+  ctx.fillStyle = colors.subInk;
+  ctx.fillRect(batX + 33, batY + 4, 3, 6);
+  ctx.fillStyle = '#10B981';
+  drawRoundedRectPath(ctx, batX + 3, batY + 3, 24, 8, 1.5);
+  ctx.fill();
+
+  ctx.fillStyle = colors.subInk;
+  ctx.font = `700 12px ${FONT_MONO}`;
+  ctx.textAlign = 'right';
+  ctx.fillText('ONLINE', 918, 34.5);
+
+  ctx.fillStyle = colors.ink;
   ctx.font = `600 58px 'Nothing You Could Do', 'Caveat', ${FONT_SANS}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('Get in touch', 56, 114);
+  ctx.fillText('Get in touch', 56, 126);
+
+  if (params.showTopicPill) {
+    const topicLabel = `TOPIC · ${params.activeTopic.toUpperCase()}`;
+    ctx.font = `700 13px ${FONT_MONO}`;
+    const pillW = Math.min(440, Math.max(170, ctx.measureText(topicLabel).width + 32));
+    drawRoundedRectPath(ctx, 56, 148, pillW, 32, 16);
+    ctx.fillStyle = palette === 'orange' ? 'rgba(20, 20, 20, 0.22)' : 'rgba(255, 77, 26, 0.14)';
+    ctx.fill();
+    ctx.strokeStyle = palette === 'orange' ? 'rgba(255, 253, 249, 0.45)' : 'rgba(255, 77, 26, 0.55)';
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+
+    ctx.fillStyle = palette === 'cream' ? '#C2360E' : '#FFFDF9';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(topicLabel, 72, 164.5);
+  }
 
   const cleanProject = params.projectTitle?.trim();
   if (cleanProject) {
@@ -477,7 +1054,7 @@ function drawActiveHeader(
     ctx.stroke();
     ctx.restore();
 
-    ctx.fillStyle = '#111111';
+    ctx.fillStyle = colors.ink;
     ctx.font = `600 16px ${FONT_SANS}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -499,144 +1076,503 @@ function drawActiveHeader(
     );
   }
 
-  ctx.fillStyle = 'rgba(17, 17, 17, 0.12)';
+  ctx.fillStyle = colors.divider;
   ctx.fillRect(56, 198, 912, 1.5);
+}
+
+function drawArcadeFrame(
+  ctx: CanvasRenderingContext2D,
+  title: string,
+  rightHud: string,
+  hint: string,
+): { gx: number; gy: number } {
+  ctx.fillStyle = '#0F1117';
+  ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+  drawCrtScanlines(ctx, 0.024);
+
+  ctx.font = `800 22px ${FONT_MONO}`;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#FF4D1A';
+  ctx.fillText(title, 58, 70);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#FFFDF9';
+  ctx.fillText(rightHud, SCREEN_WIDTH - 58, 70);
+
+  const gx = 56;
+  const gy = 112;
+  ctx.fillStyle = '#161922';
+  ctx.strokeStyle = 'rgba(255, 253, 249, 0.28)';
+  ctx.lineWidth = 3;
+  drawRoundedRectPath(ctx, gx, gy, ARCADE_W, ARCADE_H, 16);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(255, 253, 249, 0.65)';
+  ctx.font = `700 13.5px ${FONT_MONO}`;
+  ctx.fillText(hint, SCREEN_WIDTH / 2, 718);
+
+  return { gx, gy };
+}
+
+function drawArcadeGameOverBox(
+  ctx: CanvasRenderingContext2D,
+  gy: number,
+  headline: string,
+  sub: string,
+): void {
+  const bx = 56 + 190;
+  const by = gy + 186;
+  const bw = ARCADE_W - 380;
+  ctx.fillStyle = 'rgba(9, 10, 13, 0.8)';
+  drawRoundedRectPath(ctx, bx, by, bw, 186, 20);
+  ctx.fill();
+  ctx.strokeStyle = '#FF4D1A';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#FF4D1A';
+  ctx.font = `800 40px ${FONT_MONO}`;
+  ctx.fillText(headline, SCREEN_WIDTH / 2, by + 68);
+  ctx.fillStyle = '#FFFDF9';
+  ctx.font = `700 18px ${FONT_MONO}`;
+  ctx.fillText(sub, SCREEN_WIDTH / 2, by + 130);
+}
+
+function drawArcadeMenuScreen(
+  ctx: CanvasRenderingContext2D,
+  selectedIdx: number,
+): void {
+  const { gx, gy } = drawArcadeFrame(
+    ctx,
+    'KS-04 ARCADE',
+    '4 GAMES',
+    'WHEEL: CHANGE GAME  ·  TOP BTN: OK / PLAY  ·  BOT BTN: CLOSE',
+  );
+
+  const safeIdx = normalizeIndex(selectedIdx, ARCADE_GAMES.length);
+  const gap = 24;
+  const pad = 28;
+  const cardW = (ARCADE_W - pad * 2 - gap) / 2;
+  const cardH = (ARCADE_H - pad * 2 - gap) / 2;
+
+  ARCADE_GAMES.forEach((game, idx) => {
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    const x = gx + pad + col * (cardW + gap);
+    const y = gy + pad + row * (cardH + gap);
+    const isActive = idx === safeIdx;
+
+    ctx.fillStyle = isActive ? 'rgba(255, 77, 26, 0.2)' : 'rgba(255, 253, 249, 0.05)';
+    ctx.strokeStyle = isActive ? '#FF4D1A' : 'rgba(255, 253, 249, 0.16)';
+    ctx.lineWidth = isActive ? 3.5 : 1.5;
+    drawRoundedRectPath(ctx, x, y, cardW, cardH, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cartridge badge
+    drawRoundedRectPath(ctx, x + 22, y + 22, 62, 32, 10);
+    ctx.fillStyle = isActive ? '#FF4D1A' : 'rgba(255, 253, 249, 0.14)';
+    ctx.fill();
+    ctx.fillStyle = '#FFFDF9';
+    ctx.font = `800 16px ${FONT_MONO}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(game.code, x + 53, y + 38.5);
+
+    if (isActive) {
+      ctx.fillStyle = '#34D399';
+      ctx.textAlign = 'right';
+      ctx.font = `800 14px ${FONT_MONO}`;
+      ctx.fillText('▶ PLAY', x + cardW - 24, y + 38.5);
+    }
+
+    ctx.fillStyle = '#FFFDF9';
+    ctx.font = `800 32px ${FONT_SANS}`;
+    ctx.textAlign = 'left';
+    ctx.fillText(game.title, x + 24, y + cardH * 0.56);
+
+    ctx.fillStyle = isActive ? '#FFD4C6' : 'rgba(255, 253, 249, 0.58)';
+    ctx.font = `600 18px ${FONT_SANS}`;
+    ctx.fillText(game.subtitle, x + 24, y + cardH * 0.78);
+  });
+}
+
+function drawMiniSnakeScreen(
+  ctx: CanvasRenderingContext2D,
+  game: MiniSnakeState,
+): void {
+  const { gx: gridX, gy: gridY } = drawArcadeFrame(
+    ctx,
+    'KS-SNAKE',
+    `SCORE ${String(game.score).padStart(2, '0')}`,
+    'DIAL / TOP: TURN  ·  WHEEL: NEXT GAME  ·  BOT: CLOSE',
+  );
+  const gridW = ARCADE_W;
+  const gridH = ARCADE_H;
+  const cellW = gridW / SNAKE_COLS;
+  const cellH = gridH / SNAKE_ROWS;
+
+  // Subtle pixel grid dots
+  ctx.fillStyle = 'rgba(255, 253, 249, 0.06)';
+  for (let x = 1; x < SNAKE_COLS; x++) {
+    for (let y = 1; y < SNAKE_ROWS; y++) {
+      ctx.fillRect(gridX + x * cellW - 1.5, gridY + y * cellH - 1.5, 3, 3);
+    }
+  }
+
+  // Glowing food pellet
+  const fx = gridX + game.food.x * cellW + cellW / 2;
+  const fy = gridY + game.food.y * cellH + cellH / 2;
+  ctx.fillStyle = 'rgba(255, 77, 26, 0.28)';
+  ctx.beginPath();
+  ctx.arc(fx, fy, 22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FF4D1A';
+  ctx.beginPath();
+  ctx.arc(fx, fy, 13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FFFDF9';
+  ctx.beginPath();
+  ctx.arc(fx - 4, fy - 4, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Snake segments
+  game.snake.forEach((seg, idx) => {
+    const sx = gridX + seg.x * cellW + 4;
+    const sy = gridY + seg.y * cellH + 4;
+    const sw = cellW - 8;
+    const sh = cellH - 8;
+    ctx.fillStyle = idx === 0 ? '#FFFDF9' : idx % 2 === 0 ? '#34D399' : '#25B37E';
+    drawRoundedRectPath(ctx, sx, sy, sw, sh, idx === 0 ? 12 : 9);
+    ctx.fill();
+  });
+
+  if (game.gameOver) {
+    drawArcadeGameOverBox(ctx, gridY, 'GAME OVER', 'TOP BTN / OK: RETRY');
+  }
+}
+
+function drawPongScreen(ctx: CanvasRenderingContext2D, game: PongState): void {
+  const { gx, gy } = drawArcadeFrame(
+    ctx,
+    'PONG DUEL',
+    `YOU ${game.playerScore}  :  ${game.cpuScore} CPU`,
+    'TOP / ↑↓: MOVE  ·  WHEEL: NEXT GAME  ·  BOT: CLOSE',
+  );
+
+  // Dashed center net
+  ctx.fillStyle = 'rgba(255, 253, 249, 0.22)';
+  for (let y = 24; y < ARCADE_H - 24; y += 36) {
+    ctx.fillRect(gx + ARCADE_W / 2 - 3, gy + y, 6, 18);
+  }
+
+  // Player paddle (warm ivory)
+  ctx.fillStyle = '#FFFDF9';
+  drawRoundedRectPath(ctx, gx + 36, gy + game.playerY, PONG_PADDLE_W, PONG_PADDLE_H, 8);
+  ctx.fill();
+
+  // CPU paddle (vivid orange)
+  ctx.fillStyle = '#FF4D1A';
+  drawRoundedRectPath(
+    ctx,
+    gx + ARCADE_W - 36 - PONG_PADDLE_W,
+    gy + game.cpuY,
+    PONG_PADDLE_W,
+    PONG_PADDLE_H,
+    8,
+  );
+  ctx.fill();
+
+  // Ball
+  ctx.fillStyle = '#34D399';
+  ctx.beginPath();
+  ctx.arc(gx + game.ballX, gy + game.ballY, PONG_BALL_R, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (game.gameOver) {
+    drawArcadeGameOverBox(
+      ctx,
+      gy,
+      game.winner === 'player' ? 'YOU WIN!' : 'CPU WINS',
+      'TOP BTN / OK: REMATCH',
+    );
+  }
+}
+
+function drawBrickScreen(ctx: CanvasRenderingContext2D, game: BrickBreakState): void {
+  const { gx, gy } = drawArcadeFrame(
+    ctx,
+    'BRICK BREAK',
+    `SCORE ${String(game.score).padStart(3, '0')}  ·  ${'●'.repeat(Math.max(0, game.lives))}`,
+    'DIAL / ←→: MOVE  ·  WHEEL: NEXT GAME  ·  BOT: CLOSE',
+  );
+
+  const rowColors = ['#FF4D1A', '#FF825C', '#FAF7F0', '#34D399'];
+  for (const b of game.bricks) {
+    if (!b.alive) continue;
+    ctx.fillStyle = rowColors[b.row % rowColors.length];
+    drawRoundedRectPath(ctx, gx + b.x, gy + b.y, b.w, b.h, 7);
+    ctx.fill();
+  }
+
+  // Paddle
+  ctx.fillStyle = '#FFFDF9';
+  drawRoundedRectPath(
+    ctx,
+    gx + game.paddleX,
+    gy + ARCADE_H - 46,
+    BRICK_PAD_W,
+    BRICK_PAD_H,
+    9,
+  );
+  ctx.fill();
+
+  // Ball
+  ctx.fillStyle = '#FF4D1A';
+  ctx.beginPath();
+  ctx.arc(gx + game.ballX, gy + game.ballY, BRICK_BALL_R, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FFFDF9';
+  ctx.beginPath();
+  ctx.arc(gx + game.ballX - 3, gy + game.ballY - 3, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (game.gameOver) {
+    drawArcadeGameOverBox(
+      ctx,
+      gy,
+      game.won ? 'CLEARED!' : 'GAME OVER',
+      'TOP BTN / OK: RETRY',
+    );
+  }
+}
+
+function drawFlappyScreen(ctx: CanvasRenderingContext2D, game: FlappyState): void {
+  const { gx, gy } = drawArcadeFrame(
+    ctx,
+    'ORBIT HOP',
+    `GATES ${String(game.score).padStart(2, '0')}`,
+    'TOP / DIAL / SPACE: HOP  ·  WHEEL: NEXT GAME  ·  BOT: CLOSE',
+  );
+
+  // Pillar gates clipped manually to arena bounds
+  for (const g of game.gates) {
+    const drawX = Math.max(gx + 6, gx + g.x);
+    const drawRight = Math.min(gx + ARCADE_W - 6, gx + g.x + FLAPPY_GATE_W);
+    const drawW = drawRight - drawX;
+    if (drawW <= 2) continue;
+
+    const topH = Math.max(0, g.gapY - FLAPPY_GAP_H / 2 - 6);
+    const botY = g.gapY + FLAPPY_GAP_H / 2;
+    const botH = Math.max(0, ARCADE_H - botY - 6);
+
+    ctx.fillStyle = '#2B3040';
+    ctx.strokeStyle = '#FF4D1A';
+    ctx.lineWidth = 2.5;
+    if (topH > 6) {
+      drawRoundedRectPath(ctx, drawX, gy + 6, drawW, topH, 8);
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (botH > 6) {
+      drawRoundedRectPath(ctx, drawX, gy + botY, drawW, botH, 8);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  // Player glowing orb
+  const px = gx + FLAPPY_PLAYER_X;
+  const py = gy + game.playerY;
+  ctx.fillStyle = 'rgba(255, 77, 26, 0.25)';
+  ctx.beginPath();
+  ctx.arc(px, py, FLAPPY_PLAYER_R + 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FF4D1A';
+  ctx.beginPath();
+  ctx.arc(px, py, FLAPPY_PLAYER_R, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FFFDF9';
+  ctx.beginPath();
+  ctx.arc(px + 6, py - 5, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (game.gameOver) {
+    drawArcadeGameOverBox(ctx, gy, 'CRASHED!', 'TOP BTN / OK: RETRY');
+  }
 }
 
 function drawActionRow(
   ctx: CanvasRenderingContext2D,
   row: ScreenRowRect,
   action: ConsoleActionItem,
+  actionIndex: number,
   isSelected: boolean,
   isHovered: boolean,
   copyStatus: ConsoleScreenRenderParams['copyStatus'],
-  _theme: 'light' | 'dark',
+  palette: ConsoleScreenPalette = 'cream',
 ): void {
-  const isLight = true;
-  ctx.save();
-  if (isHovered || isSelected) {
-    ctx.shadowColor = isLight
-      ? 'rgba(37, 99, 235, 0.16)'
-      : 'rgba(59, 130, 246, 0.25)';
-    ctx.shadowBlur = isHovered ? 16 : 10;
-  }
+  const colors = resolvePaletteColors(palette);
+  const isLight = !colors.isDark;
 
-  if (isSelected && isHovered) {
-    ctx.fillStyle = isLight
-      ? 'rgba(37, 99, 235, 0.14)'
-      : 'rgba(59, 130, 246, 0.24)';
-  } else if (isSelected) {
-    ctx.fillStyle = isLight
-      ? 'rgba(37, 99, 235, 0.09)'
-      : 'rgba(59, 130, 246, 0.16)';
-  } else if (isHovered) {
-    ctx.fillStyle = isLight
-      ? 'rgba(17, 18, 21, 0.05)'
-      : 'rgba(255, 248, 242, 0.09)';
-  } else {
-    ctx.fillStyle = isLight
-      ? '#FFFFFF'
-      : 'rgba(255, 248, 242, 0.045)';
-  }
+  // Tactile physical card lip beneath each tile
+  ctx.fillStyle = isSelected
+    ? 'rgba(255, 77, 26, 0.22)'
+    : isLight
+      ? 'rgba(20, 20, 20, 0.07)'
+      : 'rgba(0, 0, 0, 0.32)';
+  drawRoundedRectPath(ctx, row.x, row.y + 5, row.width, row.height, 18);
+  ctx.fill();
 
-  ctx.strokeStyle = isSelected
-    ? isLight
-      ? '#2563EB'
-      : '#3B82F6'
+  ctx.fillStyle = isSelected
+    ? colors.rowSelectedFill
     : isHovered
-      ? 'rgba(59, 130, 246, 0.6)'
-      : isLight
-        ? '#E2E5EC'
-        : 'rgba(255, 248, 242, 0.12)';
-  ctx.lineWidth = isSelected || isHovered ? 2 : 1.25;
+      ? '#FFFFFF'
+      : colors.rowFill;
+  ctx.strokeStyle = isSelected
+    ? colors.rowSelectedStroke
+    : isHovered
+      ? colors.accent
+      : colors.rowStroke;
+  ctx.lineWidth = isSelected ? 3 : isHovered ? 2.25 : 1.5;
 
-  drawRoundedRectPath(ctx, row.x, row.y, row.width, row.height, 16);
+  drawRoundedRectPath(ctx, row.x, row.y, row.width, row.height, 18);
   ctx.fill();
   ctx.stroke();
-  ctx.restore();
+
+  // Left vertical orange indicator rail on selected row
+  if (isSelected) {
+    ctx.fillStyle = palette === 'orange' ? '#141414' : '#FF4D1A';
+    drawRoundedRectPath(ctx, row.x + 14, row.y + 34, 6, row.height - 68, 3);
+    ctx.fill();
+  }
 
   const centerY = row.y + row.height / 2;
-  const accent = '#FF4D1A';
+  const accent = palette === 'orange' ? '#FF4D1A' : colors.accent;
+  const rowTextInk = palette === 'orange' ? '#141414' : colors.ink;
+  const rowSubInk = palette === 'orange' ? '#5A3629' : colors.subInk;
+
+  // Crisp numbered editorial index pill (01, 02, 03, 04)
+  const badgeX = row.x + 36;
+  const badgeY = centerY - 26;
+  drawRoundedRectPath(ctx, badgeX, badgeY, 54, 52, 13);
+  ctx.fillStyle = isSelected
+    ? '#FF4D1A'
+    : palette === 'arcade'
+      ? 'rgba(255, 253, 249, 0.12)'
+      : '#141414';
+  ctx.fill();
+
+  ctx.fillStyle = '#FFFDF9';
+  ctx.font = `800 18px ${FONT_MONO}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(actionIndex + 1).padStart(2, '0'), badgeX + 27, centerY + 1);
 
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  if (isSelected) {
-    ctx.fillStyle = accent;
-    ctx.font = `700 28px ${FONT_SANS}`;
-    ctx.fillText('▸', row.x + 28, centerY);
-  }
+  ctx.fillStyle = isSelected && palette !== 'orange' ? accent : rowTextInk;
+  ctx.font = `800 42px ${FONT_SANS}`;
+  ctx.fillText(action.label, row.x + 114, row.y + 66);
 
-  ctx.fillStyle = isSelected ? accent : isLight ? '#111215' : '#FFF8F2';
-  ctx.font = `700 44px ${FONT_SANS}`;
-  ctx.fillText(action.label, row.x + 68, row.y + 62);
-
-  ctx.fillStyle = isSelected
-    ? isLight
-      ? '#3F4552'
-      : '#F5EDE6'
-    : isLight
-      ? '#525866'
-      : '#B4B4BE';
-  ctx.font = `500 28px ${FONT_SANS}`;
-  ctx.fillText(action.sublabel, row.x + 68, row.y + 122);
+  ctx.fillStyle = rowSubInk;
+  ctx.font = `600 25px ${FONT_SANS}`;
+  ctx.fillText(action.sublabel, row.x + 114, row.y + 124);
 
   if (action.id === 'copy') {
     if (copyStatus === 'copied') {
-      drawBadgePill(ctx, row.x + row.width - 156, centerY - 21, 128, 42, 'Copied!', {
-        fill: isLight ? 'rgba(16, 185, 129, 0.14)' : 'rgba(52, 211, 153, 0.2)',
-        stroke: isLight ? '#059669' : '#34D399',
-        text: isLight ? '#059669' : '#34D399',
+      drawBadgePill(ctx, row.x + row.width - 160, centerY - 23, 130, 46, 'Copied!', {
+        fill: 'rgba(16, 185, 129, 0.14)',
+        stroke: '#059669',
+        text: '#059669',
       });
     } else if (copyStatus === 'failed') {
       drawBadgePill(
         ctx,
-        row.x + row.width - 170,
-        centerY - 21,
-        142,
-        42,
+        row.x + row.width - 174,
+        centerY - 23,
+        144,
+        46,
         'Copy failed',
         {
           fill: 'rgba(248, 113, 113, 0.16)',
-          stroke: '#F87171',
-          text: isLight ? '#DC2626' : '#FCA5A5',
+          stroke: '#DC2626',
+          text: '#DC2626',
         },
       );
     } else {
-      drawBadgePill(ctx, row.x + row.width - 134, centerY - 21, 106, 42, 'COPY', {
-        fill: isLight ? '#ECEEF2' : 'rgba(255, 248, 242, 0.08)',
-        stroke: isLight ? '#D4D8E1' : 'rgba(255, 248, 242, 0.22)',
-        text: isLight ? '#111215' : '#FFF8F2',
+      drawBadgePill(ctx, row.x + row.width - 142, centerY - 23, 112, 46, 'COPY', {
+        fill: isSelected ? '#FF4D1A' : '#141414',
+        stroke: isSelected ? '#FF4D1A' : '#141414',
+        text: '#FFFDF9',
       });
     }
     return;
   }
 
-  drawBadgePill(ctx, row.x + row.width - 130, centerY - 21, 102, 42, '↗', {
-    fill:
-      isSelected || isHovered
-        ? isLight
-          ? 'rgba(37, 99, 235, 0.14)'
-          : 'rgba(59, 130, 246, 0.24)'
-        : isLight
-          ? '#ECEEF2'
-          : 'rgba(255, 248, 242, 0.08)',
-    stroke:
-      isSelected || isHovered
-        ? isLight
-          ? 'rgba(37, 99, 235, 0.65)'
-          : 'rgba(59, 130, 246, 0.7)'
-        : isLight
-          ? '#D4D8E1'
-          : 'rgba(255, 248, 242, 0.22)',
-    text: isLight ? (isSelected || isHovered ? '#2563EB' : '#111215') : '#FFF8F2',
-  });
+  drawBadgePill(
+    ctx,
+    row.x + row.width - 142,
+    centerY - 23,
+    112,
+    46,
+    isSelected ? 'OPEN ↗' : '↗',
+    {
+      fill: isSelected || isHovered ? '#FF4D1A' : colors.pillFill,
+      stroke: isSelected || isHovered ? '#FF4D1A' : colors.pillStroke,
+      text: isSelected || isHovered ? '#FFFDF9' : colors.pillText,
+    },
+  );
 }
 
 function drawActiveState(
   ctx: CanvasRenderingContext2D,
   params: ConsoleScreenRenderParams,
 ): void {
-  const isLight = true;
+  const activeArcade: ActiveArcadeState | null =
+    params.arcadeGame ??
+    (params.snakeGame ? { kind: 'snake', data: params.snakeGame } : null);
+
+  if (activeArcade) {
+    if (activeArcade.kind === 'snake') {
+      drawMiniSnakeScreen(ctx, activeArcade.data);
+    } else if (activeArcade.kind === 'pong') {
+      drawPongScreen(ctx, activeArcade.data);
+    } else if (activeArcade.kind === 'bricks') {
+      drawBrickScreen(ctx, activeArcade.data);
+    } else {
+      drawFlappyScreen(ctx, activeArcade.data);
+    }
+    return;
+  }
+
+  if (typeof params.arcadeMenuIndex === 'number') {
+    drawArcadeMenuScreen(ctx, params.arcadeMenuIndex);
+    return;
+  }
+
+  const palette = params.screenPalette ?? 'cream';
+  const colors = resolvePaletteColors(palette);
+
+  // Warm cotton-cream canvas with subtle studio dot grid matching Hero & About
+  ctx.fillStyle = colors.bg;
+  ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+  if (palette === 'arcade') {
+    drawCrtScanlines(ctx, 0.025);
+  } else if (palette === 'cream') {
+    ctx.fillStyle = 'rgba(20, 20, 20, 0.045)';
+    for (let gx = 48; gx < SCREEN_WIDTH - 24; gx += 32) {
+      for (let gy = 56; gy < SCREEN_HEIGHT - 24; gy += 32) {
+        ctx.fillRect(gx, gy, 2, 2);
+      }
+    }
+  }
+
   drawActiveHeader(ctx, params);
 
   const selectedIndex = normalizeIndex(params.selectedIndex, CONSOLE_ACTIONS.length);
@@ -650,9 +1586,9 @@ function drawActiveState(
     PAGE_TOGGLE_RECT.height,
     `${page + 1} / ${totalPages}  ${page === 0 ? '▾' : '▴'}`,
     {
-      fill: isLight ? '#ECEEF2' : 'rgba(255, 248, 242, 0.07)',
-      stroke: isLight ? '#D4D8E1' : 'rgba(255, 248, 242, 0.22)',
-      text: isLight ? '#111215' : '#E5DDD5',
+      fill: colors.pillFill,
+      stroke: colors.pillStroke,
+      text: colors.pillText,
     },
   );
 
@@ -663,27 +1599,46 @@ function drawActiveState(
       ctx,
       row,
       action,
+      index,
       selectedIndex === index,
       params.hoveredActionId === action.id,
       params.copyStatus,
-      params.theme,
+      palette,
     );
   });
 
-  ctx.fillStyle = isLight ? '#059669' : '#34D399';
+  if (params.osdToast) {
+    ctx.font = `800 18px ${FONT_MONO}`;
+    const toastW = Math.min(720, Math.max(240, ctx.measureText(params.osdToast).width + 52));
+    const tx = (SCREEN_WIDTH - toastW) / 2;
+    drawRoundedRectPath(ctx, tx, 702, toastW, 44, 22);
+    ctx.fillStyle = palette === 'orange' ? '#141414' : '#FF4D1A';
+    ctx.fill();
+    ctx.fillStyle = '#FFFDF9';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(params.osdToast, SCREEN_WIDTH / 2, 725);
+    return;
+  }
+
+  // Bottom OS bar with live availability + subtle arcade discovery cue
+  ctx.fillStyle = colors.divider;
+  ctx.fillRect(56, 694, 912, 1.5);
+
+  ctx.fillStyle = palette === 'orange' ? '#FFFDF9' : '#10B981';
   ctx.beginPath();
-  ctx.arc(62, 728, 3.5, 0, Math.PI * 2);
+  ctx.arc(64, 724, 4.5, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = isLight ? '#525866' : '#94A3B8';
-  ctx.font = `600 12px ${FONT_MONO}`;
+  ctx.fillStyle = palette === 'orange' ? '#FFFDF9' : colors.subInk;
+  ctx.font = `700 13px ${FONT_MONO}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('AVAILABLE FOR BUILDS', 74, 728);
+  ctx.fillText('AVAILABLE FOR BUILDS', 78, 724.5);
 
-  ctx.fillStyle = isLight ? '#6B7280' : '#64748B';
+  ctx.fillStyle = palette === 'orange' ? '#FFFDF9' : '#FF4D1A';
   ctx.textAlign = 'right';
-  ctx.fillText('HYDERABAD · INDIA', 968, 728);
+  ctx.fillText('SIDE WHEEL → 4 GAMES', 966, 724.5);
 }
 
 /**

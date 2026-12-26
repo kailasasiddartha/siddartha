@@ -41,9 +41,19 @@ export interface ConsoleMaterials {
   cable: THREE.MeshStandardMaterial;
 }
 
+export interface SideButtonMotionState {
+  target: THREE.Object3D;
+  restX: number;
+  offsetX: number;
+  velX: number;
+}
+
 export interface HardwareRig {
   consoleGroup: THREE.Group;
   dialGroup: THREE.Group;
+  sideWheelGroup: THREE.Group;
+  sideTopMotion: SideButtonMotionState;
+  sideBotMotion: SideButtonMotionState;
   glassMesh: THREE.Mesh;
   usbPlugGroup: THREE.Group;
   cableMesh: THREE.Mesh;
@@ -66,8 +76,8 @@ export function createConsoleMaterials(): ConsoleMaterials {
     }),
     bezel: new THREE.MeshStandardMaterial({
       color: '#0D0F14',
-      roughness: 0.36,
-      metalness: 0.14,
+      roughness: 0.24,
+      metalness: 0.34,
     }),
     recess: new THREE.MeshStandardMaterial({
       color: '#111319',
@@ -334,6 +344,19 @@ function createRoundedRectShape(
   return shape;
 }
 
+function createRoundedRectHolePath(
+  width: number,
+  height: number,
+  radius: number,
+): THREE.Path {
+  const holePoints = createRoundedRectShape(width, height, radius).getPoints(48);
+  holePoints.reverse();
+  const hole = new THREE.Path();
+  hole.setFromPoints(holePoints);
+  hole.closePath();
+  return hole;
+}
+
 function createRoundedRectPlaneGeometry(
   width: number,
   height: number,
@@ -341,7 +364,7 @@ function createRoundedRectPlaneGeometry(
 ): THREE.ShapeGeometry {
   const w = width / 2;
   const h = height / 2;
-  const geom = new THREE.ShapeGeometry(createRoundedRectShape(width, height, radius), 32);
+  const geom = new THREE.ShapeGeometry(createRoundedRectShape(width, height, radius), 48);
   const pos = geom.attributes.position;
   const uvs = new Float32Array(pos.count * 2);
   for (let i = 0; i < pos.count; i++) {
@@ -371,24 +394,125 @@ function createDialHintTexture(track: TrackDisposable): THREE.CanvasTexture {
   return tex;
 }
 
-function createGlassSheenTexture(track: TrackDisposable): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 384;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.clearRect(0, 0, 512, 384);
-    const grad = ctx.createRadialGradient(470, 32, 8, 420, 70, 360);
-    grad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
-    grad.addColorStop(0.28, 'rgba(255, 255, 255, 0.34)');
-    grad.addColorStop(0.65, 'rgba(255, 255, 255, 0.08)');
-    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 512, 384);
-  }
-  const tex = track(new THREE.CanvasTexture(canvas));
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+function createOpticalGlassMaterial(
+  track: TrackDisposable,
+): THREE.ShaderMaterial {
+  return track(
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uActive: { value: 0 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vLocalPos;
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNormal;
+
+        void main() {
+          vLocalPos = position.xy;
+          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+          vWorldPos = worldPosition.xyz;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * worldPosition;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform float uActive;
+        varying vec2 vLocalPos;
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNormal;
+
+        float sdRoundedBox(vec2 p, vec2 b, float r) {
+          vec2 q = abs(p) - b + vec2(r);
+          return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+        }
+
+        mat2 rot2(float a) {
+          float s = sin(a);
+          float c = cos(a);
+          return mat2(c, -s, s, c);
+        }
+
+        void main() {
+          vec3 N = normalize(vWorldNormal);
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 R = reflect(-V, N);
+          float ndotv = clamp(dot(N, V), 0.0, 1.0);
+
+          // Exact cover glass rounded-rectangle SDF (matches 2.152 x 1.452, r = 0.074)
+          float d = sdRoundedBox(vLocalPos, vec2(1.076, 0.726), 0.074);
+          if (d > 0.001) discard;
+
+          float fresnel = pow(max(1.0 - ndotv, 0.0), 3.4);
+
+          // Perspective-curved softbox coordinates so reflections glide naturally as console tilts
+          vec2 rUv = rot2(-0.44) * (R.xy + vLocalPos * 0.11);
+
+          // Primary crisp studio softbox ribbon + narrow parallel secondary rim tube
+          float soft1 = smoothstep(0.112, 0.080, abs(rUv.y - 0.135))
+            * smoothstep(0.76, 0.34, abs(rUv.x - 0.08));
+          float soft2 = smoothstep(0.026, 0.010, abs(rUv.y + 0.032))
+            * smoothstep(0.68, 0.28, abs(rUv.x - 0.04));
+
+          // Directional taper across softbox face so lower-left glass stays obsidian-deep
+          float boxFade = smoothstep(-0.85, 0.65, vLocalPos.x * 0.55 + vLocalPos.y * 0.45);
+          float softboxMask = soft1 * (0.38 + 0.62 * boxFade) * 0.145
+            + soft2 * (0.35 + 0.65 * boxFade) * 0.095;
+
+          // Subtle overhead key specular lobe & cool sapphire AR micro-coating
+          float keyLobe = pow(clamp(dot(R, normalize(vec3(0.42, 0.56, 0.71))), 0.0, 1.0), 11.0);
+          float arAngle = pow(clamp(dot(R, normalize(vec3(0.64, 0.34, 0.69))), 0.0, 1.0), 5.0);
+
+          // Warm orange stage bounce along lower chamfer (grounds black glass in #FF4D1A world)
+          float floorBounce = smoothstep(0.10, -0.32, R.y)
+            * smoothstep(-0.28, -0.72, vLocalPos.y)
+            * (0.45 + 0.55 * fresnel);
+
+          // Crisp inner-edge glass chamfer catch-light (aligned past the bezel lip tuck at d = -0.006)
+          float rimMask = smoothstep(0.0046, 0.0, abs(d + 0.0105));
+          vec2 rimDir = normalize(vLocalPos + vec2(0.0001));
+          float rimLight = clamp(0.30 + 0.70 * dot(rimDir, normalize(vec2(0.58, 0.81))), 0.0, 1.0);
+          float rimSpec = rimMask * (0.14 + 0.34 * rimLight + 0.16 * fresnel);
+
+          // Subtle warm orange counter-rim along bottom-left inner chamfer
+          float rimOrange = rimMask * clamp(dot(rimDir, normalize(vec2(-0.35, -0.94))), 0.0, 1.0) * 0.16;
+
+          // Thin dark lamination seal line & soft outer glass cavity vignette
+          float sealLine = smoothstep(0.0022, 0.0, abs(d + 0.0165));
+          float vignette = smoothstep(-0.14, -0.006, d) * 0.44;
+
+          // Combine reflection light
+          vec3 reflColor = vec3(0.99, 0.995, 1.0) * (softboxMask + keyLobe * 0.105 + rimSpec)
+            + vec3(0.75, 0.85, 1.0) * (arAngle * 0.068 + fresnel * 0.055)
+            + vec3(1.0, 0.36, 0.16) * (floorBounce * 0.085 + rimOrange);
+
+          float reflAlpha = softboxMask
+            + keyLobe * 0.095
+            + arAngle * 0.060
+            + fresnel * 0.055
+            + floorBounce * 0.075
+            + rimSpec * 0.85
+            + rimOrange * 0.65;
+
+          // Darken reflection strength gently when display is powered on so UI/games stay razor-sharp
+          float activeScale = mix(1.0, 0.24, clamp(uActive, 0.0, 1.0));
+          float darkAlpha = (vignette + sealLine * 0.32) * mix(1.0, 0.14, clamp(uActive, 0.0, 1.0));
+
+          float outReflAlpha = clamp(reflAlpha * activeScale, 0.0, 0.92);
+          float outAlpha = clamp(max(darkAlpha, outReflAlpha), 0.0, 0.92);
+
+          vec3 normalizedRefl = outReflAlpha > 0.0005 ? reflColor / max(reflAlpha, 0.0005) : vec3(1.0);
+          float reflMix = outAlpha > 0.0005 ? clamp(outReflAlpha / outAlpha, 0.0, 1.0) : 0.0;
+          vec3 finalColor = mix(vec3(0.01, 0.012, 0.018), normalizedRefl, reflMix);
+
+          gl_FragColor = vec4(finalColor, outAlpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
 }
 
 function buildChassisAndScreen(
@@ -407,35 +531,69 @@ function buildChassisAndScreen(
   rearSeamMesh.position.set(0, -0.22, -0.231);
   consoleGroup.add(rearSeamMesh);
 
-  const bezelGeom = track(
-    new THREE.ExtrudeGeometry(createRoundedRectShape(2.24, 1.54, 0.095), {
-      depth: 0.016,
-      bevelEnabled: false,
-      curveSegments: 32,
-    }),
-  );
-  const bezelMesh = new THREE.Mesh(bezelGeom, materials.bezel);
-  bezelMesh.position.set(0, SCREEN_CENTER_Y, 0.217);
-  consoleGroup.add(bezelMesh);
-
-  const screenGeom = track(createRoundedRectPlaneGeometry(2.16, 1.46, 0.08));
-  const screenMesh = new THREE.Mesh(screenGeom, materials.screen);
-  screenMesh.position.set(0, SCREEN_CENTER_Y, 0.235);
-  consoleGroup.add(screenMesh);
-  registerInteractive(screenMesh, 'screen');
-
-  const glassMat = track(
+  // Deep void-black optical backing plate behind OLED so rounded corners stay light-tight
+  const recessPlateMat = track(
     new THREE.MeshBasicMaterial({
-      map: createGlassSheenTexture(track),
-      transparent: true,
-      depthWrite: false,
+      color: '#020305',
       toneMapped: false,
     }),
   );
-  const glassGeom = track(createRoundedRectPlaneGeometry(2.16, 1.46, 0.08));
+  const recessPlateGeom = track(createRoundedRectPlaneGeometry(2.19, 1.49, 0.084));
+  const recessPlateMesh = new THREE.Mesh(recessPlateGeom, recessPlateMat);
+  recessPlateMesh.position.set(0, SCREEN_CENTER_Y, 0.231);
+  consoleGroup.add(recessPlateMesh);
+
+  // Recessed active OLED matrix slightly tucked under the chamfered bezel opening
+  const screenGeom = track(createRoundedRectPlaneGeometry(2.16, 1.46, 0.078));
+  const screenMesh = new THREE.Mesh(screenGeom, materials.screen);
+  screenMesh.position.set(0, SCREEN_CENTER_Y, 0.2335);
+  consoleGroup.add(screenMesh);
+  registerInteractive(screenMesh, 'screen');
+
+  // Real-time tilt-reactive optical sapphire cover glass (softbox glide, Fresnel, AR edge rim)
+  const glassMat = createOpticalGlassMaterial(track);
+  const glassGeom = track(createRoundedRectPlaneGeometry(2.152, 1.452, 0.074));
   const glassMesh = new THREE.Mesh(glassGeom, glassMat);
-  glassMesh.position.set(0, SCREEN_CENTER_Y, 0.24);
+  glassMesh.position.set(0, SCREEN_CENTER_Y, 0.2375);
   consoleGroup.add(glassMesh);
+
+  // Precision diamond-cut dark gunmetal inner micro-trim lip cradling the cover glass
+  const trimShape = createRoundedRectShape(2.158, 1.458, 0.077);
+  trimShape.holes.push(createRoundedRectHolePath(2.138, 1.438, 0.069));
+  const trimGeom = track(
+    new THREE.ExtrudeGeometry(trimShape, {
+      depth: 0.004,
+      bevelEnabled: false,
+      curveSegments: 48,
+    }),
+  );
+  const trimMat = track(
+    new THREE.MeshStandardMaterial({
+      color: '#232832',
+      roughness: 0.18,
+      metalness: 0.88,
+    }),
+  );
+  const trimMesh = new THREE.Mesh(trimGeom, trimMat);
+  trimMesh.position.set(0, SCREEN_CENTER_Y, 0.2342);
+  consoleGroup.add(trimMesh);
+
+  // Stepped anodized outer bezel with a real cutout opening and silky chamfered rim
+  const bezelShape = createRoundedRectShape(2.24, 1.54, 0.098);
+  bezelShape.holes.push(createRoundedRectHolePath(2.15, 1.45, 0.074));
+  const bezelGeom = track(
+    new THREE.ExtrudeGeometry(bezelShape, {
+      depth: 0.012,
+      bevelEnabled: true,
+      bevelThickness: 0.007,
+      bevelSize: 0.005,
+      bevelSegments: 5,
+      curveSegments: 48,
+    }),
+  );
+  const bezelMesh = new THREE.Mesh(bezelGeom, materials.bezel);
+  bezelMesh.position.set(0, SCREEN_CENTER_Y, 0.221);
+  consoleGroup.add(bezelMesh);
 
   // Corner metallic grey (#A3A3A3) Phillips screws (+) seated in circular recesses
   const screwMat = track(
@@ -558,20 +716,44 @@ function buildPowerAndLed(
   track: TrackDisposable,
   registerInteractive: RegisterInteractive,
   controlMotion: Record<PressableControlKey, ControlMotionState>,
-): void {
-  // Dual protruding rounded side buttons on right (+X) edge
-  const powerGroup = new THREE.Group();
-  powerGroup.position.set(1.29, -0.42, 0);
+): { sideTopMotion: SideButtonMotionState; sideBotMotion: SideButtonMotionState } {
+  // Dual independent protruding rounded side buttons on right (+X) edge that press inward along -X
   const powerBtnGeom = track(new RoundedBoxGeometry(0.11, 0.16, 0.13, 6, 0.048));
+  const hitMat = track(
+    new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    }),
+  );
+  const sideBtnHitGeom = track(new THREE.BoxGeometry(0.24, 0.22, 0.28));
+
+  const sideTopGroup = new THREE.Group();
+  sideTopGroup.position.set(1.29, -0.30, 0);
   const topPowerMesh = new THREE.Mesh(powerBtnGeom, materials.button);
-  topPowerMesh.position.y = 0.12;
+  const topHitMesh = new THREE.Mesh(sideBtnHitGeom, hitMat);
+  topHitMesh.position.set(0.05, 0, 0);
+  sideTopGroup.add(topPowerMesh, topHitMesh);
+  consoleGroup.add(sideTopGroup);
+  registerInteractive(topPowerMesh, 'side-top');
+  registerInteractive(topHitMesh, 'side-top');
+
+  const sideBotGroup = new THREE.Group();
+  sideBotGroup.position.set(1.29, -0.54, 0);
   const botPowerMesh = new THREE.Mesh(powerBtnGeom, materials.button);
-  botPowerMesh.position.y = -0.12;
-  powerGroup.add(topPowerMesh, botPowerMesh);
-  consoleGroup.add(powerGroup);
-  registerInteractive(topPowerMesh, 'power');
-  registerInteractive(botPowerMesh, 'power');
-  controlMotion.power = { target: powerGroup, restZ: 0, offsetZ: 0, velZ: 0 };
+  const botHitMesh = new THREE.Mesh(sideBtnHitGeom, hitMat);
+  botHitMesh.position.set(0.05, 0, 0);
+  sideBotGroup.add(botPowerMesh, botHitMesh);
+  consoleGroup.add(sideBotGroup);
+  registerInteractive(botPowerMesh, 'side-bottom');
+  registerInteractive(botHitMesh, 'side-bottom');
+
+  controlMotion.power = { target: sideBotGroup, restZ: 0, offsetZ: 0, velZ: 0 };
+
+  return {
+    sideTopMotion: { target: sideTopGroup, restX: 1.29, offsetX: 0, velX: 0 },
+    sideBotMotion: { target: sideBotGroup, restX: 1.29, offsetX: 0, velX: 0 },
+  };
 }
 
 function buildRotaryDial(
@@ -580,7 +762,7 @@ function buildRotaryDial(
   track: TrackDisposable,
   registerInteractive: RegisterInteractive,
   controlMotion: Record<PressableControlKey, ControlMotionState>,
-): THREE.Group {
+): { dialGroup: THREE.Group; sideWheelGroup: THREE.Group } {
   const dialGroup = new THREE.Group();
   dialGroup.position.set(DIAL_CENTER_X, DIAL_CENTER_Y, 0.234);
   consoleGroup.add(dialGroup);
@@ -648,12 +830,27 @@ function buildRotaryDial(
   sideRidges.instanceMatrix.needsUpdate = true;
   sideWheelGroup.add(sideRidges);
 
+  const wheelHitMat = track(
+    new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    }),
+  );
+  const wheelHitMesh = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.24, 0.44, 0.44)),
+    wheelHitMat,
+  );
+  wheelHitMesh.position.set(0.05, 0, 0);
+  sideWheelGroup.add(wheelHitMesh);
+
   consoleGroup.add(sideWheelGroup);
   registerInteractive(sideWheelMesh, 'side-wheel');
   registerInteractive(sideRidges, 'side-wheel');
+  registerInteractive(wheelHitMesh, 'side-wheel');
 
   controlMotion.dial = { target: dialGroup, restZ: 0.234, offsetZ: 0, velZ: 0 };
-  return dialGroup;
+  return { dialGroup, sideWheelGroup };
 }
 
 function buildUsbCable(
@@ -760,14 +957,14 @@ export function buildConsoleHardwareRig(
     registerInteractive,
     controlMotion,
   );
-  buildPowerAndLed(
+  const { sideTopMotion, sideBotMotion } = buildPowerAndLed(
     consoleGroup,
     materials,
     track,
     registerInteractive,
     controlMotion,
   );
-  const dialGroup = buildRotaryDial(
+  const { dialGroup, sideWheelGroup } = buildRotaryDial(
     consoleGroup,
     materials,
     track,
@@ -784,6 +981,9 @@ export function buildConsoleHardwareRig(
   return {
     consoleGroup,
     dialGroup,
+    sideWheelGroup,
+    sideTopMotion,
+    sideBotMotion,
     glassMesh,
     usbPlugGroup,
     cableMesh,

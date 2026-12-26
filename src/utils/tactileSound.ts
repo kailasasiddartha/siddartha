@@ -3,7 +3,14 @@
  * Muted by default (opt-in via header toggle) and safe in SSR/test environments.
  */
 
-export type TactileSoundKind = 'detent' | 'plug' | 'shutter' | 'stamp' | 'page';
+export type TactileSoundKind =
+  | 'detent'
+  | 'plug'
+  | 'boot'
+  | 'poweroff'
+  | 'shutter'
+  | 'stamp'
+  | 'page';
 
 const STORAGE_KEY = 'sk_tactile_sound';
 
@@ -109,6 +116,42 @@ export function playTactileSound(kind: TactileSoundKind): void {
     osc.connect(gain).connect(ctx.destination);
     osc.start(now);
     osc.stop(now + 0.065);
+    return;
+  }
+
+  if (kind === 'boot') {
+    // Classic handheld two-note ascending fifth chime with a subtle sparkle tail
+    const notes = [
+      { freq: 523.25, offset: 0.28, dur: 0.16, peak: 0.075 },
+      { freq: 783.99, offset: 0.42, dur: 0.24, peak: 0.085 },
+      { freq: 1046.5, offset: 0.56, dur: 0.34, peak: 0.06 },
+    ];
+    for (const note of notes) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(note.freq, now + note.offset);
+      gain.gain.setValueAtTime(0.0001, now + note.offset);
+      gain.gain.linearRampToValueAtTime(note.peak, now + note.offset + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + note.offset + note.dur);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now + note.offset);
+      osc.stop(now + note.offset + note.dur + 0.02);
+    }
+    return;
+  }
+
+  if (kind === 'poweroff') {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(84, now + 0.22);
+    gain.gain.setValueAtTime(0.07, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.25);
     return;
   }
 

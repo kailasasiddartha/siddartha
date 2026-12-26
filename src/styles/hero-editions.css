@@ -1768,3 +1768,22 @@ a {
     height: 40px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Minimal Side-Control Legend under Connect Console
+   -------------------------------------------------------------------------- */
+.connect-arcade-hint {
+  margin: 12px 0 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: rgba(255, 249, 242, 0.88);
+  text-align: center;
+  z-index: 6;
+}
+
+.connect-arcade-hint strong {
+  color: #fffdf9;
+  font-weight: 800;
+}

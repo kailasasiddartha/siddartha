@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'bun:test';
 import {
   buildConnectMailDraft,
+  createInitialSnakeState,
   cycleConnectTopic,
   hitTestScreenUv,
   moveConsoleSelection,
+  renderConsolePowerOff,
   renderConsoleScreen,
+  stepMiniSnake,
+  turnSnakeDir,
 } from '../src/components/connect/connectConsoleModel';
+import { createArcadeGame } from '../src/components/connect/connectArcadeGames';
 
 interface RecordedDrawState {
   texts: string[];
@@ -202,5 +207,145 @@ describe('renderConsoleScreen', () => {
     const failedOutput = failedCopy.recorded.texts.join(' ');
     expect(failedOutput).toContain('Copy failed');
     expect(failedOutput).not.toContain('RE:');
+  });
+
+  it('renders every game-boot stage and CRT power-off collapse cleanly', () => {
+    const beam = createMockCanvasContext();
+    renderConsoleScreen(beam.ctx, {
+      powerState: 'booting',
+      bootProgress: 0.08,
+      selectedIndex: 0,
+      activeTopic: 'General',
+      copyStatus: 'idle',
+      theme: 'light',
+    });
+    expect(beam.recorded.fillStyles).toContain('#FF4D1A');
+
+    const emblem = createMockCanvasContext();
+    renderConsoleScreen(emblem.ctx, {
+      powerState: 'booting',
+      bootProgress: 0.36,
+      selectedIndex: 0,
+      activeTopic: 'General',
+      copyStatus: 'idle',
+      theme: 'light',
+    });
+    const emblemText = emblem.recorded.texts.join(' ');
+    expect(emblemText).toContain('K');
+    expect(emblemText).toContain('S');
+    expect(emblemText).toContain('KS-04');
+    expect(emblemText).toContain('POCKET CONSOLE');
+
+    const ready = createMockCanvasContext();
+    renderConsoleScreen(ready.ctx, {
+      powerState: 'booting',
+      bootProgress: 0.88,
+      selectedIndex: 0,
+      activeTopic: 'General',
+      copyStatus: 'idle',
+      theme: 'light',
+    });
+    const readyText = ready.recorded.texts.join(' ');
+    expect(readyText).toContain('READY');
+    expect(readyText).toContain('100%');
+
+    const wipe = createMockCanvasContext();
+    renderConsoleScreen(wipe.ctx, {
+      powerState: 'booting',
+      bootProgress: 0.96,
+      selectedIndex: 0,
+      activeTopic: 'General',
+      copyStatus: 'idle',
+      theme: 'light',
+    });
+    expect(wipe.recorded.fillStyles).toContain('#FFFDF9');
+
+    const collapseMid = createMockCanvasContext();
+    renderConsolePowerOff(collapseMid.ctx, 0.35);
+    expect(collapseMid.recorded.fillStyles).toContain('#090A0D');
+    expect(collapseMid.recorded.fillStyles).toContain('#FF4D1A');
+
+    const collapseEnd = createMockCanvasContext();
+    renderConsolePowerOff(collapseEnd.ctx, 0.9);
+    expect(collapseEnd.recorded.fillStyles).toContain('#FFFDF9');
+  });
+
+  it('supports topic pill, OLED themes, OSD toast, and playable mini-snake state', () => {
+    const arcade = createMockCanvasContext();
+    renderConsoleScreen(arcade.ctx, {
+      powerState: 'active',
+      bootProgress: 1,
+      selectedIndex: 0,
+      activeTopic: 'Hackathon Teams',
+      copyStatus: 'idle',
+      theme: 'light',
+      screenPalette: 'arcade',
+      showTopicPill: true,
+      osdToast: 'THEME: ARCADE',
+    });
+    expect(arcade.recorded.fillStyles).toContain('#111218');
+    expect(arcade.recorded.texts.join(' ')).toContain('TOPIC · HACKATHON TEAMS');
+    expect(arcade.recorded.texts.join(' ')).toContain('THEME: ARCADE');
+
+    const orange = createMockCanvasContext();
+    renderConsoleScreen(orange.ctx, {
+      powerState: 'active',
+      bootProgress: 1,
+      selectedIndex: 0,
+      activeTopic: 'General',
+      copyStatus: 'idle',
+      theme: 'light',
+      screenPalette: 'orange',
+    });
+    expect(orange.recorded.fillStyles).toContain('#FF4D1A');
+
+    let snake = createInitialSnakeState();
+    expect(snake.score).toBe(0);
+    expect(turnSnakeDir('right', 'cw')).toBe('down');
+    expect(turnSnakeDir('up', 'ccw')).toBe('left');
+    snake = stepMiniSnake(snake);
+    expect(snake.snake[0].x).toBe(7);
+
+    const snakeScreen = createMockCanvasContext();
+    renderConsoleScreen(snakeScreen.ctx, {
+      powerState: 'active',
+      bootProgress: 1,
+      selectedIndex: 0,
+      activeTopic: 'General',
+      copyStatus: 'idle',
+      theme: 'light',
+      snakeGame: snake,
+    });
+    expect(snakeScreen.recorded.texts.join(' ')).toContain('KS-SNAKE');
+
+    const menuScreen = createMockCanvasContext();
+    renderConsoleScreen(menuScreen.ctx, {
+      powerState: 'active',
+      bootProgress: 1,
+      selectedIndex: 0,
+      activeTopic: 'General',
+      copyStatus: 'idle',
+      theme: 'light',
+      arcadeMenuIndex: 1,
+    });
+    const menuText = menuScreen.recorded.texts.join(' ');
+    expect(menuText).toContain('KS-04 ARCADE');
+    expect(menuText).toContain('PONG DUEL');
+    expect(menuText).toContain('BRICK BREAK');
+    expect(menuText).toContain('ORBIT HOP');
+
+    for (const id of ['pong', 'bricks', 'flappy'] as const) {
+      const gameScreen = createMockCanvasContext();
+      renderConsoleScreen(gameScreen.ctx, {
+        powerState: 'active',
+        bootProgress: 1,
+        selectedIndex: 0,
+        activeTopic: 'General',
+        copyStatus: 'idle',
+        theme: 'light',
+        arcadeGame: createArcadeGame(id),
+      });
+      expect(gameScreen.recorded.texts.length).toBeGreaterThan(0);
+    }
   });
 });

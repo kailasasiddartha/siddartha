@@ -32,6 +32,8 @@ describe('tactileSound', () => {
     expect(() => {
       playTactileSound('detent');
       playTactileSound('plug');
+      playTactileSound('boot');
+      playTactileSound('poweroff');
       playTactileSound('shutter');
       playTactileSound('stamp');
       playTactileSound('page');
