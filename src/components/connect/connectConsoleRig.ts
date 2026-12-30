@@ -60,9 +60,9 @@ export interface CameraPlacement {
 
 export const THEME_PALETTES: Record<ConsoleTheme, ThemePalette> = {
   light: {
-    chassis: '#F5F3EE',
+    chassis: '#FFFFFF',
     bezel: '#141414',
-    recess: '#E2DDD3',
+    recess: '#ECEEF2',
     button: '#141414',
     okButton: '#1F1F1F',
     dial: '#141414',
@@ -72,9 +72,9 @@ export const THEME_PALETTES: Record<ConsoleTheme, ThemePalette> = {
     cable: '#141414',
   },
   dark: {
-    chassis: '#F5F3EE',
+    chassis: '#FFFFFF',
     bezel: '#141414',
-    recess: '#E2DDD3',
+    recess: '#ECEEF2',
     button: '#141414',
     okButton: '#1F1F1F',
     dial: '#141414',

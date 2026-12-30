@@ -1,12 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, ExternalLink, RotateCw } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { RotateCw } from 'lucide-react';
 import { PERSONAL_INFO } from '../../config/portfolioData';
 import { playTactileSound } from '../../utils/tactileSound';
 import {
   LANYARD_REST_STATE,
   applyElasticDragOffset,
   computeLanyardCurve,
-  generateBadgeQrMatrix,
   isLanyardSettled,
   stepLanyardPhysics,
   type LanyardPhysicsState,
@@ -28,11 +27,13 @@ export const HangingIdCard: React.FC<HangingIdCardProps> = ({ photoUrl }) => {
   const strapShadowPathRef = useRef<SVGPathElement>(null);
   const strapPathRef = useRef<SVGPathElement>(null);
   const strapInnerPathRef = useRef<SVGPathElement>(null);
+  const strapHighlightPathRef = useRef<SVGPathElement>(null);
   const strapTextPathRef = useRef<SVGPathElement>(null);
+  const strapFirstNameRef = useRef<SVGTextPathElement>(null);
+  const strapLastNameRef = useRef<SVGTextPathElement>(null);
 
   const [isFlipped, setIsFlipped] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const physicsRef = useRef<LanyardPhysicsState>({ ...LANYARD_REST_STATE });
   const targetRef = useRef<LanyardTarget>({ x: 0, y: 0, tiltX: 0, tiltY: 0 });
@@ -50,11 +51,6 @@ export const HangingIdCard: React.FC<HangingIdCardProps> = ({ photoUrl }) => {
     originY: number;
     moved: boolean;
   } | null>(null);
-
-  const qrMatrix = useMemo(
-    () => generateBadgeQrMatrix(PERSONAL_INFO.contact.github),
-    []
-  );
 
   const applyVisuals = useCallback((state: LanyardPhysicsState) => {
     const stageW = stageWidthRef.current || 340;
@@ -82,8 +78,32 @@ export const HangingIdCard: React.FC<HangingIdCardProps> = ({ photoUrl }) => {
     if (strapInnerPathRef.current) {
       strapInnerPathRef.current.setAttribute('d', curve.path);
     }
+    if (strapHighlightPathRef.current) {
+      strapHighlightPathRef.current.setAttribute('d', curve.path);
+    }
     if (strapTextPathRef.current) {
       strapTextPathRef.current.setAttribute('d', curve.path);
+    }
+
+    // Subtly show "SIDDARTHA" on the resting strap; smoothly reveal full "SIDDARTHA KAILASA" when pulled
+    const strapLen = Math.hypot(
+      curve.endX - curve.anchorX,
+      curve.endY - curve.anchorY
+    );
+    const pullT = Math.max(0, Math.min(1, (strapLen - 174) / 48));
+    const compressFade = Math.max(0, Math.min(1, (strapLen - 96) / 36));
+    const firstOpacity = (0.34 + pullT * 0.48) * compressFade;
+    const lastOpacity = pullT * 0.82 * compressFade;
+    const firstOffset = 47 - pullT * 12;
+    const lastOffset = 58 + pullT * 7;
+
+    if (strapFirstNameRef.current) {
+      strapFirstNameRef.current.setAttribute('startOffset', `${firstOffset.toFixed(1)}%`);
+      strapFirstNameRef.current.style.opacity = firstOpacity.toFixed(3);
+    }
+    if (strapLastNameRef.current) {
+      strapLastNameRef.current.setAttribute('startOffset', `${lastOffset.toFixed(1)}%`);
+      strapLastNameRef.current.style.opacity = lastOpacity.toFixed(3);
     }
 
     if (badgeRigRef.current) {
@@ -233,19 +253,6 @@ export const HangingIdCard: React.FC<HangingIdCardProps> = ({ photoUrl }) => {
     }
   }, [ensureLoopRunning, isFlipped]);
 
-  const handleCopy = useCallback(async (label: string, value: string) => {
-    playTactileSound('detent');
-    try {
-      await navigator.clipboard.writeText(value);
-    } catch {
-      // Clipboard may be unavailable in non-secure contexts
-    }
-    setCopiedField(label);
-    window.setTimeout(() => {
-      setCopiedField((curr) => (curr === label ? null : curr));
-    }, 1800);
-  }, []);
-
   const handleCardPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const targetEl = e.target as HTMLElement;
     if (targetEl.closest('button, a')) return;
@@ -345,9 +352,12 @@ export const HangingIdCard: React.FC<HangingIdCardProps> = ({ photoUrl }) => {
       className={`id-card-hanging-zone ${isDragging ? 'is-dragging' : ''}`}
       aria-label="Interactive hanging studio ID card for Siddartha Kailasa"
     >
-      {/* Dynamic Curved Woven Lanyard Ribbon */}
+      {/* Dynamic Curved Woven Nylon Lanyard Ribbon */}
       <svg className="id-lanyard-svg" aria-hidden="true" focusable="false">
         <defs>
+          <filter id="id-lanyard-blur" x="-40%" y="-10%" width="180%" height="130%">
+            <feGaussianBlur stdDeviation="3.2" />
+          </filter>
           <path
             id="id-lanyard-text-curve"
             ref={strapTextPathRef}
@@ -356,90 +366,142 @@ export const HangingIdCard: React.FC<HangingIdCardProps> = ({ photoUrl }) => {
           />
         </defs>
 
-        {/* Top exit slot shadow flush with the top edge */}
+        {/* Subtle recessed ceiling exit shadow flush with the top edge */}
         <g ref={anchorGroupRef} transform="translate(170, 0)">
-          <rect x="-18" y="-3" width="36" height="7" rx="3.5" fill="rgba(20, 20, 20, 0.2)" />
+          <rect x="-15" y="-3" width="30" height="6" rx="3" fill="rgba(20, 20, 20, 0.16)" />
         </g>
 
-        {/* Soft cast shadow behind woven lanyard */}
+        {/* Realistic soft Gaussian cast shadow behind the nylon ribbon (no hard grey stripe) */}
         <path
           ref={strapShadowPathRef}
           d={`M 170 -6 Q 170 84 170 ${BADGE_REST_Y - 24}`}
           fill="none"
-          stroke="rgba(17, 17, 17, 0.13)"
-          strokeWidth="26"
+          stroke="rgba(17, 17, 17, 0.18)"
+          strokeWidth="19"
           strokeLinecap="butt"
-          transform="translate(4, 5)"
+          transform="translate(2, 4)"
+          filter="url(#id-lanyard-blur)"
         />
 
-        {/* Matte charcoal woven nylon strap */}
+        {/* Matte charcoal braided nylon webbing strap */}
         <path
           ref={strapPathRef}
           d={`M 170 -6 Q 170 84 170 ${BADGE_REST_Y - 24}`}
           fill="none"
-          stroke="#18181B"
-          strokeWidth="23"
+          stroke="#19191D"
+          strokeWidth="20"
           strokeLinecap="butt"
         />
 
-        {/* Subtle woven texture stitching */}
+        {/* Fine inner woven rib core */}
         <path
           ref={strapInnerPathRef}
           d={`M 170 -6 Q 170 84 170 ${BADGE_REST_Y - 24}`}
           fill="none"
-          stroke="rgba(255, 255, 255, 0.1)"
-          strokeWidth="17"
-          strokeDasharray="1.5 3"
+          stroke="#232329"
+          strokeWidth="13.5"
+          strokeLinecap="butt"
         />
 
-        {/* Subtle printed lettering along the strap */}
-        <text className="id-lanyard-strap-text" dy="2.5">
-          <textPath href="#id-lanyard-text-curve" startOffset="12%">
-            SIDDARTHA KAILASA · STUDIO PASS
+        {/* Subtle satin center weave sheen */}
+        <path
+          ref={strapHighlightPathRef}
+          d={`M 170 -6 Q 170 84 170 ${BADGE_REST_Y - 24}`}
+          fill="none"
+          stroke="rgba(255, 255, 255, 0.08)"
+          strokeWidth="6"
+          strokeDasharray="1 2.2"
+          strokeLinecap="butt"
+        />
+
+        {/* Woven lanyard silkscreen: subtle "SIDDARTHA" at rest, smoothly revealing "SIDDARTHA KAILASA" on pull */}
+        <text className="id-lanyard-strap-name" dominantBaseline="central" textAnchor="middle">
+          <textPath
+            ref={strapFirstNameRef}
+            href="#id-lanyard-text-curve"
+            startOffset="47%"
+            style={{ opacity: 0.34 }}
+          >
+            {PERSONAL_INFO.firstName.toUpperCase()}
+          </textPath>
+        </text>
+        <text className="id-lanyard-strap-name" dominantBaseline="central" textAnchor="middle">
+          <textPath
+            ref={strapLastNameRef}
+            href="#id-lanyard-text-curve"
+            startOffset="58%"
+            style={{ opacity: 0 }}
+          >
+            {PERSONAL_INFO.lastName.toUpperCase()}
           </textPath>
         </text>
       </svg>
 
-      {/* Physics-driven Badge Rig with Metal Clasp physically bolted to the top slot */}
+      {/* Physics-driven Badge Rig with Brushed-Steel Clasp physically passing through the punched slot */}
       <div ref={badgeRigRef} className="id-badge-rig">
-        <svg className="id-badge-clasp" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <svg className="id-badge-clasp" viewBox="0 0 52 60" fill="none" aria-hidden="true">
           <defs>
-            <linearGradient id="id-clasp-steel" x1="14" y1="12" x2="34" y2="12" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#585C64" />
-              <stop offset="36%" stopColor="#EEF1F5" />
-              <stop offset="70%" stopColor="#9DA3AD" />
-              <stop offset="100%" stopColor="#464A52" />
+            <linearGradient id="id-clasp-crimp" x1="15" y1="6" x2="37" y2="6" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#1D1E22" />
+              <stop offset="28%" stopColor="#3B3E47" />
+              <stop offset="56%" stopColor="#26282E" />
+              <stop offset="100%" stopColor="#131417" />
+            </linearGradient>
+            <linearGradient id="id-clasp-steel" x1="16" y1="20" x2="36" y2="20" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#5D626C" />
+              <stop offset="32%" stopColor="#F2F4F8" />
+              <stop offset="68%" stopColor="#9DA4B0" />
+              <stop offset="100%" stopColor="#4A4E57" />
+            </linearGradient>
+            <linearGradient id="id-clasp-tab" x1="20" y1="30" x2="32" y2="52" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#2B2D34" />
+              <stop offset="48%" stopColor="#1B1C21" />
+              <stop offset="100%" stopColor="#111216" />
             </linearGradient>
           </defs>
-          {/* Matte black crimp collar */}
+
+          {/* Flush anodized strap crimp collar hugging the 20px woven nylon end cleanly */}
           <rect
-            x="10.5"
-            y="2"
-            width="27"
-            height="13"
-            rx="3.5"
-            fill="#151518"
-            stroke="rgba(255,255,255,0.2)"
-            strokeWidth="1"
+            x="15"
+            y="6"
+            width="22"
+            height="12"
+            rx="2.6"
+            fill="url(#id-clasp-crimp)"
+            stroke="rgba(255,255,255,0.16)"
+            strokeWidth="0.8"
           />
-          {/* Brushed steel split D-ring */}
+          <line x1="16.5" y1="9.2" x2="35.5" y2="9.2" stroke="rgba(255,255,255,0.18)" strokeWidth="0.7" />
+          <circle cx="20.5" cy="13.2" r="1.15" fill="#0D0E11" stroke="rgba(255,255,255,0.22)" strokeWidth="0.45" />
+          <circle cx="31.5" cy="13.2" r="1.15" fill="#0D0E11" stroke="rgba(255,255,255,0.22)" strokeWidth="0.45" />
+
+          {/* Brushed steel swivel D-ring / bail */}
           <rect
-            x="16.5"
-            y="13.5"
-            width="15"
-            height="11"
-            rx="5.5"
+            x="19.5"
+            y="16.5"
+            width="13"
+            height="11.5"
+            rx="4.8"
             stroke="url(#id-clasp-steel)"
-            strokeWidth="3"
+            strokeWidth="2.8"
           />
-          {/* Swivel lobster hook physically entering the card slot */}
+
+          {/* Matte-black snap-tab passing cleanly over the top card edge (y=36) and locking INSIDE the punched slot hole (y=46..53) */}
           <path
-            d="M19.5 23.5 L28.5 23.5 L29.5 36.5 C29.5 41.5 18.5 41.5 18.5 36.5 Z"
-            fill="#C4C9D2"
-            stroke="#4D5159"
-            strokeWidth="0.9"
+            d="M21 26.5 H31 V49.5 C31 51.4 29.4 52.5 26 52.5 C22.6 52.5 21 51.4 21 49.5 Z"
+            fill="url(#id-clasp-tab)"
+            stroke="rgba(255,255,255,0.14)"
+            strokeWidth="0.75"
           />
-          <circle cx="24" cy="35" r="2.3" fill="#232327" />
+          {/* Subtle top highlight bevel on the clasp strap */}
+          <line x1="22.8" y1="28.5" x2="22.8" y2="49.5" stroke="rgba(255,255,255,0.14)" strokeWidth="0.9" strokeLinecap="round" />
+
+          {/* Brushed steel snap rivet securing the folded loop */}
+          <circle cx="26" cy="39" r="3.1" fill="url(#id-clasp-steel)" stroke="#23252B" strokeWidth="0.7" />
+          <circle cx="26" cy="39" r="1.05" fill="#2A2D34" />
+
+          {/* Dark fold crease right where the strap tucks through the bottom edge of the punched slot */}
+          <rect x="21" y="49.6" width="10" height="2.4" rx="1.2" fill="#0B0C0F" opacity="0.88" />
         </svg>
 
         <div
@@ -459,7 +521,6 @@ export const HangingIdCard: React.FC<HangingIdCardProps> = ({ photoUrl }) => {
 
               <div className="id-badge-top-meta">
                 <span>PORTFOLIO · ID CARD</span>
-                <span>2026</span>
               </div>
 
               <div className="id-badge-portrait-frame">
@@ -528,114 +589,89 @@ export const HangingIdCard: React.FC<HangingIdCardProps> = ({ photoUrl }) => {
                   className="id-badge-text-action"
                   onClick={toggleFlip}
                 >
-                  VIEW CONTACT
+                  FLIP PASS
                 </button>
                 <button
                   type="button"
                   className="id-badge-flip-btn"
                   onClick={toggleFlip}
-                  aria-label="Flip ID card to view contact details"
+                  aria-label="Flip ID card to view back"
                 >
                   <RotateCw size={13} strokeWidth={2.4} aria-hidden="true" />
                 </button>
               </div>
             </div>
 
-            {/* ================= BACK FACE ================= */}
+            {/* ================= BACK FACE (SWISS MUSEUM PASS + BARCODE) ================= */}
             <div className="id-badge-face id-badge-back" aria-hidden={!isFlipped}>
               <div className="id-badge-slot" aria-hidden="true" />
               <div className="id-badge-glare" aria-hidden="true" />
 
               <div className="id-badge-top-meta">
-                <span>CREDENTIALS</span>
-                <span>KS-026</span>
+                <span>STUDIO PASS</span>
               </div>
 
-              <div className="id-badge-back-header">
-                <div className="id-badge-back-name">{PERSONAL_INFO.name}</div>
-                <div className="id-badge-back-sub">
-                  B.Tech CSE (AI &amp; ML)
-                </div>
+              <div className="id-badge-swiss-rule">
+                <p className="id-badge-swiss-statement">
+                  BUILD
+                  <br />
+                  THINGS
+                  <br />
+                  <span className="id-badge-swiss-muted">THAT LAST.</span>
+                </p>
               </div>
 
-              <div className="id-badge-contact-list">
-                <button
-                  type="button"
-                  className="id-badge-contact-row"
-                  onClick={() => handleCopy('email', PERSONAL_INFO.contact.email)}
-                  title="Copy email address"
-                >
-                  <span className="id-badge-contact-label">EMAIL</span>
-                  <span className="id-badge-contact-value">
-                    {copiedField === 'email'
-                      ? 'Copied to clipboard'
-                      : PERSONAL_INFO.contact.email}
-                  </span>
-                  <span className="id-badge-contact-icon" aria-hidden="true">
-                    {copiedField === 'email' ? (
-                      <Check size={12} strokeWidth={2.6} />
-                    ) : (
-                      <Copy size={12} strokeWidth={2.2} />
-                    )}
-                  </span>
-                </button>
+              <p className="id-badge-swiss-copy">
+                Focused on clear architecture, tactile interfaces, and software
+                that feels intentional down to the last pixel.
+              </p>
 
-                <a
-                  href={PERSONAL_INFO.contact.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="id-badge-contact-row"
-                >
-                  <span className="id-badge-contact-label">GITHUB</span>
-                  <span className="id-badge-contact-value">@kailasasiddartha</span>
-                  <span className="id-badge-contact-icon" aria-hidden="true">
-                    <ExternalLink size={12} strokeWidth={2.2} />
-                  </span>
-                </a>
-
-                <a
-                  href={PERSONAL_INFO.contact.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="id-badge-contact-row"
-                >
-                  <span className="id-badge-contact-label">LINKEDIN</span>
-                  <span className="id-badge-contact-value">in/siddarthakailasa</span>
-                  <span className="id-badge-contact-icon" aria-hidden="true">
-                    <ExternalLink size={12} strokeWidth={2.2} />
-                  </span>
-                </a>
-              </div>
-
-              <div className="id-badge-back-bottom">
-                <div className="id-badge-qr-wrap" aria-label="QR code for GitHub profile">
+              <div className="id-badge-barcode-footer">
+                <div className="id-badge-barcode-block">
                   <svg
-                    viewBox="0 0 21 21"
-                    className="id-badge-qr-svg"
-                    shapeRendering="crispEdges"
-                    aria-hidden="true"
+                    viewBox="0 0 168 28"
+                    className="id-badge-barcode-svg"
+                    role="img"
+                    aria-label="Studio pass barcode"
                   >
-                    <rect width="21" height="21" fill="#FFFFFF" />
-                    {qrMatrix.map((row, rIdx) =>
-                      row.map((filled, cIdx) =>
-                        filled ? (
-                          <rect
-                            key={`${rIdx}-${cIdx}`}
-                            x={cIdx}
-                            y={rIdx}
-                            width="1"
-                            height="1"
-                            fill="#141414"
-                          />
-                        ) : null
-                      )
-                    )}
+                    <g fill="#141414">
+                      <rect x="0" y="0" width="3" height="28" />
+                      <rect x="5" y="0" width="1.5" height="28" />
+                      <rect x="9" y="0" width="4" height="28" />
+                      <rect x="16" y="0" width="2" height="28" />
+                      <rect x="20.5" y="0" width="1.5" height="28" />
+                      <rect x="24.5" y="0" width="3.5" height="28" />
+                      <rect x="31" y="0" width="1.5" height="28" />
+                      <rect x="35" y="0" width="2.5" height="28" />
+                      <rect x="40" y="0" width="4.5" height="28" />
+                      <rect x="47.5" y="0" width="1.5" height="28" />
+                      <rect x="51.5" y="0" width="3" height="28" />
+                      <rect x="57.5" y="0" width="2" height="28" />
+                      <rect x="62.5" y="0" width="4.5" height="28" />
+                      <rect x="70" y="0" width="1.5" height="28" />
+                      <rect x="74" y="0" width="2.5" height="28" />
+                      <rect x="79.5" y="0" width="1.5" height="28" />
+                      <rect x="83.5" y="0" width="3.5" height="28" />
+                      <rect x="90" y="0" width="2" height="28" />
+                      <rect x="95" y="0" width="1.5" height="28" />
+                      <rect x="99" y="0" width="4" height="28" />
+                      <rect x="106" y="0" width="2" height="28" />
+                      <rect x="111" y="0" width="3" height="28" />
+                      <rect x="117" y="0" width="1.5" height="28" />
+                      <rect x="121.5" y="0" width="3.5" height="28" />
+                      <rect x="128" y="0" width="2" height="28" />
+                      <rect x="133" y="0" width="4" height="28" />
+                      <rect x="140" y="0" width="1.5" height="28" />
+                      <rect x="144" y="0" width="3" height="28" />
+                      <rect x="150" y="0" width="2" height="28" />
+                      <rect x="155" y="0" width="4.5" height="28" />
+                      <rect x="162.5" y="0" width="1.5" height="28" />
+                      <rect x="166" y="0" width="2" height="28" />
+                    </g>
                   </svg>
-                </div>
-
-                <div className="id-badge-back-meta">
-                  <span className="id-badge-meta-title">Open to Build</span>
-                  <span className="id-badge-meta-coord">SYSTEMS · AI · WEB</span>
+                  <span className="id-badge-barcode-caption">
+                    {PERSONAL_INFO.name.toUpperCase()}
+                  </span>
                 </div>
 
                 <button

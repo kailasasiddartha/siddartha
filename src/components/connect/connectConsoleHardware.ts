@@ -153,7 +153,7 @@ function createRearEngravingTexture(track: TrackDisposable): THREE.CanvasTexture
     // Minimal regulatory / batch footer
     ctx.fillStyle = 'rgba(20, 20, 24, 0.30)';
     ctx.font = "700 13px 'JetBrains Mono', monospace";
-    ctx.fillText('SN 04-2026-IND', 48, 278);
+    ctx.fillText('SN KS-04-IND', 48, 278);
 
     ctx.textAlign = 'right';
     ctx.fillText('REV 4.2 · CE · FC', 464, 278);
@@ -186,9 +186,9 @@ function createDomedScrewGeometry(
 export function createConsoleMaterials(): ConsoleMaterials {
   return {
     chassis: new THREE.MeshStandardMaterial({
-      color: '#F5F3EE',
-      roughness: 0.42,
-      metalness: 0.05,
+      color: '#FFFFFF',
+      roughness: 0.36,
+      metalness: 0.02,
     }),
     bezel: new THREE.MeshStandardMaterial({
       color: '#0D0F14',
@@ -297,23 +297,23 @@ export function applyConsoleThemeMaterials(
 
 export function addStudioLights(scene: THREE.Scene, isMobile = false): void {
   const hemiLight = new THREE.HemisphereLight(
-    '#FFFDF9',
-    isMobile ? '#D9B9A6' : '#7A250A',
-    isMobile ? 1.32 : 0.66,
+    '#FFFFFF',
+    isMobile ? '#E4E7EE' : '#DCE1EA',
+    isMobile ? 1.45 : 0.96,
   );
-  const keyLight = new THREE.DirectionalLight('#FFFFFF', isMobile ? 1.56 : 1.46);
+  const keyLight = new THREE.DirectionalLight('#FFFFFF', isMobile ? 1.62 : 1.56);
   keyLight.position.set(2.8, 4.1, 5.2);
 
   // Crisp cool-white upper-left kicker to highlight beveled screen trim, keycaps, and rotary dial
-  const kickerLight = new THREE.DirectionalLight('#EEF4FF', isMobile ? 0.55 : 0.62);
+  const kickerLight = new THREE.DirectionalLight('#F5F8FF', isMobile ? 0.6 : 0.68);
   kickerLight.position.set(-3.4, 3.4, 3.2);
 
-  // Warm rim light separating the rear and side silhouettes
-  const rimLight = new THREE.DirectionalLight('#FFE4D6', isMobile ? 0.88 : 0.76);
+  // Clean neutral-white rim light separating the rear and side silhouettes
+  const rimLight = new THREE.DirectionalLight('#F8FAFC', isMobile ? 0.85 : 0.78);
   rimLight.position.set(-3.6, 2.2, -2.8);
 
-  // Gentle lower bounce fill so button sockets and bottom chamfers retain sculptural depth
-  const fillLight = new THREE.DirectionalLight('#FFF6EE', isMobile ? 0.58 : 0.36);
+  // Bright neutral lower fill so the white chassis stays pure white without brown/orange muddiness
+  const fillLight = new THREE.DirectionalLight('#FFFFFF', isMobile ? 0.65 : 0.5);
   fillLight.position.set(0.8, -3.0, 3.0);
 
   scene.add(hemiLight, keyLight, kickerLight, rimLight, fillLight);
@@ -814,9 +814,9 @@ function buildDpadAndSpeaker(
 
   const wellRimMat = track(
     new THREE.MeshStandardMaterial({
-      color: '#DCD5CA',
-      roughness: 0.5,
-      metalness: 0.12,
+      color: '#E6E8EC',
+      roughness: 0.45,
+      metalness: 0.1,
     }),
   );
 

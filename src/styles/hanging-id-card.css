@@ -202,12 +202,14 @@
   overflow: visible;
 }
 
-.id-lanyard-strap-text {
+.id-lanyard-strap-name {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 6.2px;
+  font-size: 7.4px;
   font-weight: 700;
-  letter-spacing: 0.2em;
-  fill: rgba(255, 255, 255, 0.48);
+  letter-spacing: 0.22em;
+  fill: #ffffff;
+  pointer-events: none;
+  user-select: none;
 }
 
 .id-badge-rig {
@@ -225,14 +227,14 @@
 
 .id-badge-clasp {
   position: absolute;
-  top: -32px;
+  top: -36px;
   left: 50%;
   transform: translateX(-50%);
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 60px;
   pointer-events: none;
   z-index: 14;
-  filter: drop-shadow(0 4px 5px rgba(17, 17, 17, 0.22));
+  filter: drop-shadow(0 4px 5px rgba(17, 17, 17, 0.24));
 }
 
 .id-badge-tilt {
@@ -456,130 +458,72 @@
 }
 
 .id-badge-flip-btn:focus-visible,
-.id-badge-text-action:focus-visible,
-.id-badge-contact-row:focus-visible {
+.id-badge-text-action:focus-visible {
   outline: 2px solid #141414;
   outline-offset: 2px;
 }
 
-/* Back Face */
-.id-badge-back-header {
-  padding-bottom: 12px;
-  border-bottom: 1px solid rgba(20, 20, 20, 0.08);
+/* Back Face — Swiss Museum Pass + Architectural Barcode */
+.id-badge-swiss-rule {
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 2px solid #141414;
 }
 
-.id-badge-back-name {
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+.id-badge-swiss-statement {
+  margin: 0;
+  font-size: 29px;
+  font-weight: 900;
+  letter-spacing: -0.055em;
+  line-height: 0.89;
   color: #141414;
 }
 
-.id-badge-back-sub {
-  margin-top: 2px;
-  font-size: 10.5px;
-  font-weight: 600;
-  color: rgba(20, 20, 20, 0.54);
+.id-badge-swiss-muted {
+  color: rgba(20, 20, 20, 0.34);
 }
 
-.id-badge-contact-list {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-top: 12px;
+.id-badge-swiss-copy {
+  margin: 14px 0 0;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.56;
+  color: rgba(20, 20, 20, 0.64);
 }
 
-.id-badge-contact-row {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 16px;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  padding: 8px 10px;
-  border-radius: 10px;
-  border: 1px solid rgba(20, 20, 20, 0.07);
-  background: rgba(20, 20, 20, 0.03);
-  color: #141414;
-  text-decoration: none;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease;
-}
-
-.id-badge-contact-row:hover {
-  background: rgba(20, 20, 20, 0.065);
-  border-color: rgba(20, 20, 20, 0.16);
-}
-
-.id-badge-contact-label {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 8px;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  color: rgba(20, 20, 20, 0.46);
-}
-
-.id-badge-contact-value {
-  font-size: 10.5px;
-  font-weight: 700;
-  color: #141414;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.id-badge-contact-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  color: rgba(20, 20, 20, 0.5);
-}
-
-.id-badge-back-bottom {
+.id-badge-barcode-footer {
   margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid rgba(20, 20, 20, 0.11);
   display: flex;
   align-items: flex-end;
-  gap: 10px;
-  padding-top: 12px;
-  border-top: 1px dashed rgba(20, 20, 20, 0.12);
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.id-badge-qr-wrap {
-  width: 56px;
-  height: 56px;
-  padding: 4px;
-  border-radius: 8px;
-  background: #ffffff;
-  border: 1px solid rgba(20, 20, 20, 0.12);
-  flex-shrink: 0;
+.id-badge-barcode-block {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
-.id-badge-qr-svg {
+.id-badge-barcode-svg {
   width: 100%;
-  height: 100%;
+  height: 26px;
   display: block;
 }
 
-.id-badge-back-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-}
-
-.id-badge-meta-title {
-  font-size: 11px;
-  font-weight: 800;
-  color: #141414;
-}
-
-.id-badge-meta-coord {
+.id-badge-barcode-caption {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 8.5px;
+  font-size: 7.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  color: rgba(20, 20, 20, 0.48);
+  letter-spacing: 0.11em;
+  color: rgba(20, 20, 20, 0.46);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Responsive Breakpoints */
