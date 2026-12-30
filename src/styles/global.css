@@ -143,8 +143,8 @@ button:focus-visible, a:focus-visible {
   width: 100%;
   max-width: 1040px;
   margin: 0 auto;
-  background: #fffdf9;
-  border: 1px solid #eae6df;
+  background: #ffffff;
+  border: 1px solid #ececee;
   border-radius: 28px;
   padding: clamp(28px, 4vw, 52px);
   box-shadow: 0 22px 54px rgba(17, 17, 17, 0.14);
@@ -6124,6 +6124,13 @@ dialog::backdrop {
   margin-top: 22px;
 }
 
+.edu-story-pagination-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
 .edu-story-dot {
   width: 8px;
   height: 8px;
@@ -6349,6 +6356,19 @@ dialog::backdrop {
 }
 
 @media (max-width: 860px) {
+  #education.portfolio-section {
+    padding: 36px 0;
+  }
+
+  #education .section-container {
+    padding: 0 12px;
+  }
+
+  .edu-section-inner {
+    padding: 22px 14px 22px;
+    border-radius: 22px;
+  }
+
   .edu-hardcover-book {
     display: none;
   }
@@ -6357,15 +6377,15 @@ dialog::backdrop {
     display: flex;
     flex-direction: column;
     width: 100%;
-    perspective: 1000px;
+    perspective: 1400px;
   }
 
-  /* Colored physical paper index divider tabs rising above the book edge */
+  /* Physical Die-Cut Colored Index Divider Tabs rising behind the hardcover spine */
   .edu-mobile-chapter-tabs {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 5px;
-    padding: 0 10px 0 22px;
+    padding: 0 10px;
     position: relative;
     z-index: 2;
   }
@@ -6381,15 +6401,16 @@ dialog::backdrop {
     border-radius: 11px 11px 0 0;
     border: 1px solid rgba(20, 20, 20, 0.14);
     border-bottom: none;
-    background: #ebe5d8;
+    background: linear-gradient(180deg, #f0ece2 0%, #e4ded0 100%);
     color: rgba(20, 20, 20, 0.62);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 9.5px;
     font-weight: 800;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
     cursor: pointer;
-    transform: translateY(3px);
-    transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    transform: translateY(4px);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   }
 
   .edu-mobile-tab-num {
@@ -6400,144 +6421,204 @@ dialog::backdrop {
   .edu-mobile-chapter-tab.is-active {
     background: var(--tab-accent, #ff4d1a);
     border-color: transparent;
-    color: #fffdf9;
+    color: #ffffff;
     transform: translateY(0);
-    box-shadow: 0 -4px 12px rgba(20, 20, 20, 0.14);
+    box-shadow: 0 -6px 14px rgba(17, 17, 17, 0.16);
   }
 
   .edu-mobile-chapter-tab.is-active .edu-mobile-tab-num {
-    opacity: 0.9;
+    opacity: 0.92;
   }
 
-  /* Physical hardcover book container with left stitched spine + right/bottom stacked pages */
+  /* Photorealistic 3D Wire-O Hardcover Field-Book Slab */
   .edu-mobile-hardcover-frame {
     position: relative;
     display: flex;
-    align-items: stretch;
-    border-radius: 6px 16px 16px 6px;
-    background: #191b20;
-    padding: 5px 6px 6px 0;
+    flex-direction: column;
+    border-radius: 14px 14px 16px 16px;
+    background:
+      repeating-linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.028) 0px,
+        rgba(255, 255, 255, 0.028) 1px,
+        transparent 1px,
+        transparent 3.5px
+      ),
+      linear-gradient(160deg, #252830 0%, #16181e 55%, #0d0f13 100%);
+    padding: 4px 10px 15px 5px;
+    transform-style: preserve-3d;
     box-shadow:
-      0 22px 46px rgba(15, 23, 42, 0.28),
-      3px 0 0 #efe9dc,
-      6px 0 0 #e2dac9,
-      0 4px 0 #efe9dc,
-      0 7px 0 #dfd6c3;
+      0 30px 56px rgba(15, 23, 42, 0.34),
+      0 10px 20px rgba(15, 23, 42, 0.18),
+      0 2px 4px rgba(15, 23, 42, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.08);
   }
 
-  .edu-mobile-left-spine {
-    position: relative;
-    width: 18px;
-    flex-shrink: 0;
-    border-radius: 6px 0 0 6px;
-    background: linear-gradient(90deg, #101216 0%, #262932 55%, #121418 100%);
-    box-shadow: inset -2px 0 4px rgba(0, 0, 0, 0.45);
+  /* Unified Photorealistic Twin-Wire SVG Header */
+  .edu-wireo-svg {
+    display: block;
+    width: 100%;
+    height: 50px;
+    overflow: visible;
+    pointer-events: none;
   }
 
-  .edu-mobile-spine-stitch {
+  /* Realistic Multi-Sheet Vertical Paper Edge along Right Side of Pad */
+  .edu-mobile-paper-stack-right {
     position: absolute;
-    top: 14px;
-    bottom: 14px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 0;
-    border-left: 1.5px dashed rgba(255, 249, 242, 0.24);
+    top: 22px;
+    right: 4px;
+    bottom: 13px;
+    width: 6px;
+    border-radius: 0 5px 5px 0;
+    background: repeating-linear-gradient(
+      90deg,
+      #f6f3ec 0px,
+      #f6f3ec 1.2px,
+      #d8d1c2 1.2px,
+      #d8d1c2 2.2px
+    );
+    border: 1px solid rgba(20, 20, 20, 0.16);
+    border-left: none;
+    pointer-events: none;
+    z-index: 2;
   }
 
-  .edu-mobile-spine-ribbon {
+  /* Realistic Multi-Sheet Horizontal Paper Block Edge along Bottom of Pad */
+  .edu-mobile-paper-stack {
     position: absolute;
-    left: 50%;
-    top: -4px;
-    transform: translateX(-50%);
-    width: 10px;
-    height: 22px;
-    background: #ff4d1a;
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
+    left: 7px;
+    right: 7px;
+    bottom: 4px;
+    height: 11px;
+    pointer-events: none;
+    z-index: 1;
   }
 
+  .edu-mobile-paper-block {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 0 0 9px 9px;
+    background: repeating-linear-gradient(
+      180deg,
+      #f8f5ee 0px,
+      #f8f5ee 1.4px,
+      #d9d2c3 1.4px,
+      #d9d2c3 2.4px
+    );
+    border: 1px solid rgba(20, 20, 20, 0.18);
+    border-top: none;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.32);
+  }
+
+  /* Active 3D Flipping Cotton Paper Leaf (curved studio illumination + archival dot grid) */
   .edu-mobile-book-spread {
     position: relative;
-    flex: 1;
+    z-index: 4;
+    width: 100%;
     min-width: 0;
-    background: #faf7f0;
-    background-image: linear-gradient(
-      90deg,
-      rgba(20, 20, 20, 0.08) 0%,
-      rgba(20, 20, 20, 0.02) 3%,
-      transparent 9%
-    );
-    border-radius: 3px 11px 11px 3px;
+    background-color: #fcfbf7;
+    background-image:
+      radial-gradient(rgba(20, 20, 20, 0.05) 1px, transparent 1px),
+      linear-gradient(
+        180deg,
+        #fcfbf7 0%,
+        #ffffff 28%,
+        #fbf9f3 86%,
+        #f2eee4 100%
+      );
+    background-size: 20px 20px, 100% 100%;
+    border-radius: 8px 8px 10px 10px;
     overflow: hidden;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    transform-origin: 50% 18px;
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+    box-shadow:
+      0 6px 14px rgba(17, 17, 17, 0.18),
+      1px 0 0 rgba(20, 20, 20, 0.08);
+  }
+
+  .edu-mobile-book-spread.is-turn-next {
+    animation: eduMobile3DFlipNext 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .edu-mobile-book-spread.is-turn-prev {
+    animation: eduMobile3DFlipPrev 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes eduMobile3DFlipNext {
+    0% {
+      opacity: 0.35;
+      transform: rotateX(-52deg) translateY(-10px) scale(0.97);
+      box-shadow: 0 24px 36px rgba(17, 17, 17, 0.28);
+    }
+    100% {
+      opacity: 1;
+      transform: rotateX(0deg) translateY(0) scale(1);
+      box-shadow: 0 6px 14px rgba(17, 17, 17, 0.18);
+    }
+  }
+
+  @keyframes eduMobile3DFlipPrev {
+    0% {
+      opacity: 0.35;
+      transform: rotateX(38deg) translateY(12px) scale(0.97);
+      box-shadow: 0 24px 36px rgba(17, 17, 17, 0.28);
+    }
+    100% {
+      opacity: 1;
+      transform: rotateX(0deg) translateY(0) scale(1);
+      box-shadow: 0 6px 14px rgba(17, 17, 17, 0.18);
+    }
+  }
+
+  /* Photorealistic Curved 3D SVG Page-Curl Corner */
+  .edu-mobile-dog-ear-btn {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    z-index: 6;
+    transform-origin: bottom right;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .edu-mobile-dog-ear-btn:hover,
+  .edu-mobile-dog-ear-btn:active {
+    transform: scale(1.1);
+  }
+
+  .edu-mobile-dog-ear-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   .edu-mobile-hand-kicker {
     font-family: 'Caveat', 'Nothing You Could Do', Georgia, serif;
-    font-size: 17px;
+    font-size: 18px;
     font-weight: 600;
     line-height: 1.1;
     color: #ff4d1a;
-  }
-
-  .edu-mobile-dog-ear {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    border: none;
-    background: linear-gradient(
-      135deg,
-      transparent 48%,
-      rgba(20, 20, 20, 0.14) 50%,
-      #ece5d6 53%,
-      #dfd6c3 100%
-    );
-    cursor: pointer;
-    border-top-left-radius: 8px;
-    box-shadow: -2px -2px 6px rgba(20, 20, 20, 0.1);
-  }
-
-  .edu-mobile-book-spread.is-turn-next {
-    animation: eduMobilePageNext 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .edu-mobile-book-spread.is-turn-prev {
-    animation: eduMobilePagePrev 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  @keyframes eduMobilePageNext {
-    from {
-      opacity: 0;
-      transform: translateX(22px) rotateY(-5deg);
-    }
-    to {
-      opacity: 1;
-      transform: translateX(0) rotateY(0deg);
-    }
-  }
-
-  @keyframes eduMobilePagePrev {
-    from {
-      opacity: 0;
-      transform: translateX(-22px) rotateY(5deg);
-    }
-    to {
-      opacity: 1;
-      transform: translateX(0) rotateY(0deg);
-    }
+    white-space: nowrap;
   }
 
   .edu-mobile-id-strip {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 11px 12px;
+    padding: 12px;
     border-radius: 12px;
-    background: #f3efe6;
-    border: 1.5px solid rgba(20, 20, 20, 0.14);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    background: #f6f4ef;
+    border: 1px solid rgba(20, 20, 20, 0.11);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
   }
 
   .edu-mobile-id-avatar {
@@ -6546,7 +6627,7 @@ dialog::backdrop {
     border-radius: 10px;
     overflow: hidden;
     flex-shrink: 0;
-    border: 1.5px solid rgba(20, 20, 20, 0.16);
+    border: 1px solid rgba(20, 20, 20, 0.14);
   }
 
   .edu-mobile-id-copy {
@@ -6565,41 +6646,41 @@ dialog::backdrop {
   }
 
   .edu-mobile-id-name {
-    font-size: 14.5px;
+    font-size: 15px;
     font-weight: 800;
     color: #141414;
     line-height: 1.2;
   }
 
   .edu-mobile-id-branch {
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
-    color: rgba(20, 20, 20, 0.65);
+    color: rgba(20, 20, 20, 0.62);
   }
 
   .edu-mobile-book-footer-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 42px 10px 14px;
+    padding: 11px 44px 11px 16px;
     border-top: 1px dashed rgba(20, 20, 20, 0.14);
     background: rgba(20, 20, 20, 0.02);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 9.5px;
     font-weight: 800;
     letter-spacing: 0.08em;
-    color: rgba(20, 20, 20, 0.48);
+    color: rgba(20, 20, 20, 0.46);
   }
 
   .edu-mobile-book-page {
-    padding: 16px 14px;
+    padding: 20px 16px 16px;
   }
 
   .edu-mobile-dossier,
   .edu-mobile-chapter-header {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
   }
 
   .edu-mobile-dossier-top {
@@ -6607,20 +6688,22 @@ dialog::backdrop {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
 
   .edu-mobile-crest-pill {
     display: inline-flex;
     align-items: center;
-    padding: 3px 9px;
+    padding: 4px 10px;
     border-radius: 999px;
     background: #141414;
-    color: #fffdf9;
+    color: #ffffff;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 800;
     letter-spacing: 0.06em;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .edu-mobile-roll-code {
@@ -6630,26 +6713,42 @@ dialog::backdrop {
     color: rgba(20, 20, 20, 0.54);
   }
 
+  .edu-mobile-book-page .edu-place-sketch-frame {
+    margin: 2px 0 4px;
+    padding: 12px 12px 10px;
+    border-radius: 12px;
+    background: #faf9f5;
+    border: 1px solid rgba(20, 20, 20, 0.09);
+  }
+
+  .edu-mobile-book-page .edu-place-sketch-caption {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    font-size: 9px;
+    line-height: 1.35;
+  }
+
   .edu-mobile-degree {
     margin: 2px 0 0;
-    font-size: 17px;
+    font-size: 19px;
     font-weight: 800;
-    line-height: 1.24;
-    letter-spacing: -0.02em;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
     color: #141414;
   }
 
   .edu-mobile-inst {
     margin: 0;
-    font-size: 12.5px;
-    color: rgba(20, 20, 20, 0.68);
+    font-size: 13px;
+    line-height: 1.45;
+    color: rgba(20, 20, 20, 0.66);
   }
 
   .edu-mobile-summary {
     margin: 0;
-    font-size: 13px;
-    line-height: 1.48;
-    color: rgba(20, 20, 20, 0.78);
+    font-size: 13.5px;
+    line-height: 1.56;
+    color: rgba(20, 20, 20, 0.76);
   }
 
   .edu-mobile-pillar-chips {
@@ -6663,7 +6762,7 @@ dialog::backdrop {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 4px 8px;
+    padding: 4px 9px;
     border-radius: 8px;
     background: rgba(20, 20, 20, 0.05);
     font-size: 11.5px;
@@ -6673,12 +6772,12 @@ dialog::backdrop {
 
   .edu-mobile-book-crease {
     height: 1px;
-    margin: 0 14px;
+    margin: 0 16px;
     background: linear-gradient(
       90deg,
-      rgba(20, 20, 20, 0.04),
-      rgba(20, 20, 20, 0.16),
-      rgba(20, 20, 20, 0.04)
+      rgba(20, 20, 20, 0.03),
+      rgba(20, 20, 20, 0.14),
+      rgba(20, 20, 20, 0.03)
     );
   }
 
@@ -6693,55 +6792,69 @@ dialog::backdrop {
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.08em;
-    color: rgba(20, 20, 20, 0.5);
+    color: rgba(20, 20, 20, 0.48);
   }
 
+  /* Spacious 1-col on phones (< 520px), 2-col on tablets — ZERO text clipping */
   .edu-mobile-tracks-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
+  @media (max-width: 520px) {
+    .edu-mobile-tracks-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
   .edu-mobile-track-pill {
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 8px 10px;
-    border-radius: 10px;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 10px 12px;
+    border-radius: 12px;
     border: 1.5px solid rgba(20, 20, 20, 0.1);
     background: #ffffff;
     color: #141414;
     text-align: left;
     cursor: pointer;
+    box-sizing: border-box;
+    box-shadow: 0 2px 6px rgba(17, 17, 17, 0.04);
     transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.15s ease;
   }
 
   .edu-mobile-track-pill.is-selected {
     border-color: var(--track-accent, #ff4d1a);
-    background: color-mix(in srgb, var(--track-accent, #ff4d1a) 9%, #ffffff);
+    background: color-mix(in srgb, var(--track-accent, #ff4d1a) 7%, #ffffff);
   }
 
   .edu-mobile-track-label {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1.25;
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: break-word;
   }
 
   .edu-mobile-spotlight {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 12px;
-    border-radius: 10px;
-    background: rgba(20, 20, 20, 0.04);
+    gap: 10px;
+    padding: 14px;
+    border-radius: 12px;
+    background: rgba(20, 20, 20, 0.035);
     border: 1px solid rgba(20, 20, 20, 0.08);
   }
 
   .edu-mobile-spotlight-note {
     margin: 0;
-    font-size: 12.5px;
-    line-height: 1.45;
+    font-size: 13px;
+    line-height: 1.52;
     color: #141414;
   }
 
@@ -6752,7 +6865,7 @@ dialog::backdrop {
   }
 
   .edu-mobile-bullet-chip {
-    padding: 3px 8px;
+    padding: 4px 10px;
     border-radius: 999px;
     background: #ffffff;
     border: 1px solid rgba(20, 20, 20, 0.1);
@@ -6761,11 +6874,27 @@ dialog::backdrop {
     color: rgba(20, 20, 20, 0.78);
   }
 
+  /* Single crisp horizontal pagination row beneath the 3D hardcover book */
   .edu-story-pagination {
     width: 100%;
+    flex-direction: row;
+    align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     margin-top: 16px;
+  }
+
+  .edu-story-pagination-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .edu-story-counter {
+    font-size: 10.5px;
+    white-space: nowrap;
   }
 
   .edu-mobile-turn-btn {
@@ -6773,19 +6902,28 @@ dialog::backdrop {
     align-items: center;
     justify-content: center;
     min-height: 40px;
-    padding: 0 14px;
+    min-width: 78px;
+    padding: 0 13px;
     border-radius: 999px;
     border: 1px solid rgba(20, 20, 20, 0.16);
-    background: #fcfaf4;
+    background: #ffffff;
     color: #141414;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 700;
+    white-space: nowrap;
     cursor: pointer;
-    transition: opacity 0.18s ease, border-color 0.18s ease;
+    flex-shrink: 0;
+    box-shadow: 0 3px 8px rgba(17, 17, 17, 0.06);
+    transition: opacity 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+  }
+
+  .edu-mobile-turn-btn:hover:not(:disabled) {
+    border-color: #141414;
+    background: #f5f5f6;
   }
 
   .edu-mobile-turn-btn:disabled {
-    opacity: 0.36;
+    opacity: 0.34;
     cursor: default;
   }
 }

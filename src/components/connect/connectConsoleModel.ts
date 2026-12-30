@@ -405,7 +405,7 @@ function drawStandbyState(
   ctx: CanvasRenderingContext2D,
   _pulsePhase: number | undefined,
 ): void {
-  // Deep true-OLED obsidian glass with faint upper-right optical depth falloff
+  // Pure unpowered obsidian OLED glass — zero text or graphics when power supply is unplugged
   ctx.fillStyle = '#030406';
   ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
@@ -464,8 +464,10 @@ const BOOT_SPARKS: readonly {
 function drawCrtScanlines(ctx: CanvasRenderingContext2D, alpha: number): void {
   if (alpha <= 0) return;
   ctx.save();
-  ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
-  for (let y = 0; y < SCREEN_HEIGHT; y += 8) {
+  // Dark optical scanline troughs preserve deep OLED contrast instead of washing out blacks
+  const darkAlpha = Math.min(0.28, alpha * 2.4);
+  ctx.fillStyle = `rgba(0, 0, 0, ${darkAlpha.toFixed(3)})`;
+  for (let y = 0; y < SCREEN_HEIGHT; y += 6) {
     ctx.fillRect(0, y, SCREEN_WIDTH, 2);
   }
   ctx.restore();
@@ -852,38 +854,49 @@ export function renderConsolePowerOff(
   const cy = SCREEN_HEIGHT / 2;
 
   ctx.save();
-  ctx.fillStyle = '#090A0D';
-  ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-
-  if (p < 0.56) {
-    const vP = easeInOutCubic(p / 0.56);
-    const h = Math.max(5, SCREEN_HEIGHT * (1 - vP));
-    const y0 = cy - h / 2;
-    ctx.fillStyle = vP < 0.65 ? '#FFFDF9' : '#FF825C';
-    ctx.fillRect(0, y0, SCREEN_WIDTH, h);
-
-    ctx.fillStyle = '#FF4D1A';
-    ctx.fillRect(0, y0, SCREEN_WIDTH, 4);
-    ctx.fillRect(0, y0 + h - 4, SCREEN_WIDTH, 4);
-  } else {
-    const hP = easeOutCubic((p - 0.56) / 0.44);
-    const w = Math.max(0, SCREEN_WIDTH * (1 - hP));
-    const glowAlpha = 1 - hP;
-    ctx.globalAlpha = clamp01(glowAlpha);
-    ctx.fillStyle = '#FF4D1A';
-    ctx.fillRect(cx - w / 2, cy - 6, w, 12);
-    ctx.fillStyle = '#FFFDF9';
-    ctx.fillRect(cx - w / 2, cy - 2.5, w, 5);
-
-    if (w < 120) {
-      const sparkR = (1 - hP) * 26;
-      ctx.fillStyle = '#FFFDF9';
-      ctx.beginPath();
-      ctx.arc(cx, cy, sparkR, 0, Math.PI * 2);
-      ctx.fill();
+  try {
+    const scale =
+      ctx.canvas && typeof ctx.canvas.width === 'number' && ctx.canvas.width > SCREEN_WIDTH
+        ? ctx.canvas.width / SCREEN_WIDTH
+        : 1;
+    if (scale !== 1 && typeof ctx.scale === 'function') {
+      ctx.scale(scale, scale);
     }
+
+    ctx.fillStyle = '#090A0D';
+    ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+    if (p < 0.56) {
+      const vP = easeInOutCubic(p / 0.56);
+      const h = Math.max(5, SCREEN_HEIGHT * (1 - vP));
+      const y0 = cy - h / 2;
+      ctx.fillStyle = vP < 0.65 ? '#FFFDF9' : '#FF825C';
+      ctx.fillRect(0, y0, SCREEN_WIDTH, h);
+
+      ctx.fillStyle = '#FF4D1A';
+      ctx.fillRect(0, y0, SCREEN_WIDTH, 4);
+      ctx.fillRect(0, y0 + h - 4, SCREEN_WIDTH, 4);
+    } else {
+      const hP = easeOutCubic((p - 0.56) / 0.44);
+      const w = Math.max(0, SCREEN_WIDTH * (1 - hP));
+      const glowAlpha = 1 - hP;
+      ctx.globalAlpha = clamp01(glowAlpha);
+      ctx.fillStyle = '#FF4D1A';
+      ctx.fillRect(cx - w / 2, cy - 6, w, 12);
+      ctx.fillStyle = '#FFFDF9';
+      ctx.fillRect(cx - w / 2, cy - 2.5, w, 5);
+
+      if (w < 120) {
+        const sparkR = (1 - hP) * 26;
+        ctx.fillStyle = '#FFFDF9';
+        ctx.beginPath();
+        ctx.arc(cx, cy, sparkR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } finally {
+    ctx.restore();
   }
-  ctx.restore();
 }
 
 function drawBadgePill(
@@ -897,13 +910,17 @@ function drawBadgePill(
 ): void {
   ctx.fillStyle = colors.fill;
   ctx.strokeStyle = colors.stroke;
-  ctx.lineWidth = 1.25;
+  ctx.lineWidth = 1.5;
   drawRoundedRectPath(ctx, x, y, width, height, height / 2);
   ctx.fill();
   ctx.stroke();
 
+  // Subtle top bevel sheen inside the tactile badge pill
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+  ctx.fillRect(x + height * 0.42, y + 2, Math.max(8, width - height * 0.84), 1.5);
+
   ctx.fillStyle = colors.text;
-  ctx.font = `700 16px ${FONT_MONO}`;
+  ctx.font = `800 17px ${FONT_MONO}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, x + width / 2, y + height / 2 + 0.5);
@@ -928,16 +945,16 @@ function resolvePaletteColors(palette: ConsoleScreenPalette): {
     return {
       bg: '#111218',
       ink: '#FFFDF9',
-      subInk: '#B8B4AC',
-      divider: 'rgba(255, 253, 249, 0.14)',
-      rowFill: 'rgba(255, 253, 249, 0.06)',
-      rowStroke: 'rgba(255, 253, 249, 0.16)',
-      rowSelectedFill: 'rgba(255, 77, 26, 0.18)',
+      subInk: '#E5E1D8',
+      divider: 'rgba(255, 253, 249, 0.2)',
+      rowFill: 'rgba(255, 253, 249, 0.09)',
+      rowStroke: 'rgba(255, 253, 249, 0.22)',
+      rowSelectedFill: 'rgba(255, 77, 26, 0.24)',
       rowSelectedStroke: '#FF4D1A',
-      pillFill: 'rgba(255, 253, 249, 0.1)',
-      pillStroke: 'rgba(255, 253, 249, 0.24)',
+      pillFill: 'rgba(255, 253, 249, 0.14)',
+      pillStroke: 'rgba(255, 253, 249, 0.32)',
       pillText: '#FFFDF9',
-      accent: '#FF6B3D',
+      accent: '#FF7B50',
       isDark: true,
     };
   }
@@ -945,14 +962,14 @@ function resolvePaletteColors(palette: ConsoleScreenPalette): {
     return {
       bg: '#FF4D1A',
       ink: '#FFFDF9',
-      subInk: '#6B240E',
-      divider: 'rgba(255, 253, 249, 0.28)',
+      subInk: '#FFFDF9',
+      divider: 'rgba(255, 253, 249, 0.34)',
       rowFill: '#FAF7F0',
-      rowStroke: 'rgba(20, 20, 20, 0.12)',
+      rowStroke: 'rgba(20, 20, 20, 0.16)',
       rowSelectedFill: '#FFFDF9',
       rowSelectedStroke: '#141414',
-      pillFill: 'rgba(20, 20, 20, 0.16)',
-      pillStroke: 'rgba(255, 253, 249, 0.35)',
+      pillFill: 'rgba(20, 20, 20, 0.22)',
+      pillStroke: 'rgba(255, 253, 249, 0.45)',
       pillText: '#FFFDF9',
       accent: '#141414',
       isDark: false,
@@ -960,17 +977,17 @@ function resolvePaletteColors(palette: ConsoleScreenPalette): {
   }
   return {
     bg: '#F6F2E9',
-    ink: '#141414',
-    subInk: '#5B564D',
-    divider: 'rgba(20, 20, 20, 0.14)',
+    ink: '#111111',
+    subInk: '#2D2A26',
+    divider: 'rgba(20, 20, 20, 0.18)',
     rowFill: '#FFFDF9',
-    rowStroke: 'rgba(20, 20, 20, 0.14)',
+    rowStroke: 'rgba(20, 20, 20, 0.18)',
     rowSelectedFill: '#FFFDF9',
     rowSelectedStroke: '#FF4D1A',
-    pillFill: '#ECE6DA',
-    pillStroke: 'rgba(20, 20, 20, 0.18)',
-    pillText: '#141414',
-    accent: '#FF4D1A',
+    pillFill: '#E6DFD1',
+    pillStroke: 'rgba(20, 20, 20, 0.24)',
+    pillText: '#111111',
+    accent: '#E03B0B',
     isDark: false,
   };
 }
@@ -982,66 +999,104 @@ function drawActiveHeader(
   const palette = params.screenPalette ?? 'cream';
   const colors = resolvePaletteColors(palette);
 
-  // Micro handheld OS status bar at top edge
-  ctx.fillStyle = palette === 'cream' ? '#FF4D1A' : colors.accent;
+  // Crisp handheld OS status bar at top edge
+  ctx.fillStyle = palette === 'orange' ? '#FFFDF9' : '#FF4D1A';
   ctx.beginPath();
-  ctx.arc(62, 34, 4.5, 0, Math.PI * 2);
+  ctx.arc(62, 34, 5, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = colors.subInk;
-  ctx.font = `800 12px ${FONT_MONO}`;
+  ctx.fillStyle = palette === 'orange' ? '#FFFDF9' : colors.subInk;
+  ctx.font = `800 16px ${FONT_MONO}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('KS-04 // CONNECT OS', 76, 34.5);
+  ctx.fillText('KS-04 // CONNECT OS', 78, 34.5);
 
-  // Micro right-side battery icon + ONLINE readout
-  const batX = 930;
-  const batY = 27;
-  ctx.strokeStyle = colors.subInk;
-  ctx.lineWidth = 1.5;
-  drawRoundedRectPath(ctx, batX, batY, 32, 14, 3);
+  // Right-side battery gauge + ONLINE readout
+  const batX = 926;
+  const batY = 26;
+  ctx.strokeStyle = palette === 'orange' ? '#FFFDF9' : colors.subInk;
+  ctx.lineWidth = 1.85;
+  drawRoundedRectPath(ctx, batX, batY, 36, 16, 3.5);
   ctx.stroke();
-  ctx.fillStyle = colors.subInk;
-  ctx.fillRect(batX + 33, batY + 4, 3, 6);
-  ctx.fillStyle = '#10B981';
-  drawRoundedRectPath(ctx, batX + 3, batY + 3, 24, 8, 1.5);
+  ctx.fillStyle = palette === 'orange' ? '#FFFDF9' : colors.subInk;
+  ctx.fillRect(batX + 37, batY + 4.5, 3.5, 7);
+  ctx.fillStyle = palette === 'orange' ? '#FFFDF9' : '#10B981';
+  drawRoundedRectPath(ctx, batX + 3.5, batY + 3.5, 26, 9, 1.5);
   ctx.fill();
 
-  ctx.fillStyle = colors.subInk;
-  ctx.font = `700 12px ${FONT_MONO}`;
+  ctx.fillStyle = palette === 'orange' ? '#FFFDF9' : colors.subInk;
+  ctx.font = `800 16px ${FONT_MONO}`;
   ctx.textAlign = 'right';
-  ctx.fillText('ONLINE', 918, 34.5);
+  ctx.fillText('ONLINE', 914, 34.5);
 
   ctx.fillStyle = colors.ink;
-  ctx.font = `600 58px 'Nothing You Could Do', 'Caveat', ${FONT_SANS}`;
+  ctx.font = `700 62px 'Nothing You Could Do', 'Caveat', ${FONT_SANS}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('Get in touch', 56, 126);
+  ctx.fillText('Get in touch', 56, params.showTopicPill ? 108 : 122);
 
   if (params.showTopicPill) {
     const topicLabel = `TOPIC · ${params.activeTopic.toUpperCase()}`;
-    ctx.font = `700 13px ${FONT_MONO}`;
-    const pillW = Math.min(440, Math.max(170, ctx.measureText(topicLabel).width + 32));
-    drawRoundedRectPath(ctx, 56, 148, pillW, 32, 16);
-    ctx.fillStyle = palette === 'orange' ? 'rgba(20, 20, 20, 0.22)' : 'rgba(255, 77, 26, 0.14)';
+    ctx.font = `800 14px ${FONT_MONO}`;
+    const pillW = Math.min(460, Math.max(180, ctx.measureText(topicLabel).width + 36));
+    drawRoundedRectPath(ctx, 56, 150, pillW, 34, 17);
+    ctx.fillStyle =
+      palette === 'orange'
+        ? 'rgba(20, 20, 20, 0.24)'
+        : palette === 'arcade'
+          ? 'rgba(255, 77, 26, 0.22)'
+          : 'rgba(255, 77, 26, 0.13)';
     ctx.fill();
-    ctx.strokeStyle = palette === 'orange' ? 'rgba(255, 253, 249, 0.45)' : 'rgba(255, 77, 26, 0.55)';
-    ctx.lineWidth = 1.25;
+    ctx.strokeStyle =
+      palette === 'orange'
+        ? 'rgba(255, 253, 249, 0.55)'
+        : 'rgba(255, 77, 26, 0.6)';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    ctx.fillStyle = palette === 'cream' ? '#C2360E' : '#FFFDF9';
+    ctx.fillStyle = palette === 'cream' ? '#B9310A' : '#FFFDF9';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(topicLabel, 72, 164.5);
+    ctx.fillText(topicLabel, 74, 167.5);
   }
 
   const cleanProject = params.projectTitle?.trim();
   if (cleanProject) {
     const hovered = Boolean(params.hoveredClearProject);
+    const chipFill =
+      palette === 'orange'
+        ? hovered
+          ? 'rgba(20, 20, 20, 0.42)'
+          : 'rgba(20, 20, 20, 0.26)'
+        : palette === 'arcade'
+          ? hovered
+            ? 'rgba(255, 77, 26, 0.34)'
+            : 'rgba(255, 77, 26, 0.22)'
+          : hovered
+            ? 'rgba(255, 77, 26, 0.22)'
+            : 'rgba(255, 77, 26, 0.13)';
+    const chipStroke =
+      palette === 'orange'
+        ? hovered
+          ? '#FFFDF9'
+          : 'rgba(255, 253, 249, 0.55)'
+        : hovered
+          ? '#FF4D1A'
+          : 'rgba(255, 77, 26, 0.55)';
+    const chipInk = palette === 'cream' ? '#141414' : '#FFFDF9';
+    const closeInk =
+      palette === 'cream'
+        ? hovered
+          ? '#FF4D1A'
+          : '#5B564D'
+        : hovered
+          ? '#FFFFFF'
+          : 'rgba(255, 253, 249, 0.8)';
+
     ctx.save();
-    ctx.fillStyle = hovered ? 'rgba(255, 107, 43, 0.28)' : 'rgba(255, 107, 43, 0.16)';
-    ctx.strokeStyle = hovered ? '#FF8A54' : 'rgba(255, 107, 43, 0.55)';
-    ctx.lineWidth = hovered ? 1.75 : 1.25;
+    ctx.fillStyle = chipFill;
+    ctx.strokeStyle = chipStroke;
+    ctx.lineWidth = hovered ? 1.85 : 1.35;
     drawRoundedRectPath(
       ctx,
       CLEAR_PROJECT_RECT.x,
@@ -1054,8 +1109,8 @@ function drawActiveHeader(
     ctx.stroke();
     ctx.restore();
 
-    ctx.fillStyle = colors.ink;
-    ctx.font = `600 16px ${FONT_SANS}`;
+    ctx.fillStyle = chipInk;
+    ctx.font = `700 16px ${FONT_SANS}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     const label = truncateTextToWidth(
@@ -1066,8 +1121,8 @@ function drawActiveHeader(
     const chipCenterY = CLEAR_PROJECT_RECT.y + CLEAR_PROJECT_RECT.height / 2;
     ctx.fillText(label, CLEAR_PROJECT_RECT.x + 16, chipCenterY);
 
-    ctx.fillStyle = hovered ? '#FFFFFF' : '#FFB08A';
-    ctx.font = `700 20px ${FONT_SANS}`;
+    ctx.fillStyle = closeInk;
+    ctx.font = `800 20px ${FONT_SANS}`;
     ctx.textAlign = 'center';
     ctx.fillText(
       '×',
@@ -1407,11 +1462,69 @@ function drawFlappyScreen(ctx: CanvasRenderingContext2D, game: FlappyState): voi
   }
 }
 
+function drawActionGlyph(
+  ctx: CanvasRenderingContext2D,
+  actionId: ConsoleActionId,
+  cx: number,
+  cy: number,
+  ink: string,
+): void {
+  ctx.save();
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = ink;
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (actionId === 'email') {
+    // Crisp minimalist envelope
+    drawRoundedRectPath(ctx, cx - 14, cy - 10, 28, 20, 4);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - 12, cy - 8);
+    ctx.lineTo(cx, cy + 2);
+    ctx.lineTo(cx + 12, cy - 8);
+    ctx.stroke();
+  } else if (actionId === 'copy') {
+    // Layered dual-sheet clipboard icon
+    drawRoundedRectPath(ctx, cx - 12, cy - 12, 17, 19, 3);
+    ctx.stroke();
+    drawRoundedRectPath(ctx, cx - 5, cy - 6, 17, 19, 3);
+    ctx.stroke();
+  } else if (actionId === 'github') {
+    // Crisp code chevrons < / >
+    ctx.beginPath();
+    ctx.moveTo(cx - 7, cy - 7);
+    ctx.lineTo(cx - 14, cy);
+    ctx.lineTo(cx - 7, cy + 7);
+    ctx.moveTo(cx + 7, cy - 7);
+    ctx.lineTo(cx + 14, cy);
+    ctx.lineTo(cx + 7, cy + 7);
+    ctx.moveTo(cx + 2, cy - 9);
+    ctx.lineTo(cx - 2, cy + 9);
+    ctx.stroke();
+  } else {
+    // Connected professional network glyph
+    ctx.beginPath();
+    ctx.arc(cx - 8, cy - 7, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(cx - 10.5, cy - 1, 5, 12);
+    ctx.beginPath();
+    ctx.moveTo(cx - 1, cy + 11);
+    ctx.lineTo(cx - 1, cy - 1);
+    ctx.quadraticCurveTo(cx - 1, cy - 5, cx + 5, cy - 5);
+    ctx.quadraticCurveTo(cx + 11, cy - 5, cx + 11, cy + 1);
+    ctx.lineTo(cx + 11, cy + 11);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawActionRow(
   ctx: CanvasRenderingContext2D,
   row: ScreenRowRect,
   action: ConsoleActionItem,
-  actionIndex: number,
+  _actionIndex: number,
   isSelected: boolean,
   isHovered: boolean,
   copyStatus: ConsoleScreenRenderParams['copyStatus'],
@@ -1420,19 +1533,23 @@ function drawActionRow(
   const colors = resolvePaletteColors(palette);
   const isLight = !colors.isDark;
 
-  // Tactile physical card lip beneath each tile
+  // Tactile physical keycap shadow lip beneath each OLED tile
   ctx.fillStyle = isSelected
-    ? 'rgba(255, 77, 26, 0.22)'
+    ? palette === 'orange'
+      ? 'rgba(20, 20, 20, 0.24)'
+      : 'rgba(255, 77, 26, 0.26)'
     : isLight
-      ? 'rgba(20, 20, 20, 0.07)'
-      : 'rgba(0, 0, 0, 0.32)';
-  drawRoundedRectPath(ctx, row.x, row.y + 5, row.width, row.height, 18);
+      ? 'rgba(20, 20, 20, 0.08)'
+      : 'rgba(0, 0, 0, 0.42)';
+  drawRoundedRectPath(ctx, row.x, row.y + 6, row.width, row.height, 18);
   ctx.fill();
 
+  // Palette-aware hover fill (fixes dark-mode white-on-white hover contrast bug)
+  const hoverFill = colors.isDark ? 'rgba(255, 253, 249, 0.13)' : '#FFFFFF';
   ctx.fillStyle = isSelected
     ? colors.rowSelectedFill
     : isHovered
-      ? '#FFFFFF'
+      ? hoverFill
       : colors.rowFill;
   ctx.strokeStyle = isSelected
     ? colors.rowSelectedStroke
@@ -1445,68 +1562,81 @@ function drawActionRow(
   ctx.fill();
   ctx.stroke();
 
-  // Left vertical orange indicator rail on selected row
+  // Subtle 1px top specular bevel rim along the tile's upper edge for 3D keycap feel
+  ctx.fillStyle = colors.isDark
+    ? 'rgba(255, 253, 249, 0.16)'
+    : 'rgba(255, 255, 255, 0.82)';
+  ctx.fillRect(row.x + 22, row.y + 2, row.width - 44, 1.5);
+
+  // Left vertical active indicator rail on selected row
   if (isSelected) {
     ctx.fillStyle = palette === 'orange' ? '#141414' : '#FF4D1A';
-    drawRoundedRectPath(ctx, row.x + 14, row.y + 34, 6, row.height - 68, 3);
+    drawRoundedRectPath(ctx, row.x + 14, row.y + 32, 6, row.height - 64, 3);
     ctx.fill();
   }
 
   const centerY = row.y + row.height / 2;
   const accent = palette === 'orange' ? '#FF4D1A' : colors.accent;
   const rowTextInk = palette === 'orange' ? '#141414' : colors.ink;
-  const rowSubInk = palette === 'orange' ? '#5A3629' : colors.subInk;
+  const rowSubInk = palette === 'orange' ? '#26140D' : colors.subInk;
 
-  // Crisp numbered editorial index pill (01, 02, 03, 04)
+  // Sculpted icon badge tile with crisp vector glyph
   const badgeX = row.x + 36;
-  const badgeY = centerY - 26;
-  drawRoundedRectPath(ctx, badgeX, badgeY, 54, 52, 13);
+  const badgeY = centerY - 30;
+  const badgeSize = 60;
+  drawRoundedRectPath(ctx, badgeX, badgeY, badgeSize, badgeSize, 15);
   ctx.fillStyle = isSelected
     ? '#FF4D1A'
     : palette === 'arcade'
-      ? 'rgba(255, 253, 249, 0.12)'
+      ? 'rgba(255, 253, 249, 0.16)'
       : '#141414';
   ctx.fill();
 
-  ctx.fillStyle = '#FFFDF9';
-  ctx.font = `800 18px ${FONT_MONO}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(String(actionIndex + 1).padStart(2, '0'), badgeX + 27, centerY + 1);
+  // Tiny top bevel gleam on the icon keycap
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+  ctx.fillRect(badgeX + 12, badgeY + 2, badgeSize - 24, 1.5);
+
+  drawActionGlyph(ctx, action.id, badgeX + badgeSize / 2, centerY, '#FFFDF9');
 
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   ctx.fillStyle = isSelected && palette !== 'orange' ? accent : rowTextInk;
-  ctx.font = `800 42px ${FONT_SANS}`;
-  ctx.fillText(action.label, row.x + 114, row.y + 66);
+  ctx.font = `800 44px ${FONT_SANS}`;
+  ctx.fillText(action.label, row.x + 116, row.y + 66);
 
+  const rightPillReserve = action.id === 'copy' && copyStatus === 'failed' ? 196 : 178;
+  const maxSubWidth = Math.max(240, row.width - 116 - rightPillReserve);
   ctx.fillStyle = rowSubInk;
-  ctx.font = `600 25px ${FONT_SANS}`;
-  ctx.fillText(action.sublabel, row.x + 114, row.y + 124);
+  ctx.font = `700 26px ${FONT_SANS}`;
+  ctx.fillText(
+    truncateTextToWidth(ctx, action.sublabel, maxSubWidth),
+    row.x + 116,
+    row.y + 124,
+  );
 
   if (action.id === 'copy') {
     if (copyStatus === 'copied') {
-      drawBadgePill(ctx, row.x + row.width - 160, centerY - 23, 130, 46, 'Copied!', {
-        fill: 'rgba(16, 185, 129, 0.14)',
-        stroke: '#059669',
-        text: '#059669',
+      drawBadgePill(ctx, row.x + row.width - 164, centerY - 24, 134, 48, 'Copied!', {
+        fill: colors.isDark ? 'rgba(16, 185, 129, 0.22)' : 'rgba(16, 185, 129, 0.14)',
+        stroke: '#10B981',
+        text: colors.isDark ? '#34D399' : '#047857',
       });
     } else if (copyStatus === 'failed') {
       drawBadgePill(
         ctx,
-        row.x + row.width - 174,
-        centerY - 23,
-        144,
-        46,
+        row.x + row.width - 178,
+        centerY - 24,
+        148,
+        48,
         'Copy failed',
         {
-          fill: 'rgba(248, 113, 113, 0.16)',
-          stroke: '#DC2626',
-          text: '#DC2626',
+          fill: 'rgba(248, 113, 113, 0.18)',
+          stroke: '#EF4444',
+          text: colors.isDark ? '#FCA5A5' : '#DC2626',
         },
       );
     } else {
-      drawBadgePill(ctx, row.x + row.width - 142, centerY - 23, 112, 46, 'COPY', {
+      drawBadgePill(ctx, row.x + row.width - 146, centerY - 24, 116, 48, 'COPY', {
         fill: isSelected ? '#FF4D1A' : '#141414',
         stroke: isSelected ? '#FF4D1A' : '#141414',
         text: '#FFFDF9',
@@ -1517,10 +1647,10 @@ function drawActionRow(
 
   drawBadgePill(
     ctx,
-    row.x + row.width - 142,
-    centerY - 23,
-    112,
-    46,
+    row.x + row.width - 146,
+    centerY - 24,
+    116,
+    48,
     isSelected ? 'OPEN ↗' : '↗',
     {
       fill: isSelected || isHovered ? '#FF4D1A' : colors.pillFill,
@@ -1621,24 +1751,44 @@ function drawActiveState(
     return;
   }
 
-  // Bottom OS bar with live availability + subtle arcade discovery cue
+  // Bottom OS bar with live availability + crisp clickable arcade shortcut pill
   ctx.fillStyle = colors.divider;
   ctx.fillRect(56, 694, 912, 1.5);
 
   ctx.fillStyle = palette === 'orange' ? '#FFFDF9' : '#10B981';
   ctx.beginPath();
-  ctx.arc(64, 724, 4.5, 0, Math.PI * 2);
+  ctx.arc(64, 726, 5, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = palette === 'orange' ? '#FFFDF9' : colors.subInk;
-  ctx.font = `700 13px ${FONT_MONO}`;
+  ctx.font = `800 15px ${FONT_MONO}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('AVAILABLE FOR BUILDS', 78, 724.5);
+  ctx.fillText('AVAILABLE FOR BUILDS', 80, 726.5);
+
+  // Tactile pill affordance for the clickable bottom-right arcade launcher (sx >= 560 && sy >= 680)
+  const arcadePillW = 286;
+  const arcadePillX = 968 - arcadePillW;
+  const arcadePillY = 708;
+  drawRoundedRectPath(ctx, arcadePillX, arcadePillY, arcadePillW, 36, 18);
+  ctx.fillStyle =
+    palette === 'orange'
+      ? 'rgba(20, 20, 20, 0.24)'
+      : palette === 'arcade'
+        ? 'rgba(255, 77, 26, 0.2)'
+        : 'rgba(255, 77, 26, 0.12)';
+  ctx.fill();
+  ctx.strokeStyle =
+    palette === 'orange'
+      ? 'rgba(255, 253, 249, 0.45)'
+      : 'rgba(255, 77, 26, 0.45)';
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
 
   ctx.fillStyle = palette === 'orange' ? '#FFFDF9' : '#FF4D1A';
-  ctx.textAlign = 'right';
-  ctx.fillText('SIDE WHEEL → 4 GAMES', 966, 724.5);
+  ctx.font = `800 14px ${FONT_MONO}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('SIDE WHEEL → 4 GAMES', arcadePillX + arcadePillW / 2, 726.5);
 }
 
 /**

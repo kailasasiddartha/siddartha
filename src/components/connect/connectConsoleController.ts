@@ -312,12 +312,12 @@ export function createConnectConsoleController(
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(pointer: coarse)').matches;
 
-  const maxPixelRatio = isCoarsePointer ? 1.75 : 2;
+  const maxPixelRatio = isCoarsePointer ? 1.5 : 1.75;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.02;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.04;
 
   const scene = new THREE.Scene();
 
@@ -329,16 +329,16 @@ export function createConnectConsoleController(
   addStudioLights(scene, isCoarsePointer);
 
   // Defer RoomEnvironment PMREM shader compilation off the mount frame (and skip on touch phones
-  // where studio lights already provide the same matte fill) so scrolling into Connect never hitches.
+  // where 4-point studio lights already provide crisp speculars without mobile GPU compile stalls).
   if (!isCoarsePointer) {
     envInitRaf = window.requestAnimationFrame(() => {
       envInitRaf = 0;
       if (isDisposed) return;
       const env = new RoomEnvironment();
       const pmrem = new THREE.PMREMGenerator(renderer);
-      envRT = pmrem.fromScene(env, 0.04);
+      envRT = pmrem.fromScene(env, 0.03);
       scene.environment = envRT.texture;
-      scene.environmentIntensity = 0.32;
+      scene.environmentIntensity = 0.52;
       env.dispose();
       pmrem.dispose();
       needsRender = true;
@@ -348,7 +348,7 @@ export function createConnectConsoleController(
     });
   }
 
-  // 1024x768 is already 3x-4x supersampled for the on-screen OLED; avoid 28-50MB 3x/4x mipmap uploads
+  // 1024x768 native OLED canvas with mipmaps + 8x anisotropy so minified OLED text stays razor-sharp
   const screenCanvas = document.createElement('canvas');
   screenCanvas.width = SCREEN_WIDTH;
   screenCanvas.height = SCREEN_HEIGHT;
@@ -362,9 +362,9 @@ export function createConnectConsoleController(
 
   const screenTexture = track(new THREE.CanvasTexture(screenCanvas));
   screenTexture.colorSpace = THREE.SRGBColorSpace;
-  screenTexture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-  screenTexture.generateMipmaps = false;
-  screenTexture.minFilter = THREE.LinearFilter;
+  screenTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  screenTexture.generateMipmaps = true;
+  screenTexture.minFilter = THREE.LinearMipmapLinearFilter;
   screenTexture.magFilter = THREE.LinearFilter;
 
   const materials = createConsoleMaterials();
@@ -386,7 +386,7 @@ export function createConnectConsoleController(
     interactiveMeshes,
     raycastTargets,
     controlMotion,
-  } = buildConsoleHardwareRig(scene, materials, track);
+  } = buildConsoleHardwareRig(scene, materials, track, isCoarsePointer);
 
   let sideWheelAngle = 0;
   let targetSideWheelAngle = 0;
@@ -518,7 +518,8 @@ export function createConnectConsoleController(
   };
 
   const syncCableToPose = (): void => {
-    const poseKey = `${yaw.toFixed(3)}:${pitch.toFixed(3)}:${roll.toFixed(3)}:${plugOffsetY.toFixed(3)}:${consoleGroup.position.y.toFixed(3)}`;
+    const quantizedY = Math.round(consoleGroup.position.y * 80);
+    const poseKey = `${yaw.toFixed(3)}:${pitch.toFixed(3)}:${roll.toFixed(3)}:${plugOffsetY.toFixed(3)}:${quantizedY}`;
     if (poseKey !== lastCablePoseKey) {
       lastCablePoseKey = poseKey;
       updateCableTubeGeometry(cableMesh, consoleGroup, plugOffsetY);
@@ -773,10 +774,7 @@ export function createConnectConsoleController(
     }
 
     if (springsActive || isDragging) {
-      if (needsStandbyPulse && now - lastThrottledRenderMs >= STANDBY_OLED_MS) {
-        lastThrottledRenderMs = now;
-        redrawOled((now % 2400) / 2400);
-      } else if (
+      if (
         isBooting &&
         lastRenderedBoot !== current.bootProgress &&
         now - lastBootDrawMs >= BOOT_OLED_FRAME_MS
@@ -796,9 +794,8 @@ export function createConnectConsoleController(
       const intervalMs = needsStandbyPulse ? STANDBY_OLED_MS : BOOT_OLED_FRAME_MS;
       if (now - lastThrottledRenderMs >= intervalMs) {
         lastThrottledRenderMs = now;
-        if (needsStandbyPulse) {
-          redrawOled((now % 2400) / 2400);
-        } else if (isBooting && lastRenderedBoot !== current.bootProgress) {
+        // Standby OLED glass is completely static unpowered obsidian — never re-upload 3MB canvas texture!
+        if (isBooting && lastRenderedBoot !== current.bootProgress) {
           lastBootDrawMs = now;
           redrawOled();
         }
@@ -1105,6 +1102,18 @@ export function createConnectConsoleController(
       { rootMargin: '80px' },
     );
     intersectionObserver.observe(container);
+  }
+
+  // Re-render OLED once webfonts finish loading so custom display/mono typography snaps sharply
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    document.fonts.ready.then(() => {
+      if (isDisposed) return;
+      const current = getProps();
+      redrawOled(current.reducedMotion ? 0.5 : (performance.now() % 2400) / 2400);
+      if (isVisible && !isPageHidden) {
+        wakeLoop();
+      }
+    });
   }
 
   const api: SceneApi = {

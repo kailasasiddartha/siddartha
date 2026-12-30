@@ -8,10 +8,12 @@ export default defineConfig({
     host: true,
   },
   build: {
+    chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
         manualChunks: {
           'vendor-react': ['react', 'react-dom'],
+          'vendor-icons': ['lucide-react'],
           'vendor-three': ['three'],
         },
       },

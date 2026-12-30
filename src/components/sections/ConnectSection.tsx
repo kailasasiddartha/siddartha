@@ -228,10 +228,18 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
     };
   }, [cancelBootAnimation]);
 
-  // Preload the Three.js console chunk quietly during browser idle so scrolling past
-  // Certificates into Connect never stalls waiting to parse 566 KB of JS mid-scroll.
+  // Preload the Three.js console chunk quietly during desktop browser idle (skip eager preload on
+  // mobile / data-saver connections where IntersectionObserver loads it right before scroll-in).
   useEffect(() => {
     if (typeof window === 'undefined' || !webglAvailable) return;
+    const isCoarsePointer =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches;
+    const navConnection = (
+      navigator as Navigator & { connection?: { saveData?: boolean } }
+    ).connection;
+    if (isCoarsePointer || navConnection?.saveData) return;
+
     let idleId: number | null = null;
     let timerId: number | null = null;
     const win = window as Window & {
@@ -242,9 +250,9 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
       void preloadConnectConsole3D();
     };
     if (typeof win.requestIdleCallback === 'function') {
-      idleId = win.requestIdleCallback(triggerPreload, { timeout: 2200 });
+      idleId = win.requestIdleCallback(triggerPreload, { timeout: 3200 });
     } else {
-      timerId = window.setTimeout(triggerPreload, 1400);
+      timerId = window.setTimeout(triggerPreload, 2600);
     }
     return () => {
       if (idleId !== null && typeof win.cancelIdleCallback === 'function') {

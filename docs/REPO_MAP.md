@@ -20,8 +20,10 @@ React 18 + TypeScript + Vite + Three.js portfolio application.
 - `src/utils/tactileSound.ts` — Zero-asset Web Audio API tactile micro-sound synthesizer (opt-in, muted by default).
 - `src/styles/variables.css` — CSS custom properties and theme tokens.
 - `src/styles/global.css` — Global styles and layout rules.
-- `src/styles/hero-editions.css` — Unified 4-Edition choreographed hero styles, polarity-adaptive header, native mobile drawer, and cross-device site polish.
+- `src/styles/hero-editions.css` — Polarity-adaptive header, native mobile drawer, and cross-device site polish.
+- `src/styles/swiss-hero.css` — 4-chapter Swiss Editorial 3D Depth-Assemble hero styles with kinetic orbital focal rings and ghost depth layer.
 - `src/styles/about-pinboard.css` — Interactive Studio Pinboard About section styles matching Warm Cotton Cream, Vivid Orange, and Sunlit Peach.
+- `src/styles/hanging-id-card.css` — Plain gallery side stage and 3D hanging lanyard ID card styles.
 
 ### Components (`src/components/`)
 
@@ -30,15 +32,19 @@ React 18 + TypeScript + Vite + Three.js portfolio application.
 - **Navigation (`src/components/navigation/`)**
   - `GlobalHeader.tsx` — Top-level site navigation header with adaptive polarity, tactile sound toggle, and mobile drawer.
 - **Hero Editions (`src/components/hero/`)**
-  - `heroEditionsModel.ts` — Pure data & cycling helpers for the 4 interactive hero editions (Ink & Plate, Origami Fold, 35mm Shutter, Gravity Typeset).
-  - `HeroCenterEmblem.tsx` — Handcrafted interactive SVG centerpieces (KS print-stamp, Origami prism, 6-blade Leica iris, KS compass).
+  - `heroEditionsModel.ts` — Shared polarity types and legacy 4-edition model helpers.
+  - `swissHeroModel.ts` — Pure 3D Depth-Assemble scatter vectors, scroll-to-chapter plateau mapping, and staggered kinetic character transforms.
+  - `HeroCenterEmblem.tsx` — Handcrafted interactive SVG emblems.
 - **About Pinboard (`src/components/about/`)**
   - `aboutPinboardModel.ts` — Pure pinboard layout presets, drag bounds clamping, build-loop steps, and studio pass data.
+  - `hangingIdCardModel.ts` — Pure spring-pendulum lanyard physics, elastic drag bounds, curved ribbon geometry, and deterministic QR matrix generator.
+  - `HangingIdCard.tsx` — Interactive hanging lanyard ID card with real-time spring swing, 3D hover tilt, specular glare, 180° flip, copyable contact rows, and QR code.
 - **Education (`src/components/education/`)**
   - `EducationPlaceSketch.tsx` — Architectural pen-and-ink SVG elevation sketches for Geetha High School, Vertex Junior College, and the 2026–29 Systems Lab.
+  - `MobileWireOBinding.tsx` — Photorealistic unified-SVG 9-pair Wire-O steel spiral binding, die-cut punched holes, micro-perforation, and curved 3D SVG page-curl corner for mobile.
 - **Sections (`src/components/sections/`)**
-  - `HeroSection.tsx` — 4-page scroll-driven tactile hero banner.
-  - `AboutSection.tsx` — Interactive Studio Pinboard with draggable manifesto, 0→1 build loop, archival punch-card, and stampable studio pass.
+  - `HeroSection.tsx` — 4-chapter reversible scroll-driven Swiss Editorial 3D Depth-Assemble hero with kinetic orbital focal rings.
+  - `AboutSection.tsx` — Clean 3-column Gallery Centerpiece About section with first-person engineering bio, top-hung lanyard ID card, and expandable 0→1 Build Loop accordion.
   - `ProjectsShelfSection.tsx` — Interactive spine-to-cover Projects shelf below About.
   - `ExperienceSection.tsx` — Work experience timeline/cards.
   - `EducationSection.tsx` — Education section.
@@ -66,7 +72,9 @@ React 18 + TypeScript + Vite + Three.js portfolio application.
 - `tests/connectConsoleRig.test.ts` — Unit tests for `connectConsoleRig.ts`.
 - `tests/connectSectionFallback.test.ts` — Unit tests for WebGL detection and project-hint state helpers.
 - `tests/heroEditions.test.ts` — Unit tests for the 4-Edition hero model, polarity alternation, and project references.
+- `tests/swissHeroModel.test.ts` — Unit tests for 3D Depth-Assemble scatter symmetry, chapter polarity, and scroll-to-chapter mapping.
 - `tests/aboutPinboard.test.ts` — Unit tests for studio pinboard bounds clamping and responsive layout presets.
+- `tests/hangingIdCard.test.ts` — Unit tests for lanyard spring physics, elastic bounds, curved SVG path geometry, and QR matrix generation.
 - `tests/tactileSound.test.ts` — Unit tests for opt-in tactile sound state, subscriber updates, and SSR-safe playback.
 
 ## Documentation (`docs/`)

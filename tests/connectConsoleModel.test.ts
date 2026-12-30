@@ -348,4 +348,33 @@ describe('renderConsoleScreen', () => {
       expect(gameScreen.recorded.texts.length).toBeGreaterThan(0);
     }
   });
+
+  it('preserves dark-mode arcade hover contrast and keeps standby screen completely unpowered', () => {
+    const arcadeHover = createMockCanvasContext();
+    renderConsoleScreen(arcadeHover.ctx, {
+      powerState: 'active',
+      bootProgress: 1,
+      selectedIndex: 0,
+      activeTopic: 'General',
+      copyStatus: 'idle',
+      theme: 'dark',
+      screenPalette: 'arcade',
+      hoveredActionId: 'copy',
+    });
+    expect(arcadeHover.recorded.fillStyles).not.toContain('#FFFFFF');
+    expect(arcadeHover.recorded.fillStyles).toContain('rgba(255, 253, 249, 0.13)');
+
+    // Unplugged standby screen must render zero text so it looks genuinely powered off
+    const standby = createMockCanvasContext();
+    renderConsoleScreen(standby.ctx, {
+      powerState: 'standby',
+      bootProgress: 0,
+      selectedIndex: 0,
+      activeTopic: 'General',
+      copyStatus: 'idle',
+      theme: 'light',
+      pulsePhase: 0.25,
+    });
+    expect(standby.recorded.texts).toHaveLength(0);
+  });
 });

@@ -1,0 +1,194 @@
+/* ==========================================================================
+   Asymmetric Swiss Poster Hero (4 Opening Chapters)
+   Monumental Left-Aligned 3D Depth-Assemble Typography + Editorial Balance
+   ========================================================================== */
+
+.swiss-hero-track {
+  position: relative;
+  width: 100%;
+  height: 410vh;
+  background: #ffffff;
+}
+
+.swiss-hero-stage {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  isolation: isolate;
+  user-select: none;
+  transition: background-color 420ms cubic-bezier(0.22, 1, 0.36, 1), color 360ms ease;
+}
+
+.swiss-hero-stage.polarity-cream {
+  background-color: #ffffff;
+  color: #141414;
+  --sh-ink: #141414;
+  --sh-accent: #ff4d1a;
+  --sh-muted: rgba(20, 20, 20, 0.72);
+}
+
+.swiss-hero-stage.polarity-orange {
+  background-color: #ff4d1a;
+  color: #ffffff;
+  --sh-ink: #ffffff;
+  --sh-accent: rgba(255, 255, 255, 0.88);
+  --sh-muted: rgba(255, 255, 255, 0.88);
+}
+
+/* Full-viewport Asymmetric Swiss Poster Grid */
+.swiss-poster-inner {
+  width: 100%;
+  max-width: 1360px;
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(96px + env(safe-area-inset-top, 0px)) clamp(24px, 5vw, 72px) calc(44px + env(safe-area-inset-bottom, 0px));
+  perspective: 1200px;
+  box-sizing: border-box;
+}
+
+.swiss-poster-main {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  transform-style: preserve-3d;
+}
+
+.swiss-word-trigger {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transform-style: preserve-3d;
+}
+
+.swiss-word-trigger:focus-visible {
+  outline: 2px solid var(--sh-accent);
+  outline-offset: 10px;
+  border-radius: 12px;
+}
+
+.swiss-line {
+  display: inline-flex;
+  justify-content: flex-start;
+  font-family: var(--font-main);
+  font-size: clamp(4.2rem, 12.2vw, 10.6rem);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 0.88;
+  white-space: nowrap;
+  transform-style: preserve-3d;
+}
+
+/* Chapters 02–04 (PORT/FOLIO, DEVEL/OPER, CREA/TOR) have fewer letters per line — scale up monumentally */
+.swiss-hero-stage.is-short-word .swiss-line {
+  font-size: clamp(5.8rem, 19vw, 16.5rem);
+  line-height: 0.84;
+}
+
+.swiss-line-primary {
+  color: var(--sh-ink);
+}
+
+.swiss-line-accent {
+  color: var(--sh-accent);
+  margin-top: 0.04em;
+}
+
+.swiss-char {
+  display: inline-block;
+  will-change: transform, opacity;
+  transform-origin: center center;
+}
+
+/* Asymmetric Bottom Editorial Balance Row */
+.swiss-poster-footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding-top: 16px;
+}
+
+.swiss-poster-caption {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sh-ink);
+  will-change: transform, opacity;
+}
+
+.swiss-poster-statement {
+  margin: 0;
+  max-width: 36ch;
+  text-align: right;
+  font-size: clamp(0.95rem, 0.86rem + 0.36vw, 1.12rem);
+  font-weight: 500;
+  line-height: 1.58;
+  letter-spacing: -0.01em;
+  color: var(--sh-muted);
+  will-change: transform, opacity;
+}
+
+/* Responsive Mobile Tuning */
+@media (max-width: 720px) {
+  .swiss-hero-track {
+    height: 360vh;
+  }
+
+  .swiss-poster-inner {
+    padding: calc(84px + env(safe-area-inset-top, 0px)) 20px calc(32px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .swiss-line {
+    font-size: clamp(3rem, 14.2vw, 4.8rem);
+  }
+
+  .swiss-hero-stage.is-short-word .swiss-line {
+    font-size: clamp(4.4rem, 23vw, 7.2rem);
+  }
+
+  .swiss-poster-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .swiss-poster-statement {
+    text-align: left;
+    max-width: 34ch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swiss-hero-track {
+    height: auto;
+  }
+
+  .swiss-hero-stage {
+    position: relative;
+    min-height: 92svh;
+  }
+
+  .swiss-char {
+    transition: none !important;
+    filter: none !important;
+  }
+}

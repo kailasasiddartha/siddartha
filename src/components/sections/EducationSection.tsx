@@ -14,6 +14,10 @@ import {
 } from 'lucide-react';
 import { playTactileSound } from '../../utils/tactileSound';
 import { EducationPlaceSketch } from '../education/EducationPlaceSketch';
+import {
+  MobilePageCurlCorner,
+  MobileWireOBinding,
+} from '../education/MobileWireOBinding';
 
 interface EducationSectionProps {
   onOpenProjects?: (projectId?: string) => void;
@@ -46,10 +50,10 @@ const RUNWAY_PHASES: RunwayPhase[] = [
   {
     id: 'school-1-10',
     chapterCode: '01',
-    label: 'SCHOOL',
+    label: 'ORIGINS',
     window: 'CLASSES 1–10',
     status: 'Completed',
-    tabColor: '#B45309',
+    tabColor: '#141414',
     focusTitle: 'Geetha High School',
     focusSummary:
       'Completed ten years of primary and secondary schooling from Class 1 through Class 10 at Geetha High School—building core habits in mathematics, science, and first-principles curiosity.',
@@ -73,18 +77,18 @@ const RUNWAY_PHASES: RunwayPhase[] = [
   {
     id: 'inter-11-12',
     chapterCode: '02',
-    label: 'INTER',
+    label: 'CORE',
     window: 'CLASSES 11–12',
     status: 'Completed',
-    tabColor: '#C2410C',
+    tabColor: '#141414',
     focusTitle: 'Vertex Junior College',
     focusSummary:
-      'Completed Intermediate education (Classes 11 & 12) at Vertex Junior College—sharpening quantitative reasoning, calculus, physics, and disciplined analytical problem solving ahead of engineering.',
+      'Two years of focused senior secondary study at Vertex Junior College—sharpening quantitative reasoning, calculus, physics, and disciplined analytical problem solving ahead of engineering.',
     pillars: ['Vertex Junior College (Classes 11–12)', 'Quantitative & Analytical Rigor', 'Pre-Engineering Bridge'],
     tracks: [],
     storyHighlights: [
       {
-        heading: 'Intermediate (11th & 12th)',
+        heading: 'Quantitative Foundations',
         detail: 'Two years of focused senior secondary study preparing for Computer Science & AI engineering.',
       },
       {
@@ -100,10 +104,10 @@ const RUNWAY_PHASES: RunwayPhase[] = [
   {
     id: 'btech-now',
     chapterCode: '03',
-    label: 'B.TECH',
+    label: 'AI & ML',
     window: '2025–2029',
     status: 'Current Phase',
-    tabColor: '#FF4D1A',
+    tabColor: '#141414',
     focusTitle: 'Foundations + Early Shipped Prototypes',
     focusSummary:
       'Pursuing B.Tech CSE (AI & ML) at GRIET while shipping end-to-end hackathon builds across multimodal AI, real-time web systems, WebGL2 simulations, and Linux defense.',
@@ -146,7 +150,7 @@ const RUNWAY_PHASES: RunwayPhase[] = [
   {
     id: 'runway-2026-29',
     chapterCode: '04',
-    label: '2026–29',
+    label: 'HORIZON',
     window: '2026–2029',
     status: 'Runway',
     tabColor: '#141414',
@@ -436,7 +440,7 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
   const renderDossierLeftPage = () => (
     <div className="edu-book-page-inner edu-book-cover-spread">
       <div className="edu-dossier-head edu-dossier-head-ruled">
-        <span className="edu-dossier-kicker">B.TECH ACADEMIC DOSSIER</span>
+        <span className="edu-dossier-kicker">ACADEMIC DOSSIER</span>
         <span className="edu-dossier-period">{primaryEdu?.period}</span>
       </div>
 
@@ -521,11 +525,12 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
                 backgroundColor: '#FF4D1A',
               }}
             />
-            02 / Education &amp; Credentials
+            Education &amp; Credentials
           </div>
 
           <h2 className="section-heading">
-            Academic Foundation &amp; <span style={{ color: '#FF4D1A' }}>Engineering Grounding</span>.
+            Academic Foundation &amp;{' '}
+            <span style={{ color: '#FF4D1A' }}>Engineering Grounding</span>.
           </h2>
 
           <p className="section-lead">
@@ -535,9 +540,8 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
           {/* Open 3D Hardcover Book Inside Section Card */}
         <div className="edu-hardcover-stage">
           <div className="edu-hardcover-book">
-            {/* Hardcover Boards + Stacked Paper Edges + Red Ribbon Bookmark */}
+            {/* Hardcover Boards + Stacked Paper Edges */}
             <div className="edu-book-boards" aria-hidden="true" />
-            <div className="edu-book-ribbon" aria-hidden="true" />
 
             {/* Base Left Page (Spread 0: Geetha High School) */}
             <div
@@ -588,70 +592,42 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
             })}
           </div>
 
-          {/* Mobile Tactile Field-Book (<= 860px): index divider tabs, stitched spine, paper stack & tappable page-curl */}
+          {/* Mobile Photorealistic 3D Wire-O Hardcover Field-Book (<= 860px) */}
           <div
             className="edu-mobile-book-shell"
             aria-label={`Education chapter ${spread + 1} of ${RUNWAY_PHASES.length}`}
             onTouchStart={handleMobileTouchStart}
             onTouchEnd={handleMobileTouchEnd}
           >
-            {/* Physical Colored Index Divider Tabs Rising Above the Book */}
-            <div className="edu-mobile-chapter-tabs" role="tablist" aria-label="Select academic chapter">
-              {RUNWAY_PHASES.map((phase, idx) => (
-                <button
-                  key={phase.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={spread === idx}
-                  className={`edu-mobile-chapter-tab ${spread === idx ? 'is-active' : ''}`}
-                  style={{ '--tab-accent': phase.tabColor } as React.CSSProperties}
-                  onClick={() => goToSpread(idx)}
-                >
-                  <span className="edu-mobile-tab-num">{phase.chapterCode}</span>
-                  <span>{phase.label}</span>
-                </button>
-              ))}
-            </div>
-
             <div className="edu-mobile-hardcover-frame">
-              {/* Left Stitched Linen Book Spine */}
-              <div className="edu-mobile-left-spine" aria-hidden="true">
-                <span className="edu-mobile-spine-stitch" />
-                <span className="edu-mobile-spine-ribbon" />
+              {/* Realistic Right & Bottom Multi-Sheet Paper Block Edges inside Hardcover Lip */}
+              <div className="edu-mobile-paper-stack-right" aria-hidden="true" />
+              <div className="edu-mobile-paper-stack" aria-hidden="true">
+                <span className="edu-mobile-paper-block" />
               </div>
 
               <div
                 key={`${activePhase.id}-${turnDir}`}
                 className={`edu-mobile-book-spread is-turn-${turnDir}`}
               >
+                {/* Photorealistic Unified Twin-Wire Steel Binding + Die-Cut Punch Holes */}
+                <MobileWireOBinding />
                 <div className="edu-mobile-book-page edu-mobile-book-page-top">
                   {activePhase.id === 'btech-now' && primaryEdu ? (
                     <div className="edu-mobile-dossier">
-                      <div className="edu-mobile-hand-kicker">
-                        chapter 03 &middot; current degree
+                      <div className="edu-mobile-dossier-top">
+                        <span className="edu-mobile-hand-kicker">
+                          chapter 03 &middot; current phase
+                        </span>
+                        <span className="edu-mobile-crest-pill">
+                          {activePhase.window}
+                        </span>
                       </div>
-                      <div className="edu-mobile-id-strip" aria-label="GRIET Student ID card summary">
-                        <div className="edu-mobile-id-avatar" aria-hidden="true">
-                          <svg viewBox="0 0 64 64" className="edu-griet-avatar-svg">
-                            <rect width="64" height="64" fill="#CBD5E1" />
-                            <circle cx="32" cy="24" r="11" fill="#1E293B" />
-                            <path d="M12 64 C12 48, 21 41, 32 41 C43 41, 52 48, 52 64 Z" fill="#991B1B" />
-                            <path d="M26 41 L32 47 L38 41" fill="#F8FAFC" />
-                          </svg>
-                        </div>
-                        <div className="edu-mobile-id-copy">
-                          <div className="edu-mobile-id-head">
-                            <span className="edu-mobile-crest-pill">GRIET</span>
-                            <span className="edu-mobile-roll-code">25241A66DG</span>
-                          </div>
-                          <strong className="edu-mobile-id-name">Kailasa Siddartha</strong>
-                          <span className="edu-mobile-id-branch">
-                            B.Tech CSE (AI &amp; ML) &middot; 2025–2029
-                          </span>
-                        </div>
-                      </div>
+                      <h3 className="edu-mobile-degree">
+                        Computer Science &amp; Engineering (AI &amp; ML)
+                      </h3>
                       <p className="edu-mobile-inst">
-                        {primaryEdu.institution} &middot; <strong>GDGoC GRIET</strong>
+                        {primaryEdu.institution}
                       </p>
                       <p className="edu-mobile-summary">{activePhase.focusSummary}</p>
                     </div>
@@ -779,14 +755,9 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
                   <span>0{spread + 1} / 0{RUNWAY_PHASES.length}</span>
                 </div>
 
-                {/* Tactile Tappable Dog-Ear Page-Curl Corner */}
+                {/* Photorealistic 3D Curved Page-Curl Corner */}
                 {spread < maxSpread && (
-                  <button
-                    type="button"
-                    className="edu-mobile-dog-ear"
-                    onClick={turnForward}
-                    aria-label="Turn to next chapter"
-                  />
+                  <MobilePageCurlCorner onClick={turnForward} />
                 )}
               </div>
             </div>
@@ -804,22 +775,24 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
             >
               ← Prev
             </button>
-            <div className="project-book-dots" role="tablist" aria-label="Education book chapters">
-              {RUNWAY_PHASES.map((phase, idx) => (
-                <button
-                  key={phase.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={spread === idx}
-                  aria-label={`${phase.label} (${phase.window})`}
-                  className={`edu-story-dot ${spread === idx ? 'is-active' : ''}`}
-                  onClick={() => goToSpread(idx)}
-                />
-              ))}
+            <div className="edu-story-pagination-center">
+              <div className="project-book-dots" role="tablist" aria-label="Education book chapters">
+                {RUNWAY_PHASES.map((phase, idx) => (
+                  <button
+                    key={phase.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={spread === idx}
+                    aria-label={`${phase.label} (${phase.window})`}
+                    className={`edu-story-dot ${spread === idx ? 'is-active' : ''}`}
+                    onClick={() => goToSpread(idx)}
+                  />
+                ))}
+              </div>
+              <span className="edu-story-counter">
+                0{spread + 1} / 0{RUNWAY_PHASES.length} · {activePhase.label}
+              </span>
             </div>
-            <span className="edu-story-counter">
-              0{spread + 1} / 0{RUNWAY_PHASES.length} · {activePhase.label}
-            </span>
             <button
               type="button"
               className="edu-mobile-turn-btn"

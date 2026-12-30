@@ -67,56 +67,172 @@ type RegisterInteractive = (
   key: InteractiveTargetKey,
 ) => void;
 
+function createMicroGrainTexture(
+  track: TrackDisposable,
+  repeatX: number,
+  repeatY: number,
+  contrast = 28,
+): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const img = ctx.createImageData(size, size);
+    const data = img.data;
+    let seed = 0x9e3779b9;
+    const nextRand = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    for (let i = 0; i < data.length; i += 4) {
+      const fine = (nextRand() - 0.5) * contrast;
+      const micro = (nextRand() - 0.5) * (contrast * 0.45);
+      const v = Math.max(0, Math.min(255, Math.round(128 + fine + micro)));
+      data[i] = v;
+      data[i + 1] = v;
+      data[i + 2] = v;
+      data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  const tex = track(new THREE.CanvasTexture(canvas));
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.colorSpace = THREE.NoColorSpace;
+  return tex;
+}
+
+function createRearEngravingTexture(track: TrackDisposable): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 340;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, 512, 340);
+
+    // Subtle hairline border inset
+    ctx.strokeStyle = 'rgba(20, 20, 24, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(22, 22, 468, 296, 18);
+    ctx.stroke();
+
+    // Model serial badge
+    ctx.fillStyle = 'rgba(20, 20, 24, 0.56)';
+    ctx.font = "800 28px 'JetBrains Mono', monospace";
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('KS-04', 48, 72);
+
+    ctx.fillStyle = 'rgba(20, 20, 24, 0.34)';
+    ctx.font = "700 15px 'JetBrains Mono', monospace";
+    ctx.fillText('POCKET CONNECT CONSOLE', 48, 104);
+
+    // Orange accent dot mark
+    ctx.fillStyle = '#FF4D1A';
+    ctx.beginPath();
+    ctx.arc(446, 72, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Mid divider
+    ctx.fillStyle = 'rgba(20, 20, 24, 0.16)';
+    ctx.fillRect(48, 134, 416, 2);
+
+    // Technical spec rows
+    ctx.fillStyle = 'rgba(20, 20, 24, 0.42)';
+    ctx.font = "700 14px 'JetBrains Mono', monospace";
+    ctx.fillText('ENGINEERED BY SIDDARTHA KAILASA', 48, 170);
+    ctx.fillText('INPUT: 5V DC 1.0A  //  USB-C SERIAL', 48, 198);
+    ctx.fillText('DISPLAY: 4:3 ACTIVE MATRIX OLED', 48, 226);
+
+    // Minimal regulatory / batch footer
+    ctx.fillStyle = 'rgba(20, 20, 24, 0.30)';
+    ctx.font = "700 13px 'JetBrains Mono', monospace";
+    ctx.fillText('SN 04-2026-IND', 48, 278);
+
+    ctx.textAlign = 'right';
+    ctx.fillText('REV 4.2 · CE · FC', 464, 278);
+  }
+  const tex = track(new THREE.CanvasTexture(canvas));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+function createDomedScrewGeometry(
+  track: TrackDisposable,
+  radius = 0.052,
+  height = 0.012,
+): THREE.LatheGeometry {
+  const pts: THREE.Vector2[] = [
+    new THREE.Vector2(0, 0),
+    new THREE.Vector2(radius, 0),
+    new THREE.Vector2(radius, height * 0.35),
+    new THREE.Vector2(radius * 0.9, height * 0.72),
+    new THREE.Vector2(radius * 0.65, height * 0.92),
+    new THREE.Vector2(radius * 0.32, height * 0.99),
+    new THREE.Vector2(0, height),
+  ];
+  const geom = track(new THREE.LatheGeometry(pts, 28));
+  geom.computeVertexNormals();
+  return geom;
+}
+
 export function createConsoleMaterials(): ConsoleMaterials {
   return {
     chassis: new THREE.MeshStandardMaterial({
       color: '#F5F3EE',
-      roughness: 0.44,
-      metalness: 0.08,
+      roughness: 0.42,
+      metalness: 0.05,
     }),
     bezel: new THREE.MeshStandardMaterial({
       color: '#0D0F14',
-      roughness: 0.24,
-      metalness: 0.34,
+      roughness: 0.22,
+      metalness: 0.42,
     }),
     recess: new THREE.MeshStandardMaterial({
       color: '#111319',
-      roughness: 0.65,
-      metalness: 0.05,
+      roughness: 0.62,
+      metalness: 0.08,
     }),
     button: new THREE.MeshStandardMaterial({
-      color: '#282D39',
-      roughness: 0.44,
-      metalness: 0.1,
-    }),
-    okButton: new THREE.MeshStandardMaterial({
-      color: '#343B4B',
+      color: '#1A1C22',
       roughness: 0.38,
-      metalness: 0.16,
-    }),
-    dial: new THREE.MeshStandardMaterial({
-      color: '#282D39',
-      roughness: 0.36,
-      metalness: 0.22,
-    }),
-    dialCap: new THREE.MeshStandardMaterial({
-      color: '#1B1F28',
-      roughness: 0.48,
       metalness: 0.14,
     }),
+    okButton: new THREE.MeshStandardMaterial({
+      color: '#2B303D',
+      roughness: 0.34,
+      metalness: 0.22,
+    }),
+    dial: new THREE.MeshStandardMaterial({
+      color: '#181A20',
+      roughness: 0.3,
+      metalness: 0.34,
+    }),
+    dialCap: new THREE.MeshStandardMaterial({
+      color: '#1D2027',
+      roughness: 0.34,
+      metalness: 0.42,
+    }),
     dialNotch: new THREE.MeshStandardMaterial({
-      color: '#60A5FA',
-      emissive: '#3B82F6',
-      emissiveIntensity: 0.25,
-      roughness: 0.28,
-      metalness: 0.1,
+      color: '#FF4D1A',
+      emissive: '#FF4D1A',
+      emissiveIntensity: 0.35,
+      roughness: 0.24,
+      metalness: 0.12,
     }),
     led: new THREE.MeshStandardMaterial({
       color: '#1E293B',
       emissive: '#334155',
       emissiveIntensity: 0.2,
-      roughness: 0.2,
-      metalness: 0.05,
+      roughness: 0.18,
+      metalness: 0.08,
     }),
     screen: new THREE.MeshBasicMaterial({
       toneMapped: false,
@@ -135,16 +251,16 @@ export function createConsoleMaterials(): ConsoleMaterials {
     detail: new THREE.MeshStandardMaterial({
       color: '#0B0D12',
       roughness: 0.72,
-      metalness: 0.05,
+      metalness: 0.08,
     }),
     cableCollar: new THREE.MeshStandardMaterial({
-      color: '#262A35',
-      roughness: 0.48,
-      metalness: 0.14,
+      color: '#181A20',
+      roughness: 0.42,
+      metalness: 0.16,
     }),
     cable: new THREE.MeshStandardMaterial({
       color: '#141414',
-      roughness: 0.45,
+      roughness: 0.4,
       metalness: 0.08,
     }),
   };
@@ -182,16 +298,25 @@ export function applyConsoleThemeMaterials(
 export function addStudioLights(scene: THREE.Scene, isMobile = false): void {
   const hemiLight = new THREE.HemisphereLight(
     '#FFFDF9',
-    isMobile ? '#E2C8B8' : '#7A250A',
-    isMobile ? 1.48 : 0.68,
+    isMobile ? '#D9B9A6' : '#7A250A',
+    isMobile ? 1.32 : 0.66,
   );
-  const keyLight = new THREE.DirectionalLight('#FFFFFF', isMobile ? 1.62 : 1.35);
-  keyLight.position.set(3.0, 4.2, 5.4);
-  const rimLight = new THREE.DirectionalLight('#FFE4D6', isMobile ? 0.95 : 0.72);
+  const keyLight = new THREE.DirectionalLight('#FFFFFF', isMobile ? 1.56 : 1.46);
+  keyLight.position.set(2.8, 4.1, 5.2);
+
+  // Crisp cool-white upper-left kicker to highlight beveled screen trim, keycaps, and rotary dial
+  const kickerLight = new THREE.DirectionalLight('#EEF4FF', isMobile ? 0.55 : 0.62);
+  kickerLight.position.set(-3.4, 3.4, 3.2);
+
+  // Warm rim light separating the rear and side silhouettes
+  const rimLight = new THREE.DirectionalLight('#FFE4D6', isMobile ? 0.88 : 0.76);
   rimLight.position.set(-3.6, 2.2, -2.8);
-  const fillLight = new THREE.DirectionalLight('#FFF6EE', isMobile ? 0.68 : 0.36);
+
+  // Gentle lower bounce fill so button sockets and bottom chamfers retain sculptural depth
+  const fillLight = new THREE.DirectionalLight('#FFF6EE', isMobile ? 0.58 : 0.36);
   fillLight.position.set(0.8, -3.0, 3.0);
-  scene.add(hemiLight, keyLight, rimLight, fillLight);
+
+  scene.add(hemiLight, keyLight, kickerLight, rimLight, fillLight);
 }
 
 export function updateCableTubeGeometry(
@@ -216,7 +341,7 @@ export function updateCableTubeGeometry(
   const end = new THREE.Vector3(0, endY, 0);
 
   const curve = new THREE.CatmullRomCurve3([start, tangentTop, mid, approach, end]);
-  const nextGeometry = new THREE.TubeGeometry(curve, 16, 0.048, 8, false);
+  const nextGeometry = new THREE.TubeGeometry(curve, 18, 0.048, 10, false);
   const prevGeometry = cableMesh.geometry;
   cableMesh.geometry = nextGeometry;
   prevGeometry.dispose();
@@ -232,11 +357,11 @@ function createButtonIconTexture(
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.clearRect(0, 0, 256, 256);
-    ctx.strokeStyle = '#FFF8F2';
-    ctx.fillStyle = '#FFF8F2';
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.fillStyle = '#FFFFFF';
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = 14;
+    ctx.lineWidth = 17;
 
     if (symbol === 'instagram') {
       ctx.beginPath();
@@ -291,6 +416,7 @@ function createButtonIconTexture(
   }
   const tex = track(new THREE.CanvasTexture(canvas));
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
   return tex;
 }
 
@@ -320,6 +446,7 @@ function createSmileyTexture(
   }
   const tex = track(new THREE.CanvasTexture(canvas));
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
   return tex;
 }
 
@@ -494,9 +621,9 @@ function createOpticalGlassMaterial(
             + rimSpec * 0.85
             + rimOrange * 0.65;
 
-          // Darken reflection strength gently when display is powered on so UI/games stay razor-sharp
-          float activeScale = mix(1.0, 0.24, clamp(uActive, 0.0, 1.0));
-          float darkAlpha = (vignette + sealLine * 0.32) * mix(1.0, 0.14, clamp(uActive, 0.0, 1.0));
+          // Keep glass reflections super clean and ultra-low when display is powered on so OLED text stays razor-sharp
+          float activeScale = mix(1.0, 0.09, clamp(uActive, 0.0, 1.0));
+          float darkAlpha = (vignette + sealLine * 0.32) * mix(1.0, 0.05, clamp(uActive, 0.0, 1.0));
 
           float outReflAlpha = clamp(reflAlpha * activeScale, 0.0, 0.92);
           float outAlpha = clamp(max(darkAlpha, outReflAlpha), 0.0, 0.92);
@@ -521,15 +648,33 @@ function buildChassisAndScreen(
   track: TrackDisposable,
   registerInteractive: RegisterInteractive,
 ): THREE.Mesh {
-  const chassisGeom = track(new RoundedBoxGeometry(2.56, 2.76, 0.46, 12, 0.28));
+  const chassisGeom = track(new RoundedBoxGeometry(2.56, 2.76, 0.46, 10, 0.28));
   const chassisMesh = new THREE.Mesh(chassisGeom, materials.chassis);
   consoleGroup.add(chassisMesh);
   registerInteractive(chassisMesh, 'body');
 
-  const rearSeamGeom = track(new RoundedBoxGeometry(1.78, 1.18, 0.012, 2, 0.06));
+  // Engineered rear face: clean recessed plate + laser-etched serial badge + 4 stainless screws
+  const rearSeamGeom = track(new RoundedBoxGeometry(1.80, 1.20, 0.012, 4, 0.06));
   const rearSeamMesh = new THREE.Mesh(rearSeamGeom, materials.recess);
-  rearSeamMesh.position.set(0, -0.22, -0.231);
+  rearSeamMesh.position.set(0, -0.14, -0.2295);
   consoleGroup.add(rearSeamMesh);
+
+  const rearEngravingMat = track(
+    new THREE.MeshStandardMaterial({
+      map: createRearEngravingTexture(track),
+      transparent: true,
+      roughness: 0.6,
+      metalness: 0.06,
+      depthWrite: false,
+    }),
+  );
+  const rearEngravingMesh = new THREE.Mesh(
+    track(new THREE.PlaneGeometry(1.66, 1.1)),
+    rearEngravingMat,
+  );
+  rearEngravingMesh.rotation.y = Math.PI;
+  rearEngravingMesh.position.set(0, -0.14, -0.2362);
+  consoleGroup.add(rearEngravingMesh);
 
   // Deep void-black optical backing plate behind OLED so rounded corners stay light-tight
   const recessPlateMat = track(
@@ -557,25 +702,28 @@ function buildChassisAndScreen(
   glassMesh.position.set(0, SCREEN_CENTER_Y, 0.2375);
   consoleGroup.add(glassMesh);
 
-  // Precision diamond-cut dark gunmetal inner micro-trim lip cradling the cover glass
+  // Precision diamond-cut dark gunmetal inner micro-trim lip with real micro-bevel catching studio rim light
   const trimShape = createRoundedRectShape(2.158, 1.458, 0.077);
   trimShape.holes.push(createRoundedRectHolePath(2.138, 1.438, 0.069));
   const trimGeom = track(
     new THREE.ExtrudeGeometry(trimShape, {
       depth: 0.004,
-      bevelEnabled: false,
+      bevelEnabled: true,
+      bevelThickness: 0.0024,
+      bevelSize: 0.0018,
+      bevelSegments: 3,
       curveSegments: 48,
     }),
   );
   const trimMat = track(
     new THREE.MeshStandardMaterial({
-      color: '#232832',
-      roughness: 0.18,
-      metalness: 0.88,
+      color: '#2B313D',
+      roughness: 0.16,
+      metalness: 0.9,
     }),
   );
   const trimMesh = new THREE.Mesh(trimGeom, trimMat);
-  trimMesh.position.set(0, SCREEN_CENTER_Y, 0.2342);
+  trimMesh.position.set(0, SCREEN_CENTER_Y, 0.2338);
   consoleGroup.add(trimMesh);
 
   // Stepped anodized outer bezel with a real cutout opening and silky chamfered rim
@@ -595,41 +743,56 @@ function buildChassisAndScreen(
   bezelMesh.position.set(0, SCREEN_CENTER_Y, 0.221);
   consoleGroup.add(bezelMesh);
 
-  // Corner metallic grey (#A3A3A3) Phillips screws (+) seated in circular recesses
+  // Domed countersunk stainless Phillips screws seated cleanly in chamfered recesses (front + rear)
   const screwMat = track(
     new THREE.MeshStandardMaterial({
-      color: '#A3A3A3',
-      roughness: 0.3,
-      metalness: 0.65,
+      color: '#B5B8BE',
+      roughness: 0.24,
+      metalness: 0.82,
     }),
   );
-  const screwRecessGeom = track(new THREE.CylinderGeometry(0.062, 0.062, 0.004, 24));
-  const screwGeom = track(new THREE.CylinderGeometry(0.052, 0.052, 0.008, 24));
-  const screwSlotGeom = track(new THREE.BoxGeometry(0.056, 0.013, 0.008));
-  [
-    [-1.02, -1.16],
-    [1.02, -1.16],
-  ].forEach(([sx, sy]) => {
+  const screwRecessGeom = track(new THREE.CylinderGeometry(0.06, 0.056, 0.004, 28));
+  const screwGeom = createDomedScrewGeometry(track, 0.051, 0.01);
+  const screwSlotGeom = track(new THREE.BoxGeometry(0.05, 0.011, 0.004));
+
+  const placeScrew = (sx: number, sy: number, faceDir: 1 | -1) => {
+    const screwGroup = new THREE.Group();
+    screwGroup.position.set(sx, sy, faceDir * 0.2292);
+    if (faceDir === -1) {
+      screwGroup.rotation.y = Math.PI;
+    }
+
     const recess = new THREE.Mesh(screwRecessGeom, materials.detail);
     recess.rotation.x = Math.PI / 2;
-    recess.position.set(sx, sy, 0.229);
+
     const screw = new THREE.Mesh(screwGeom, screwMat);
     screw.rotation.x = Math.PI / 2;
-    screw.position.set(sx, sy, 0.231);
+    screw.position.z = -0.0005;
+
     const slotH = new THREE.Mesh(screwSlotGeom, materials.detail);
-    slotH.position.set(sx, sy, 0.234);
+    slotH.position.z = 0.0082;
     const slotV = new THREE.Mesh(screwSlotGeom, materials.detail);
     slotV.rotation.z = Math.PI / 2;
-    slotV.position.set(sx, sy, 0.234);
-    consoleGroup.add(recess, screw, slotH, slotV);
-  });
+    slotV.position.z = 0.0082;
 
-  // Top-right side speaker vent slots (+X edge)
-  const sideVentGeom = track(new THREE.BoxGeometry(0.014, 0.034, 0.11));
+    screwGroup.add(recess, screw, slotH, slotV);
+    consoleGroup.add(screwGroup);
+  };
+
+  placeScrew(-1.02, -1.16, 1);
+  placeScrew(1.02, -1.16, 1);
+  // 4 matching recessed stainless fasteners on the rear housing
+  placeScrew(-0.96, 1.04, -1);
+  placeScrew(0.96, 1.04, -1);
+  placeScrew(-0.96, -1.04, -1);
+  placeScrew(0.96, -1.04, -1);
+
+  // Top-right side speaker vent slots (+X edge): 4 razor-clean flush dark acoustic slits
+  const sideVentGeom = track(new THREE.BoxGeometry(0.0035, 0.02, 0.098));
   for (let i = 0; i < 4; i++) {
     const vent = new THREE.Mesh(sideVentGeom, materials.detail);
-    vent.rotation.x = 0.22;
-    vent.position.set(1.275, 0.72 + i * 0.08, 0);
+    vent.rotation.x = 0.14;
+    vent.position.set(1.2792, 0.72 + i * 0.078, 0);
     consoleGroup.add(vent);
   }
 
@@ -643,8 +806,19 @@ function buildDpadAndSpeaker(
   registerInteractive: RegisterInteractive,
   controlMotion: Record<PressableControlKey, ControlMotionState>,
 ): void {
-  const btnGeom = track(new THREE.CylinderGeometry(0.11, 0.114, 0.062, 48));
-  const iconPlaneGeom = track(new THREE.PlaneGeometry(0.135, 0.135));
+  // Crisp machined two-stage cylinder keycaps (hard planar top + sharp 45deg micro-chamfer rim, zero blobby shading)
+  const btnBodyGeom = track(new THREE.CylinderGeometry(0.111, 0.114, 0.056, 48));
+  const btnCrownGeom = track(new THREE.CylinderGeometry(0.104, 0.111, 0.006, 48));
+  const wellCavityGeom = track(new THREE.CircleGeometry(0.118, 40));
+  const iconPlaneGeom = track(new THREE.PlaneGeometry(0.132, 0.132));
+
+  const wellRimMat = track(
+    new THREE.MeshStandardMaterial({
+      color: '#DCD5CA',
+      roughness: 0.5,
+      metalness: 0.12,
+    }),
+  );
 
   const socialButtons: Array<{
     key: 'btn-instagram' | 'btn-email' | 'btn-github';
@@ -657,56 +831,93 @@ function buildDpadAndSpeaker(
   ];
 
   socialButtons.forEach((spec) => {
+    // Crisp flush recessed socket shadow ring beneath each keycap
+    const wellCavity = new THREE.Mesh(wellCavityGeom, materials.detail);
+    wellCavity.position.set(spec.x, DPAD_CENTER_Y, 0.2305);
+    consoleGroup.add(wellCavity);
+
     const btnGroup = new THREE.Group();
     btnGroup.position.set(spec.x, DPAD_CENTER_Y, 0.248);
-    const btnMesh = new THREE.Mesh(btnGeom, materials.button);
+
+    const btnMesh = new THREE.Mesh(btnBodyGeom, materials.button);
     btnMesh.rotation.x = Math.PI / 2;
 
+    const btnCrownMesh = new THREE.Mesh(btnCrownGeom, materials.button);
+    btnCrownMesh.rotation.x = Math.PI / 2;
+    btnCrownMesh.position.z = 0.031;
+
+    // Crisp bright silkscreen legend seated dead-flush on the flat machined top crown
     const iconMat = track(
       new THREE.MeshBasicMaterial({
         map: createButtonIconTexture(spec.symbol, track),
         transparent: true,
         toneMapped: false,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
       }),
     );
     const iconMesh = new THREE.Mesh(iconPlaneGeom, iconMat);
-    iconMesh.position.z = 0.033;
+    iconMesh.position.z = 0.0345;
 
-    btnGroup.add(btnMesh, iconMesh);
+    btnGroup.add(btnMesh, btnCrownMesh, iconMesh);
     consoleGroup.add(btnGroup);
     registerInteractive(btnMesh, spec.key);
+    registerInteractive(btnCrownMesh, spec.key);
     registerInteractive(iconMesh, spec.key);
     controlMotion[spec.key] = { target: btnGroup, restZ: 0.248, offsetZ: 0, velZ: 0 };
   });
 
-  // 3 horizontal speaker slit lines on lower-left
-  const slitGeom = track(new THREE.CapsuleGeometry(0.015, 0.44, 4, 8));
+  // 3 razor-sharp CNC-milled horizontal speaker slots with clean recessed chamfers (zero Z-fighting)
+  const speakerRimShape = createRoundedRectShape(0.482, 0.036, 0.018);
+  speakerRimShape.holes.push(createRoundedRectHolePath(0.464, 0.022, 0.011));
+  const speakerRimGeom = track(
+    new THREE.ExtrudeGeometry(speakerRimShape, {
+      depth: 0.0022,
+      bevelEnabled: false,
+      curveSegments: 24,
+    }),
+  );
+  const speakerSlotGeom = track(
+    new THREE.ExtrudeGeometry(createRoundedRectShape(0.468, 0.024, 0.012), {
+      depth: 0.0032,
+      bevelEnabled: true,
+      bevelThickness: 0.001,
+      bevelSize: 0.001,
+      bevelSegments: 2,
+      curveSegments: 24,
+    }),
+  );
   for (let i = 0; i < 3; i++) {
-    const slit = new THREE.Mesh(slitGeom, materials.detail);
-    slit.rotation.z = Math.PI / 2;
-    slit.position.set(-0.66, -0.78 - i * 0.075, 0.23);
-    consoleGroup.add(slit);
+    const sy = -0.78 - i * 0.075;
+    const slitRim = new THREE.Mesh(speakerRimGeom, wellRimMat);
+    slitRim.position.set(-0.66, sy, 0.2302);
+    const slit = new THREE.Mesh(speakerSlotGeom, materials.detail);
+    slit.position.set(-0.66, sy, 0.2298);
+    consoleGroup.add(slitRim, slit);
   }
 
-  // Cute smiley badge + mini '+' detail beside speaker slits
+  // Lit silkscreen smiley badge + flush '+' detail beside speaker slits
   const smileyMat = track(
-    new THREE.MeshBasicMaterial({
+    new THREE.MeshStandardMaterial({
       map: createSmileyTexture(track),
       transparent: true,
-      toneMapped: false,
+      roughness: 0.56,
+      metalness: 0.04,
+      depthWrite: false,
     }),
   );
   const smileyGeom = track(new THREE.PlaneGeometry(0.14, 0.14));
   const smileyMesh = new THREE.Mesh(smileyGeom, smileyMat);
-  smileyMesh.position.set(-0.24, -0.87, 0.232);
+  smileyMesh.position.set(-0.24, -0.87, 0.2315);
   consoleGroup.add(smileyMesh);
 
-  const plusGeom = track(new THREE.BoxGeometry(0.048, 0.014, 0.005));
+  const plusGeom = track(new THREE.BoxGeometry(0.048, 0.014, 0.003));
   const plusH = new THREE.Mesh(plusGeom, materials.detail);
-  plusH.position.set(-0.11, -0.85, 0.231);
+  plusH.position.set(-0.11, -0.85, 0.2308);
   const plusV = new THREE.Mesh(plusGeom, materials.detail);
   plusV.rotation.z = Math.PI / 2;
-  plusV.position.set(-0.11, -0.85, 0.231);
+  plusV.position.set(-0.11, -0.85, 0.2308);
   consoleGroup.add(plusH, plusV);
 }
 
@@ -717,8 +928,8 @@ function buildPowerAndLed(
   registerInteractive: RegisterInteractive,
   controlMotion: Record<PressableControlKey, ControlMotionState>,
 ): { sideTopMotion: SideButtonMotionState; sideBotMotion: SideButtonMotionState } {
-  // Dual independent protruding rounded side buttons on right (+X) edge that press inward along -X
-  const powerBtnGeom = track(new RoundedBoxGeometry(0.11, 0.16, 0.13, 6, 0.048));
+  // Dual crisp machined mechanical side switches on right (+X) edge
+  const powerBtnGeom = track(new RoundedBoxGeometry(0.11, 0.16, 0.13, 4, 0.026));
   const hitMat = track(
     new THREE.MeshBasicMaterial({
       transparent: true,
@@ -763,28 +974,53 @@ function buildRotaryDial(
   registerInteractive: RegisterInteractive,
   controlMotion: Record<PressableControlKey, ControlMotionState>,
 ): { dialGroup: THREE.Group; sideWheelGroup: THREE.Group } {
+  // Subtle flush dark recessed shadow socket beneath the rotary knob
+  const dialWellCavityGeom = track(new THREE.CircleGeometry(0.332, 64));
+  const dialWellCavity = new THREE.Mesh(dialWellCavityGeom, materials.detail);
+  dialWellCavity.position.set(DIAL_CENTER_X, DIAL_CENTER_Y, 0.2305);
+  consoleGroup.add(dialWellCavity);
+
   const dialGroup = new THREE.Group();
   dialGroup.position.set(DIAL_CENTER_X, DIAL_CENTER_Y, 0.234);
   consoleGroup.add(dialGroup);
 
-  // Clean matte-black rotary knob matching the 3 minimal icon buttons beside it,
-  // with a single crisp warm-white indicator dash at 12 o'clock so rotation is unmistakable.
-  const dialBodyGeom = track(new THREE.CylinderGeometry(0.31, 0.325, 0.11, 64));
+  // Clean precision-machined 64-segment chamfered satin rotary knob (Braun / Teenage Engineering style)
+  const knobPts: THREE.Vector2[] = [
+    new THREE.Vector2(0, -0.055),
+    new THREE.Vector2(0.324, -0.055),
+    new THREE.Vector2(0.315, -0.044),
+    new THREE.Vector2(0.312, 0.038),
+    new THREE.Vector2(0.305, 0.049),
+    new THREE.Vector2(0.292, 0.055),
+    new THREE.Vector2(0.274, 0.054),
+    new THREE.Vector2(0.21, 0.0518),
+    new THREE.Vector2(0.11, 0.0504),
+    new THREE.Vector2(0, 0.05),
+  ];
+  const dialBodyGeom = track(new THREE.LatheGeometry(knobPts, 64));
+  dialBodyGeom.computeVertexNormals();
   const dialBodyMesh = new THREE.Mesh(dialBodyGeom, materials.dial);
   dialBodyMesh.rotation.x = Math.PI / 2;
   dialBodyMesh.position.z = 0.05;
 
+  // Single ultra-crisp warm-white indicator dash inlaid flush at 12 o'clock
   const dialMarkMat = track(
     new THREE.MeshBasicMaterial({
-      color: '#FFF8F2',
+      color: '#FFFFFF',
       toneMapped: false,
     }),
   );
-  const dialMarkGeom = track(new RoundedBoxGeometry(0.026, 0.11, 0.008, 3, 0.012));
-  const dialMarkMesh = new THREE.Mesh(dialMarkGeom, dialMarkMat);
-  dialMarkMesh.position.set(0, 0.175, 0.106);
+  const dialMarkSlot = new THREE.Mesh(
+    track(new RoundedBoxGeometry(0.031, 0.114, 0.004, 2, 0.011)),
+    materials.detail,
+  );
+  dialMarkSlot.position.set(0, 0.174, 0.102);
 
-  dialGroup.add(dialBodyMesh, dialMarkMesh);
+  const dialMarkGeom = track(new RoundedBoxGeometry(0.023, 0.104, 0.005, 3, 0.01));
+  const dialMarkMesh = new THREE.Mesh(dialMarkGeom, dialMarkMat);
+  dialMarkMesh.position.set(0, 0.174, 0.1038);
+
+  dialGroup.add(dialBodyMesh, dialMarkSlot, dialMarkMesh);
   registerInteractive(dialBodyMesh, 'dial');
   registerInteractive(dialMarkMesh, 'dial');
 
@@ -806,23 +1042,33 @@ function buildRotaryDial(
   consoleGroup.add(dialHintMesh);
   registerInteractive(dialHintMesh, 'dial');
 
-  // Deeply ridged black scroll wheel on +X edge
+  // Precision chamfered black scroll wheel on +X edge with sleek low-profile machined traction bars
   const sideWheelGroup = new THREE.Group();
   sideWheelGroup.position.set(1.31, 0.08, 0);
-  const sideWheelGeom = track(new THREE.CylinderGeometry(0.185, 0.185, 0.12, 48));
+  const wheelPts: THREE.Vector2[] = [
+    new THREE.Vector2(0, -0.059),
+    new THREE.Vector2(0.17, -0.059),
+    new THREE.Vector2(0.184, -0.045),
+    new THREE.Vector2(0.184, 0.045),
+    new THREE.Vector2(0.17, 0.059),
+    new THREE.Vector2(0, 0.059),
+  ];
+  const sideWheelGeom = track(new THREE.LatheGeometry(wheelPts, 48));
+  sideWheelGeom.computeVertexNormals();
   const sideWheelMesh = new THREE.Mesh(sideWheelGeom, materials.dial);
   sideWheelMesh.rotation.z = Math.PI / 2;
   sideWheelGroup.add(sideWheelMesh);
 
-  const ridgeGeom = track(new THREE.BoxGeometry(0.122, 0.022, 0.022));
-  const ridgeCount = 24;
+  // 18 sleek low-profile horizontal traction ridges cleanly spanning the wheel rim
+  const ridgeGeom = track(new THREE.BoxGeometry(0.098, 0.01, 0.009));
+  const ridgeCount = 18;
   const sideRidges = track(
     new THREE.InstancedMesh(ridgeGeom, materials.detail, ridgeCount),
   );
   const dummy = new THREE.Object3D();
   for (let i = 0; i < ridgeCount; i++) {
     const angle = (i / ridgeCount) * Math.PI * 2;
-    dummy.position.set(0, Math.cos(angle) * 0.178, Math.sin(angle) * 0.178);
+    dummy.position.set(0, Math.cos(angle) * 0.182, Math.sin(angle) * 0.182);
     dummy.rotation.set(angle, 0, 0);
     dummy.updateMatrix();
     sideRidges.setMatrixAt(i, dummy.matrix);
@@ -859,43 +1105,52 @@ function buildUsbCable(
   materials: ConsoleMaterials,
   track: TrackDisposable,
 ): { usbPlugGroup: THREE.Group; cableMesh: THREE.Mesh } {
-  // Recessed silver-white oval USB-C port with dark horizontal slot
+  // Recessed brushed-metal oval USB-C port with clean dark cavity + subtle recessed contact tongue
   const usbRimMat = track(
     new THREE.MeshStandardMaterial({
-      color: '#E5E7EB',
+      color: '#D8DCE3',
       roughness: 0.22,
-      metalness: 0.45,
+      metalness: 0.78,
     }),
   );
-  const usbRimGeom = track(new RoundedBoxGeometry(0.38, 0.026, 0.15, 4, 0.055));
+  const usbRimGeom = track(new RoundedBoxGeometry(0.38, 0.024, 0.148, 5, 0.055));
   const usbRimMesh = new THREE.Mesh(usbRimGeom, usbRimMat);
   usbRimMesh.position.set(0, -1.372, 0);
-  const usbPortGeom = track(new RoundedBoxGeometry(0.24, 0.03, 0.032, 3, 0.012));
+  const usbPortGeom = track(new RoundedBoxGeometry(0.25, 0.026, 0.042, 4, 0.014));
   const usbPortMesh = new THREE.Mesh(usbPortGeom, materials.detail);
   usbPortMesh.position.set(0, -1.376, 0);
-  consoleGroup.add(usbRimMesh, usbPortMesh);
+  const usbTongueGeom = track(new RoundedBoxGeometry(0.16, 0.008, 0.01, 2, 0.003));
+  const usbTongueMesh = new THREE.Mesh(usbTongueGeom, usbRimMat);
+  usbTongueMesh.position.set(0, -1.386, 0);
+  consoleGroup.add(usbRimMesh, usbPortMesh, usbTongueMesh);
 
   const usbPlugGroup = new THREE.Group();
-  const usbCollarGeom = track(new RoundedBoxGeometry(0.42, 0.26, 0.19, 5, 0.055));
+  // Real brushed-steel USB-C male shield tip: hides cleanly inside port when plugged, visible while unplugging
+  const usbTipGeom = track(new RoundedBoxGeometry(0.22, 0.068, 0.064, 4, 0.022));
+  const usbTipMesh = new THREE.Mesh(usbTipGeom, usbRimMat);
+  usbTipMesh.position.set(0, -1.335, 0);
+
+  const usbCollarGeom = track(new RoundedBoxGeometry(0.42, 0.26, 0.19, 6, 0.055));
   const usbCollarMesh = new THREE.Mesh(usbCollarGeom, materials.cableCollar);
   usbCollarMesh.position.set(0, -1.49, 0);
 
   const plugSmileyMat = track(
     new THREE.MeshBasicMaterial({
-      map: createSmileyTexture(track, '#FFF8F2'),
+      map: createSmileyTexture(track, '#FFFFFF'),
       transparent: true,
       toneMapped: false,
+      depthWrite: false,
     }),
   );
   const plugSmileyMesh = new THREE.Mesh(
     track(new THREE.PlaneGeometry(0.14, 0.14)),
     plugSmileyMat,
   );
-  plugSmileyMesh.position.set(-0.02, -1.49, 0.098);
+  plugSmileyMesh.position.set(-0.02, -1.49, 0.097);
 
   const plugPlusMat = track(
     new THREE.MeshBasicMaterial({
-      color: '#FFF8F2',
+      color: '#FFFFFF',
       toneMapped: false,
     }),
   );
@@ -906,12 +1161,35 @@ function buildUsbCable(
   plugPlusV.rotation.z = Math.PI / 2;
   plugPlusV.position.set(0.09, -1.47, 0.097);
 
-  // Top radius 0.088 meets collar; bottom radius 0.052 tapers cleanly to the 0.048 cable
-  const usbBootGeom = track(new THREE.CylinderGeometry(0.088, 0.052, 0.15, 20));
+  // Smooth tapered molded strain-relief boot with two clean micro-chamfered flex bands
+  const bootPts: THREE.Vector2[] = [
+    new THREE.Vector2(0.049, -0.078),
+    new THREE.Vector2(0.052, -0.074),
+    new THREE.Vector2(0.058, -0.042),
+    new THREE.Vector2(0.055, -0.038),
+    new THREE.Vector2(0.055, -0.032),
+    new THREE.Vector2(0.062, -0.028),
+    new THREE.Vector2(0.072, 0.004),
+    new THREE.Vector2(0.069, 0.008),
+    new THREE.Vector2(0.069, 0.014),
+    new THREE.Vector2(0.077, 0.018),
+    new THREE.Vector2(0.088, 0.068),
+    new THREE.Vector2(0.088, 0.076),
+    new THREE.Vector2(0, 0.076),
+  ];
+  const usbBootGeom = track(new THREE.LatheGeometry(bootPts, 36));
+  usbBootGeom.computeVertexNormals();
   const usbBootMesh = new THREE.Mesh(usbBootGeom, materials.cableCollar);
   usbBootMesh.position.set(0, -1.67, 0);
 
-  usbPlugGroup.add(usbCollarMesh, plugSmileyMesh, plugPlusH, plugPlusV, usbBootMesh);
+  usbPlugGroup.add(
+    usbTipMesh,
+    usbCollarMesh,
+    plugSmileyMesh,
+    plugPlusH,
+    plugPlusV,
+    usbBootMesh,
+  );
   consoleGroup.add(usbPlugGroup);
 
   const initialCurve = new THREE.CatmullRomCurve3([
@@ -920,7 +1198,7 @@ function buildUsbCable(
     new THREE.Vector3(0, CABLE_BOTTOM_ANCHOR_Y, 0),
   ]);
   const cableMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(initialCurve, 20, 0.048, 12, false),
+    new THREE.TubeGeometry(initialCurve, 18, 0.048, 10, false),
     materials.cable,
   );
   scene.add(cableMesh);
@@ -931,7 +1209,29 @@ export function buildConsoleHardwareRig(
   scene: THREE.Scene,
   materials: ConsoleMaterials,
   track: TrackDisposable,
+  isMobile = false,
 ): HardwareRig {
+  // Attach subtle 128x128 micro-grain tactile PBR maps on desktop (skip on touch GPUs for 60fps fluidity)
+  if (!isMobile) {
+    const chassisGrain = createMicroGrainTexture(track, 6, 6, 16);
+    materials.chassis.bumpMap = chassisGrain;
+    materials.chassis.bumpScale = 0.0014;
+    materials.chassis.needsUpdate = true;
+
+    const tactileGrain = createMicroGrainTexture(track, 4, 4, 22);
+    materials.button.bumpMap = tactileGrain;
+    materials.button.bumpScale = 0.0018;
+    materials.button.needsUpdate = true;
+
+    materials.dial.bumpMap = tactileGrain;
+    materials.dial.bumpScale = 0.0014;
+    materials.dial.needsUpdate = true;
+
+    materials.cableCollar.bumpMap = tactileGrain;
+    materials.cableCollar.bumpScale = 0.0016;
+    materials.cableCollar.needsUpdate = true;
+  }
+
   const consoleGroup = new THREE.Group();
   scene.add(consoleGroup);
 
