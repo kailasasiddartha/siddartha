@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import { PERSONAL_INFO } from '../../config/portfolioData';
 import { playTactileSound } from '../../utils/tactileSound';
@@ -185,6 +185,13 @@ export const HangingIdCard: React.FC<HangingIdCardProps> = ({ photoUrl }) => {
     }
   }, [applyVisuals, tick]);
 
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    stageWidthRef.current = stage.clientWidth || 340;
+    applyVisuals(physicsRef.current);
+  }, [applyVisuals]);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -200,7 +207,6 @@ export const HangingIdCard: React.FC<HangingIdCardProps> = ({ photoUrl }) => {
       stageWidthRef.current = stage.clientWidth || 340;
       applyVisuals(physicsRef.current);
     };
-    syncWidth();
 
     let ro: ResizeObserver | null = null;
     if (stage && typeof ResizeObserver !== 'undefined') {
@@ -349,6 +355,7 @@ export const HangingIdCard: React.FC<HangingIdCardProps> = ({ photoUrl }) => {
   return (
     <div
       ref={stageRef}
+      role="region"
       className={`id-card-hanging-zone ${isDragging ? 'is-dragging' : ''}`}
       aria-label="Interactive hanging studio ID card for Siddartha Kailasa"
     >
@@ -528,6 +535,8 @@ export const HangingIdCard: React.FC<HangingIdCardProps> = ({ photoUrl }) => {
                   <img
                     src={photoUrl}
                     alt="Siddartha Kailasa"
+                    width={212}
+                    height={212}
                     className="id-badge-photo"
                     loading="lazy"
                     decoding="async"
@@ -588,6 +597,7 @@ export const HangingIdCard: React.FC<HangingIdCardProps> = ({ photoUrl }) => {
                   type="button"
                   className="id-badge-text-action"
                   onClick={toggleFlip}
+                  tabIndex={isFlipped ? -1 : 0}
                 >
                   FLIP PASS
                 </button>
@@ -595,6 +605,7 @@ export const HangingIdCard: React.FC<HangingIdCardProps> = ({ photoUrl }) => {
                   type="button"
                   className="id-badge-flip-btn"
                   onClick={toggleFlip}
+                  tabIndex={isFlipped ? -1 : 0}
                   aria-label="Flip ID card to view back"
                 >
                   <RotateCw size={13} strokeWidth={2.4} aria-hidden="true" />
@@ -678,6 +689,7 @@ export const HangingIdCard: React.FC<HangingIdCardProps> = ({ photoUrl }) => {
                   type="button"
                   className="id-badge-flip-btn"
                   onClick={toggleFlip}
+                  tabIndex={isFlipped ? 0 : -1}
                   aria-label="Flip ID card back to front"
                 >
                   <RotateCw size={13} strokeWidth={2.4} aria-hidden="true" />

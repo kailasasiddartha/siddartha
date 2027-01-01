@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   FileCheck2,
   Github,
@@ -84,12 +86,25 @@ export const ProjectBookDialog: React.FC<ProjectBookDialogProps> = ({
   }
 
   const numLabel = String(projectIndex + 1).padStart(2, '0');
+  const hiddenFaceProps = (hidden: boolean): React.HTMLAttributes<HTMLDivElement> =>
+    hidden
+      ? ({ 'aria-hidden': true, inert: '' } as React.HTMLAttributes<HTMLDivElement>)
+      : {};
+  const handleFaceClick = (direction: 'next' | 'prev') => {
+    if (window.getSelection()?.toString()) return;
+    if (direction === 'next') {
+      turnNext();
+    } else {
+      turnPrev();
+    }
+  };
 
   return (
     <dialog
       ref={dialogRef}
       className="project-book-dialog"
       aria-label={`${project.title} interactive project book`}
+      onClose={onClose}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -111,6 +126,7 @@ export const ProjectBookDialog: React.FC<ProjectBookDialogProps> = ({
           className="project-book-close-btn"
           onClick={onClose}
           aria-label="Close book"
+          autoFocus
         >
           <X size={18} aria-hidden="true" />
         </button>
@@ -119,7 +135,7 @@ export const ProjectBookDialog: React.FC<ProjectBookDialogProps> = ({
         <div className="project-book-viewport">
           <div className={`project-book-3d spread-${spread}`}>
             {/* Base Left Page (Inside Front Cover / Bookplate, revealed when spread >= 1) */}
-            <div className="book-base-left" aria-hidden="true">
+            <div className="book-base-left" {...hiddenFaceProps(true)}>
               <div className="book-endpaper">
                 <span className="book-endpaper-num">EDITION {numLabel}</span>
                 <p className="book-endpaper-title">{project.title}</p>
@@ -128,7 +144,7 @@ export const ProjectBookDialog: React.FC<ProjectBookDialogProps> = ({
             </div>
 
             {/* Base Right Page (Inside Back Cover / Colophon, revealed when spread === 2) */}
-            <div className="book-base-right">
+            <div className="book-base-right" {...hiddenFaceProps(spread !== 2)}>
               <div className="book-colophon">
                 <span className="book-page-kicker">Endpaper · Next Steps</span>
                 <h4 className="book-colophon-title">Explore Further</h4>
@@ -184,7 +200,8 @@ export const ProjectBookDialog: React.FC<ProjectBookDialogProps> = ({
               {/* Front of Sheet 2 -> Page 3: Tech Stack & Preview */}
               <div
                 className="book-face book-face-front"
-                onClick={spread === 1 ? turnNext : undefined}
+                onClick={spread === 1 ? () => handleFaceClick('next') : undefined}
+                {...hiddenFaceProps(spread !== 1)}
               >
                 <div className="book-page-inner">
                   <div className="book-page-header">
@@ -197,6 +214,8 @@ export const ProjectBookDialog: React.FC<ProjectBookDialogProps> = ({
                       <img
                         src={project.previewImage}
                         alt={`${project.title} live application preview`}
+                        width={1024}
+                        height={640}
                         loading="lazy"
                         decoding="async"
                       />
@@ -231,7 +250,8 @@ export const ProjectBookDialog: React.FC<ProjectBookDialogProps> = ({
               {/* Back of Sheet 2 -> Page 4: Related Certificate */}
               <div
                 className="book-face book-face-back"
-                onClick={spread === 2 ? turnPrev : undefined}
+                onClick={spread === 2 ? () => handleFaceClick('prev') : undefined}
+                {...hiddenFaceProps(spread !== 2)}
               >
                 <div className="book-page-inner book-cert-page">
                   <div className="book-page-header">
@@ -246,6 +266,8 @@ export const ProjectBookDialog: React.FC<ProjectBookDialogProps> = ({
                           <img
                             src={matchedCertificate.assetUrl}
                             alt={matchedCertificate.title}
+                            width={1800}
+                            height={1273}
                             loading="lazy"
                             decoding="async"
                           />
@@ -309,7 +331,8 @@ export const ProjectBookDialog: React.FC<ProjectBookDialogProps> = ({
               {/* Front of Sheet 1 -> Page 1: Cover, Title & Links */}
               <div
                 className="book-face book-face-front book-cover-front"
-                onClick={spread === 0 ? turnNext : undefined}
+                onClick={spread === 0 ? () => handleFaceClick('next') : undefined}
+                {...hiddenFaceProps(spread !== 0)}
               >
                 <div className="book-page-inner book-front-page">
                   <div className="book-front-art">
@@ -317,6 +340,9 @@ export const ProjectBookDialog: React.FC<ProjectBookDialogProps> = ({
                       <img
                         src={coverImage}
                         alt={`${project.title} cover artwork`}
+                        width={832}
+                        height={1248}
+                        loading="lazy"
                         decoding="async"
                       />
                     ) : (
@@ -369,7 +395,8 @@ export const ProjectBookDialog: React.FC<ProjectBookDialogProps> = ({
               {/* Back of Sheet 1 -> Page 2: Overview & Highlights */}
               <div
                 className="book-face book-face-back"
-                onClick={spread === 1 ? turnPrev : undefined}
+                onClick={spread === 1 ? () => handleFaceClick('prev') : undefined}
+                {...hiddenFaceProps(spread !== 1)}
               >
                 <div className="book-page-inner">
                   <div className="book-page-header">
@@ -403,21 +430,40 @@ export const ProjectBookDialog: React.FC<ProjectBookDialogProps> = ({
           </div>
         </div>
 
-        {/* Minimal Dots + Monospace Counter */}
+        {/* Prev / Dots / Next + Monospace Counter */}
         <div className="project-book-pagination">
-          <div className="project-book-dots" role="tablist" aria-label="Book pages">
+          <button
+            type="button"
+            className="project-book-nav-btn"
+            onClick={turnPrev}
+            disabled={spread === 0}
+            aria-label="Previous spread"
+          >
+            <ChevronLeft size={14} aria-hidden="true" />
+            <span>Prev</span>
+          </button>
+          <div className="project-book-dots" role="group" aria-label="Book spreads">
             {[0, 1, 2].map((idx) => (
               <button
                 key={idx}
                 type="button"
-                role="tab"
-                aria-selected={spread === idx}
+                aria-current={spread === idx ? 'step' : undefined}
                 aria-label={SPREAD_LABELS[idx]}
                 className={`project-book-dot ${spread === idx ? 'is-active' : ''}`}
                 onClick={() => setSpread(idx as 0 | 1 | 2)}
               />
             ))}
           </div>
+          <button
+            type="button"
+            className="project-book-nav-btn"
+            onClick={turnNext}
+            disabled={spread === 2}
+            aria-label="Next spread"
+          >
+            <span>Next</span>
+            <ChevronRight size={14} aria-hidden="true" />
+          </button>
           <span className="project-book-counter">
             {String(spread + 1).padStart(2, '0')} / 03
           </span>

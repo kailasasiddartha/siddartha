@@ -4,7 +4,6 @@ import { HeroSection } from './components/sections/HeroSection';
 import { AboutSection } from './components/sections/AboutSection';
 import { ProjectsShelfSection } from './components/sections/ProjectsShelfSection';
 import { EducationSection } from './components/sections/EducationSection';
-import { ExperienceSection } from './components/sections/ExperienceSection';
 import { CertificatesSection } from './components/sections/CertificatesSection';
 import { ConnectHint, ConnectSection } from './components/sections/ConnectSection';
 import { preloadProjectsPage, usePortfolioNavigation } from './routes/usePortfolioNavigation';
@@ -16,6 +15,7 @@ import type { HeroPolarity } from './components/hero/heroEditionsModel';
 
 const ProjectsPage = lazy(preloadProjectsPage);
 const CertificatesPage = lazy(() => import('./components/sections/CertificatesPage'));
+const ExperienceSection = lazy(() => import('./components/sections/ExperienceSection'));
 
 export const App: React.FC = () => {
   const {
@@ -118,6 +118,18 @@ export const App: React.FC = () => {
     [handleNavigateSection]
   );
 
+  const handleCloseQuickProject = useCallback(() => {
+    setQuickProject(null);
+  }, []);
+
+  const handleDiscussQuickProject = useCallback(
+    (project: ProjectItem) => {
+      setQuickProject(null);
+      handleDiscussProject(project);
+    },
+    [handleDiscussProject]
+  );
+
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', 'light');
     const meta = document.querySelector('meta[name="color-scheme"]');
@@ -157,15 +169,17 @@ export const App: React.FC = () => {
 
       {activeRoute === 'experience-archive' ? (
         <main id="main-content" tabIndex={-1} className="main-content">
-          <ExperienceSection
-            mode="full"
-            flippedId={experienceArchiveFlippedId}
-            onFlippedIdChange={setExperienceArchiveFlippedId}
-            activeFilter={experienceArchiveFilter}
-            onActiveFilterChange={setExperienceArchiveFilter}
-            onOpenProjects={handleOpenOrInspectProjects}
-            onBack={handleBackToOrigin}
-          />
+          <Suspense fallback={<div className="projects-loading-fallback">Loading field reports...</div>}>
+            <ExperienceSection
+              mode="full"
+              flippedId={experienceArchiveFlippedId}
+              onFlippedIdChange={setExperienceArchiveFlippedId}
+              activeFilter={experienceArchiveFilter}
+              onActiveFilterChange={setExperienceArchiveFilter}
+              onOpenProjects={handleOpenOrInspectProjects}
+              onBack={handleBackToOrigin}
+            />
+          </Suspense>
         </main>
       ) : activeRoute === 'certificates' ? (
         <main id="main-content" tabIndex={-1} className="main-content">
@@ -190,7 +204,7 @@ export const App: React.FC = () => {
           <AboutSection onOpenProjects={handleOpenOrInspectProjects} />
           <ProjectsShelfSection onOpenProjects={handleOpenOrInspectProjects} />
           <EducationSection onOpenProjects={handleOpenOrInspectProjects} />
-          <Suspense fallback={null}>
+          <Suspense fallback={<section id="projects" className="portfolio-section" style={{ minHeight: '720px' }} aria-hidden="true" />}>
             <ProjectsPage
               embedded
               onBackToHome={handleBackToOrigin}
@@ -211,11 +225,8 @@ export const App: React.FC = () => {
 
       <ProjectDetailDialog
         project={quickProject}
-        onClose={() => setQuickProject(null)}
-        onDiscussProject={(project) => {
-          setQuickProject(null);
-          handleDiscussProject(project);
-        }}
+        onClose={handleCloseQuickProject}
+        onDiscussProject={handleDiscussQuickProject}
       />
 
       <footer className="site-footer">
@@ -238,7 +249,7 @@ export const App: React.FC = () => {
             >
               LinkedIn
             </a>
-            {isProjectsRoute ? (
+            {activeSection === 'projects' && activeRoute === null ? (
               <button type="button" onClick={handleBackToHome} className="site-footer-btn">
                 Home
               </button>

@@ -107,13 +107,23 @@ const AavartaPreview: React.FC<SubPreviewProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const width = canvas.width;
-    const height = canvas.height;
+    const width = variant === 'compact' ? 360 : 520;
+    const height = variant === 'compact' ? 68 : 136;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const shouldAnimate = isActive && isVisible && !reduced;
 
     let rafId = 0;
+    let lastT = 0;
     const drawFrame = (t: number, advance: boolean) => {
+      const dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 1 / 60;
+      lastT = t;
+      const step = dt * 60;
+
       ctx.fillStyle = '#0A0E14';
       ctx.fillRect(0, 0, width, height);
 
@@ -128,14 +138,21 @@ const AavartaPreview: React.FC<SubPreviewProps> = ({
       ctx.fillStyle = '#18222F';
       ctx.fill();
 
-      const viewFactor = activeView.id === 'flow' ? 1.65 : activeView.id === 'veins' ? 0.85 : 1;
+      const viewFactor =
+        activeView.id === 'flow'
+          ? 1.65
+          : activeView.id === 'veins'
+            ? 0.85
+            : activeView.id === 'dispatch'
+              ? 1.25
+              : 1;
       for (const p of particlesRef.current) {
         const px = (p.x / 520) * width;
         const py = (p.y / 136) * height;
         if (advance) {
-          p.x = (p.x + p.speed * viewFactor) % 520;
+          p.x = (p.x + p.speed * viewFactor * step) % 520;
           const waveAmp = activeView.id === 'veins' ? 0.65 : 0.35;
-          p.y = p.y + Math.sin(t * 0.002 + p.phase) * waveAmp;
+          p.y = p.y + Math.sin(t * 0.002 + p.phase) * waveAmp * step;
           if (p.y < 10) p.y = 88;
           if (p.y > 104) p.y = 14;
         }
@@ -155,6 +172,33 @@ const AavartaPreview: React.FC<SubPreviewProps> = ({
         ctx.arc(width * 0.5, height * 0.42, height * 0.28, 0, Math.PI * 2);
         ctx.stroke();
         ctx.globalAlpha = 1;
+      }
+
+      if (activeView.id === 'dispatch') {
+        ctx.save();
+        ctx.strokeStyle = '#93C5FD';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(width * 0.16, height * 0.58);
+        ctx.lineTo(width * 0.48, height * 0.42);
+        ctx.lineTo(width * 0.8, height * 0.28);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        for (const [wx, wy] of [
+          [width * 0.16, height * 0.58],
+          [width * 0.8, height * 0.28],
+        ]) {
+          ctx.fillStyle = '#60A5FA';
+          ctx.beginPath();
+          ctx.arc(wx, wy, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(147, 197, 253, 0.55)';
+          ctx.beginPath();
+          ctx.arc(wx, wy, 7.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
 
       // Vessel marker
@@ -201,6 +245,7 @@ const AavartaPreview: React.FC<SubPreviewProps> = ({
         ref={canvasRef}
         width={variant === 'compact' ? 360 : 520}
         height={variant === 'compact' ? 68 : 136}
+        aria-hidden="true"
         className={`preview-aavarta-canvas ${
           variant === 'compact' ? 'preview-aavarta-canvas-compact' : ''
         }`}
@@ -211,6 +256,7 @@ const AavartaPreview: React.FC<SubPreviewProps> = ({
           <button
             key={view.id}
             type="button"
+            aria-pressed={activeView.id === view.id}
             onClick={() => {
               onActivate?.();
               setActiveView(view);
@@ -288,6 +334,7 @@ const EarthLensPreview: React.FC<SubPreviewProps> = ({
           <button
             key={item.id}
             type="button"
+            aria-pressed={target.id === item.id}
             onClick={() => {
               onActivate?.();
               setTarget(item);
@@ -359,6 +406,7 @@ const HealthGridPreview: React.FC<SubPreviewProps> = ({
       <div className="preview-chip-row">
         <button
           type="button"
+          aria-pressed={mode === 'raw'}
           onClick={() => {
             onActivate?.();
             setMode('raw');
@@ -369,6 +417,7 @@ const HealthGridPreview: React.FC<SubPreviewProps> = ({
         </button>
         <button
           type="button"
+          aria-pressed={mode === 'synthetic'}
           onClick={() => {
             onActivate?.();
             setMode('synthetic');
@@ -388,8 +437,8 @@ const GhostQueuePreview: React.FC<SubPreviewProps> = ({
   onActivate,
   onToggleActive,
 }) => {
-  const [serving, setServing] = useState(4);
-  const [lastToken, setLastToken] = useState(7);
+  const [queue, setQueue] = useState({ serving: 4, lastToken: 7 });
+  const { serving, lastToken } = queue;
 
   return (
     <div
@@ -425,7 +474,11 @@ const GhostQueuePreview: React.FC<SubPreviewProps> = ({
           type="button"
           onClick={() => {
             onActivate?.();
-            setLastToken((n) => (n < 99 ? n + 1 : 1));
+            setQueue((prev) =>
+              prev.lastToken < 99
+                ? { ...prev, lastToken: prev.lastToken + 1 }
+                : { serving: 1, lastToken: 2 }
+            );
           }}
           className="preview-chip"
         >
@@ -433,9 +486,12 @@ const GhostQueuePreview: React.FC<SubPreviewProps> = ({
         </button>
         <button
           type="button"
+          disabled={serving >= lastToken}
           onClick={() => {
             onActivate?.();
-            setServing((n) => (n < lastToken ? n + 1 : n));
+            setQueue((prev) =>
+              prev.serving < prev.lastToken ? { ...prev, serving: prev.serving + 1 } : prev
+            );
           }}
           className="preview-chip active"
         >
@@ -591,6 +647,7 @@ const KavachaPreview: React.FC<SubPreviewProps> = ({
       <div className="preview-chip-row">
         <button
           type="button"
+          aria-pressed={enforced}
           onClick={() => {
             onActivate?.();
             setEnforced(true);
@@ -601,6 +658,7 @@ const KavachaPreview: React.FC<SubPreviewProps> = ({
         </button>
         <button
           type="button"
+          aria-pressed={!enforced}
           onClick={() => {
             onActivate?.();
             setEnforced(false);

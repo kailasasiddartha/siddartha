@@ -38,11 +38,6 @@ export interface ProjectItem {
   highlights?: string[];
   certificates?: string[];
   previewImage?: string;
-  previewImagesByTime?: {
-    morning: string;
-    afternoon: string;
-    evening: string;
-  };
   event?: string;
   tags: string[];
   githubUrl?: string;
@@ -71,6 +66,7 @@ export interface CertificateItem {
   credentialUrl?: string;
   driveFileId?: string;
   assetUrl?: string;
+  thumbUrl?: string;
   projectRef?: string;
   skills: string[];
   description: string;

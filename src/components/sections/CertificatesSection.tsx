@@ -61,7 +61,9 @@ export const CertificatesSection: React.FC<CertificatesSectionProps> = ({
     (delta: -1 | 1) => {
       if (certificates.length === 0) return;
       setSelectedIndex((prev) =>
-        prev === null ? 0 : (prev + delta + certificates.length) % certificates.length,
+        prev === null
+          ? 0
+          : (prev + delta + certificates.length) % certificates.length,
       );
     },
     [certificates.length],
@@ -133,6 +135,7 @@ export const CertificatesSection: React.FC<CertificatesSectionProps> = ({
     selectedIndex !== null
       ? `${String(selectedIndex + 1).padStart(2, '0')} / ${String(certificates.length).padStart(2, '0')}`
       : '';
+  const viewerTitleId = `${id}-viewer-title`;
 
   return (
     <section
@@ -194,8 +197,10 @@ export const CertificatesSection: React.FC<CertificatesSectionProps> = ({
                     <span className="cert-hover-card" aria-hidden="true">
                       {cert.assetUrl && !cert.assetUrl.toLowerCase().endsWith('.pdf') ? (
                         <img
-                          src={cert.assetUrl}
+                          src={cert.thumbUrl ?? cert.assetUrl}
                           alt=""
+                          width={52}
+                          height={36}
                           className="cert-hover-thumb"
                           loading="lazy"
                           decoding="async"
@@ -230,7 +235,7 @@ export const CertificatesSection: React.FC<CertificatesSectionProps> = ({
                       {isFront && (
                         <span className="cert-front-footer" aria-hidden="true">
                           <span className="cert-front-index">
-                            {String(certificates.length).padStart(2, '0')}
+                            {String(certificates.length).padStart(2, '0')} VERIFIED
                           </span>
                           <span className="cert-front-issuer">{cert.issuer}</span>
                         </span>
@@ -248,7 +253,7 @@ export const CertificatesSection: React.FC<CertificatesSectionProps> = ({
       <dialog
         ref={dialogRef}
         className="cert-viewer-dialog"
-        aria-labelledby="cert-viewer-title"
+        aria-labelledby={viewerTitleId}
         {...({ closedby: 'any' } as Record<string, string>)}
         onClose={() => {
           if (dialogRef.current) {
@@ -268,9 +273,9 @@ export const CertificatesSection: React.FC<CertificatesSectionProps> = ({
                   </span>
                   <span className="cert-viewer-date-pill">{activeCert.date}</span>
                 </div>
-                <h1 id="cert-viewer-title" className="cert-viewer-title">
+                <h2 id={viewerTitleId} className="cert-viewer-title">
                   {activeCert.title}
-                </h1>
+                </h2>
                 <p className="cert-viewer-issuer">{activeCert.issuer}</p>
               </div>
 
@@ -288,6 +293,7 @@ export const CertificatesSection: React.FC<CertificatesSectionProps> = ({
                 )}
                 <button
                   type="button"
+                  autoFocus
                   onClick={() => dialogRef.current?.close()}
                   className="cert-viewer-close-btn"
                   aria-label="Close certificate viewer"
@@ -298,7 +304,7 @@ export const CertificatesSection: React.FC<CertificatesSectionProps> = ({
             </div>
 
             <div className="cert-viewer-stage">
-              {activeAsset && (
+              {activeAsset ? (
                 <div className="cert-viewer-mat">
                   {activeAsset.isPdf ? (
                     <iframe
@@ -312,9 +318,33 @@ export const CertificatesSection: React.FC<CertificatesSectionProps> = ({
                       key={activeCert.id}
                       src={activeAsset.src}
                       alt={activeCert.title}
+                      width={1800}
+                      height={1273}
                       className="cert-viewer-img"
+                      loading="lazy"
                       decoding="async"
                     />
+                  )}
+                </div>
+              ) : (
+                <div className="cert-viewer-empty">
+                  <p>Verified credential record — preview asset unavailable.</p>
+                </div>
+              )}
+
+              {(activeCert.description || (activeCert.skills && activeCert.skills.length > 0)) && (
+                <div className="cert-viewer-details">
+                  {activeCert.description && (
+                    <p className="cert-viewer-desc">{activeCert.description}</p>
+                  )}
+                  {activeCert.skills && activeCert.skills.length > 0 && (
+                    <div className="cert-viewer-skills">
+                      {activeCert.skills.map((skill) => (
+                        <span key={skill} className="cert-viewer-skill-pill">
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
                   )}
                 </div>
               )}

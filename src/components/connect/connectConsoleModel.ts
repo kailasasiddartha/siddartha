@@ -347,11 +347,17 @@ export function detectWebGLSupport(
     const canvas = probe();
     if (!canvas || typeof canvas.getContext !== 'function') return false;
 
-    return Boolean(
+    const gl =
       canvas.getContext('webgl2') ||
-        canvas.getContext('webgl') ||
-        canvas.getContext('experimental-webgl'),
-    );
+      canvas.getContext('webgl') ||
+      canvas.getContext('experimental-webgl');
+    if (!gl) return false;
+    // Immediately release the probe GPU context so it does not hold a WebGL slot before Three.js mounts
+    const loseExt = (
+      gl as { getExtension?: (name: string) => { loseContext?: () => void } | null }
+    ).getExtension?.('WEBGL_lose_context');
+    loseExt?.loseContext?.();
+    return true;
   } catch {
     return false;
   }

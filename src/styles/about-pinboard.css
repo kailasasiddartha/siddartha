@@ -4,7 +4,7 @@
 
 .about-studio-section {
   background: var(--bg-primary);
-  padding: clamp(56px, 7vw, 92px) 0;
+  padding: clamp(84px, 8vw, 108px) 0 clamp(56px, 7vw, 92px);
 }
 
 .about-pinboard-frame {
@@ -14,25 +14,13 @@
   border: 1px solid rgba(20, 20, 20, 0.1);
   box-shadow: 0 24px 58px rgba(17, 17, 17, 0.16);
   padding: clamp(24px, 3.6vw, 44px);
-  overflow: hidden;
+  overflow: visible;
   color: #141414;
-}
-
-.about-paper-grain {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.12;
-  background-image: url('/assets/paper-grain.png');
-  background-size: 128px 128px;
-  background-repeat: repeat;
-  contain: strict;
-  z-index: 1;
 }
 
 @media (max-width: 720px) {
   .about-studio-section {
-    padding: 40px 0;
+    padding: 80px 0 44px;
   }
 
   .about-pinboard-frame {

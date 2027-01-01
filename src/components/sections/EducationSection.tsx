@@ -221,21 +221,31 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
   };
 
   const turnForward = () => {
+    if (window.getSelection?.()?.toString()) return;
     if (spread < maxSpread) {
       goToSpread(spread + 1);
     }
   };
 
   const turnBackward = () => {
+    if (window.getSelection?.()?.toString()) return;
     if (spread > 0) {
       goToSpread(spread - 1);
     }
   };
 
   const handleMobileTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length > 1) {
+      touchStartRef.current = null;
+      return;
+    }
     const t = e.touches[0];
     if (!t) return;
     touchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleMobileTouchCancel = () => {
+    touchStartRef.current = null;
   };
 
   const handleMobileTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
@@ -300,7 +310,7 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
     </div>
   );
 
-  const renderRightTracksPage = (phase: RunwayPhase) => {
+  const renderRightTracksPage = (phase: RunwayPhase, phaseIdx: number) => {
     if (phase.tracks.length === 0) {
       return (
         <div className="edu-book-page-inner edu-book-right-inner">
@@ -309,7 +319,7 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
               {phase.label} · ACADEMIC RECORD
             </span>
             <span className="edu-right-hint">
-              {spread < maxSpread ? 'Click page to turn →' : 'Final Chapter'}
+              {phaseIdx < maxSpread ? 'Click page to turn →' : 'Final Chapter'}
             </span>
           </div>
 
@@ -333,7 +343,7 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
 
           <div className="edu-book-folio">
             <span>{phase.window}</span>
-            <span>0{RUNWAY_PHASES.findIndex((p) => p.id === phase.id) + 1}</span>
+            <span>0{phaseIdx + 1}</span>
           </div>
         </div>
       );
@@ -354,7 +364,7 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
             {showChapterInfoOnRight ? `${phase.label} · OVERVIEW & TRACKS` : `APPLIED TRACKS · ${phase.label}`}
           </span>
           <span className="edu-right-hint">
-            {spread < maxSpread ? 'Click page to turn →' : 'Final Chapter'}
+            {phaseIdx < maxSpread ? 'Click page to turn →' : 'Final Chapter'}
           </span>
         </div>
 
@@ -546,7 +556,11 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
             {/* Base Left Page (Spread 0: Geetha High School) */}
             <div
               className="edu-book-base-left"
+              style={{ cursor: spread > 0 ? 'pointer' : 'default' }}
               onClick={spread > 0 ? turnBackward : undefined}
+              {...(spread !== 0
+                ? ({ 'aria-hidden': true, inert: '' } as React.HTMLAttributes<HTMLDivElement>)
+                : {})}
             >
               {renderLeftPageForPhase(RUNWAY_PHASES[0])}
             </div>
@@ -554,9 +568,13 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
             {/* Base Right Page (Spread 3: Final Chapter Right Page) */}
             <div
               className="edu-book-base-right"
+              style={{ cursor: spread < maxSpread ? 'pointer' : 'default' }}
               onClick={spread < maxSpread ? turnForward : undefined}
+              {...(spread !== maxSpread
+                ? ({ 'aria-hidden': true, inert: '' } as React.HTMLAttributes<HTMLDivElement>)
+                : {})}
             >
-              {renderRightTracksPage(RUNWAY_PHASES[maxSpread])}
+              {renderRightTracksPage(RUNWAY_PHASES[maxSpread], maxSpread)}
             </div>
 
             {/* 3D Turning Leaves (Leaves 0, 1, 2) */}
@@ -565,6 +583,8 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
               const nextPhase = RUNWAY_PHASES[idx + 1];
               // Proper stacking order so turning leaves pass naturally over/under each other
               const zIndex = isTurned ? idx + 2 : maxSpread - idx + 2;
+              const frontVisible = spread === idx;
+              const backVisible = spread === idx + 1;
 
               return (
                 <div
@@ -576,14 +596,20 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
                   <div
                     className="edu-story-face edu-story-front"
                     onClick={turnForward}
+                    {...(!frontVisible
+                      ? ({ 'aria-hidden': true, inert: '' } as React.HTMLAttributes<HTMLDivElement>)
+                      : {})}
                   >
-                    {renderRightTracksPage(phase)}
+                    {renderRightTracksPage(phase, idx)}
                   </div>
 
                   {/* Back of leaf -> Left Page of spread `idx + 1` */}
                   <div
                     className="edu-story-face edu-story-back"
                     onClick={turnBackward}
+                    {...(!backVisible
+                      ? ({ 'aria-hidden': true, inert: '' } as React.HTMLAttributes<HTMLDivElement>)
+                      : {})}
                   >
                     {renderLeftPageForPhase(nextPhase)}
                   </div>
@@ -598,6 +624,7 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
             aria-label={`Education chapter ${spread + 1} of ${RUNWAY_PHASES.length}`}
             onTouchStart={handleMobileTouchStart}
             onTouchEnd={handleMobileTouchEnd}
+            onTouchCancel={handleMobileTouchCancel}
           >
             <div className="edu-mobile-hardcover-frame">
               {/* Realistic Right & Bottom Multi-Sheet Paper Block Edges inside Hardcover Lip */}
@@ -751,7 +778,11 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
                 </div>
 
                 <div className="edu-mobile-book-footer-bar">
-                  <span>SWIPE PAGE OR TAP CORNER</span>
+                  <span>
+                    {spread < maxSpread
+                      ? 'SWIPE PAGE OR TAP CORNER'
+                      : 'SWIPE BACK · FINAL CHAPTER'}
+                  </span>
                   <span>0{spread + 1} / 0{RUNWAY_PHASES.length}</span>
                 </div>
 
@@ -764,7 +795,7 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
           </div>
         </div>
 
-          {/* Minimal Dots + Monospace Counter + Mobile Prev/Next Below Book */}
+          {/* Minimal Dots + Monospace Counter + Prev/Next Below Book */}
           <div className="edu-story-pagination">
             <button
               type="button"
@@ -776,13 +807,12 @@ export const EducationSection: React.FC<EducationSectionProps> = ({
               ← Prev
             </button>
             <div className="edu-story-pagination-center">
-              <div className="project-book-dots" role="tablist" aria-label="Education book chapters">
+              <div className="project-book-dots" role="group" aria-label="Education book chapters">
                 {RUNWAY_PHASES.map((phase, idx) => (
                   <button
                     key={phase.id}
                     type="button"
-                    role="tab"
-                    aria-selected={spread === idx}
+                    aria-current={spread === idx ? 'step' : undefined}
                     aria-label={`${phase.label} (${phase.window})`}
                     className={`edu-story-dot ${spread === idx ? 'is-active' : ''}`}
                     onClick={() => goToSpread(idx)}

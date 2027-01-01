@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PERSONAL_INFO } from '../../config/portfolioData';
 import { SectionId } from '../../types';
 import type { HeroPolarity } from '../hero/heroEditionsModel';
@@ -36,9 +36,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const [chapterIndex, setChapterIndex] = useState<number>(0);
 
   const activeChapterRef = useRef<number>(0);
-  const progressRef = useRef<number>(reducedMotion ? 0 : -0.38);
+  // Start immediately crisp at 0 so First/Largest Contentful Paint is instant with zero initial fade lag
+  const progressRef = useRef<number>(0);
   const targetProgressRef = useRef<number>(0);
   const rafRef = useRef<number | null>(null);
+  const scrollMeasureRafRef = useRef<number | null>(null);
 
   const chapter = SWISS_HERO_CHAPTERS[chapterIndex] ?? SWISS_HERO_CHAPTERS[0];
 
@@ -133,8 +135,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     }
   }, [reducedMotion, tick]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (reducedMotion) {
+      progressRef.current = chapterIndex;
+      targetProgressRef.current = chapterIndex;
       applyFrameVisuals(chapterIndex);
       return;
     }
@@ -143,13 +147,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
   useEffect(() => {
     if (reducedMotion) {
-      progressRef.current = chapterIndex;
-      targetProgressRef.current = chapterIndex;
-      applyFrameVisuals(chapterIndex);
       return;
     }
 
-    const syncFromScroll = () => {
+    const measureScroll = () => {
+      scrollMeasureRafRef.current = null;
       const track = trackRef.current;
       if (!track) return;
       const rect = track.getBoundingClientRect();
@@ -159,18 +161,27 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       wakeLoop();
     };
 
-    syncFromScroll();
-    wakeLoop();
+    const scheduleScrollSync = () => {
+      if (scrollMeasureRafRef.current === null) {
+        scrollMeasureRafRef.current = window.requestAnimationFrame(measureScroll);
+      }
+    };
 
-    window.addEventListener('scroll', syncFromScroll, { passive: true });
-    window.addEventListener('resize', syncFromScroll);
+    measureScroll();
+
+    window.addEventListener('scroll', scheduleScrollSync, { passive: true });
+    window.addEventListener('resize', scheduleScrollSync, { passive: true });
 
     return () => {
-      window.removeEventListener('scroll', syncFromScroll);
-      window.removeEventListener('resize', syncFromScroll);
+      window.removeEventListener('scroll', scheduleScrollSync);
+      window.removeEventListener('resize', scheduleScrollSync);
+      if (scrollMeasureRafRef.current !== null) {
+        window.cancelAnimationFrame(scrollMeasureRafRef.current);
+        scrollMeasureRafRef.current = null;
+      }
       stopLoop();
     };
-  }, [applyFrameVisuals, chapterIndex, reducedMotion, stopLoop, wakeLoop]);
+  }, [reducedMotion, stopLoop, wakeLoop]);
 
   const scrollToChapter = useCallback(
     (targetIdx: number) => {

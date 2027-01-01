@@ -31,12 +31,12 @@ const DESTINATION_LABELS: Record<SectionId | PageRoute, string> = {
 };
 
 const COVER_MAP: Record<string, string> = {
-  'earth-lens': '/projects/covers/earth-lens-cover.jpg',
-  healthgrid: '/projects/covers/healthgrid-cover.jpg',
-  'ghost-queue': '/projects/covers/ghost-queue-cover.jpg',
-  finteens: '/projects/covers/finteens-cover.jpg',
-  aavarta: '/projects/covers/aavarta-cover.jpg',
-  kavacha: '/projects/covers/kavacha-cover.jpg',
+  'earth-lens': '/projects/covers/earth-lens-cover.webp',
+  healthgrid: '/projects/covers/healthgrid-cover.webp',
+  'ghost-queue': '/projects/covers/ghost-queue-cover.webp',
+  finteens: '/projects/covers/finteens-cover.webp',
+  aavarta: '/projects/covers/aavarta-cover.webp',
+  kavacha: '/projects/covers/kavacha-cover.webp',
 };
 
 interface FloatBody {
@@ -66,16 +66,37 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
   onDiscussProject,
 }) => {
   const stageRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const bodiesRef = useRef<FloatBody[]>([]);
   const hoveredIdRef = useRef<string | null>(null);
+  const focusedIdRef = useRef<string | null>(null);
+  const isOverlayOpenRef = useRef(false);
+  const syncLoopRef = useRef<(() => void) | null>(null);
+  const lastOpenedCardIdRef = useRef<string | null>(null);
 
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [bookProject, setBookProject] = useState<ProjectItem | null>(null);
-  const isDriftPaused =
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [isDriftPaused, setIsDriftPaused] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
   const autoReturnOnCloseRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (e: MediaQueryListEvent) => setIsDriftPaused(e.matches);
+    setIsDriftPaused(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    isOverlayOpenRef.current = Boolean(selectedProject || bookProject);
+    syncLoopRef.current?.();
+  }, [selectedProject, bookProject]);
 
   useEffect(() => {
     if (!focusedProjectId) return;
@@ -86,34 +107,56 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
     }
   }, [focusedProjectId, returnDestination]);
 
-  // Initialize & animate free-floating project cards inside the cream canvas (desktop + mobile)
+  // Initialize & animate free-floating project cards inside the float layer (desktop + mobile)
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage) return;
+    const layer = layerRef.current;
+    if (!stage || !layer) return;
 
-    let stageW = Math.max(300, stage.clientWidth);
-    let stageH = Math.max(460, stage.clientHeight);
-    let isCompact = stageW < 640;
+    let stageW = Math.max(300, layer.clientWidth);
+    let stageH = Math.max(380, layer.clientHeight);
+    let isCompact = window.innerWidth <= 760;
     let cardW = isCompact ? Math.min(196, Math.max(152, Math.round(stageW * 0.44))) : 274;
     let cardH = isCompact ? 138 : 196;
     let isStageVisible = false;
     let isContentSkipped = false;
     let rafId = 0;
+    let lastFrameTime = 0;
 
     const initBodies = () => {
-      stageW = Math.max(300, stage.clientWidth);
-      stageH = Math.max(460, stage.clientHeight);
-      isCompact = stageW < 640;
+      stageW = Math.max(300, layer.clientWidth);
+      stageH = Math.max(380, layer.clientHeight);
+      isCompact = window.innerWidth <= 760;
       cardW = isCompact ? Math.min(196, Math.max(152, Math.round(stageW * 0.44))) : 274;
       cardH = isCompact ? 138 : 196;
-      const minY = isCompact ? 78 : 92;
+      const minY = 12;
       const padX = isCompact ? 10 : 18;
       const maxX = Math.max(padX + 12, stageW - cardW - padX);
       const maxY = Math.max(minY + 24, stageH - cardH - 16);
 
+      if (isDriftPaused) {
+        const cols = isCompact ? 2 : 3;
+        const rows = Math.ceil(PROJECTS_DATA.length / cols);
+        const colStep = cols > 1 ? (maxX - padX) / (cols - 1) : 0;
+        const rowStep = rows > 1 ? (maxY - minY) / (rows - 1) : 0;
+        bodiesRef.current = PROJECTS_DATA.map((proj, idx) => {
+          const col = idx % cols;
+          const row = Math.floor(idx / cols);
+          return {
+            id: proj.id,
+            x: Math.max(padX, Math.min(maxX, padX + col * colStep)),
+            y: Math.max(minY, Math.min(maxY, minY + row * rowStep)),
+            vx: 0,
+            vy: 0,
+            rot: 0,
+          };
+        });
+        return;
+      }
+
       bodiesRef.current = PROJECTS_DATA.map((proj, idx) => {
         const existing = bodiesRef.current.find((b) => b.id === proj.id);
-        if (existing) {
+        if (existing && (existing.vx !== 0 || existing.vy !== 0)) {
           return {
             ...existing,
             x: Math.min(Math.max(padX, existing.x), maxX),
@@ -144,6 +187,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
 
     const shouldRunLoop = () =>
       !isDriftPaused &&
+      !isOverlayOpenRef.current &&
       !document.hidden &&
       isStageVisible &&
       !isContentSkipped &&
@@ -154,13 +198,18 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
+      lastFrameTime = 0;
     };
 
-    const tick = () => {
+    const tick = (now: number) => {
       rafId = 0;
       if (!shouldRunLoop()) return;
 
-      const minY = isCompact ? 78 : 92;
+      const dt = lastFrameTime ? Math.min(0.05, (now - lastFrameTime) / 1000) : 1 / 60;
+      lastFrameTime = now;
+      const step = dt * 60;
+
+      const minY = 12;
       const padX = isCompact ? 10 : 18;
       const maxX = Math.max(padX + 12, stageW - cardW - padX);
       const maxY = Math.max(minY + 24, stageH - cardH - 16);
@@ -169,10 +218,10 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
 
       for (let i = 0; i < bodies.length; i++) {
         const b = bodies[i];
-        if (hoveredIdRef.current === b.id) continue;
+        if (hoveredIdRef.current === b.id || focusedIdRef.current === b.id) continue;
 
-        b.x += b.vx;
-        b.y += b.vy;
+        b.x += b.vx * step;
+        b.y += b.vy * step;
 
         if (b.x <= padX) {
           b.x = padX;
@@ -198,8 +247,8 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
           const minDistX = cardW * (isCompact ? 0.78 : 0.88);
           const minDistY = cardH * (isCompact ? 0.78 : 0.88);
           if (Math.abs(dx) < minDistX && Math.abs(dy) < minDistY) {
-            const pushX = (dx >= 0 ? 1 : -1) * 0.036;
-            const pushY = (dy >= 0 ? 1 : -1) * 0.036;
+            const pushX = (dx >= 0 ? 1 : -1) * 0.036 * step;
+            const pushY = (dy >= 0 ? 1 : -1) * 0.036 * step;
             b.vx = Math.max(-maxSpeed, Math.min(maxSpeed, b.vx + pushX));
             b.vy = Math.max(-maxSpeed, Math.min(maxSpeed, b.vy + pushY));
             o.vx = Math.max(-maxSpeed, Math.min(maxSpeed, o.vx - pushX));
@@ -215,12 +264,14 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
     const syncLoop = () => {
       if (shouldRunLoop()) {
         if (!rafId) {
+          lastFrameTime = 0;
           rafId = requestAnimationFrame(tick);
         }
       } else {
         stopLoop();
       }
     };
+    syncLoopRef.current = syncLoop;
 
     initBodies();
     applyTransforms();
@@ -238,7 +289,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
     let resizeObserver: ResizeObserver | undefined;
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(handleResize);
-      resizeObserver.observe(stage);
+      resizeObserver.observe(layer);
     }
 
     let intersectionObserver: IntersectionObserver | undefined;
@@ -273,6 +324,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
     syncLoop();
 
     return () => {
+      syncLoopRef.current = null;
       stopLoop();
       resizeObserver?.disconnect();
       intersectionObserver?.disconnect();
@@ -283,13 +335,30 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
   }, [isDriftPaused]);
 
   const handleCloseCaseStudy = useCallback(() => {
+    const returnCardId = lastOpenedCardIdRef.current;
     setSelectedProject(null);
     onClearFocusedProject?.();
     if (autoReturnOnCloseRef.current) {
       autoReturnOnCloseRef.current = false;
       onBackToHome();
+    } else if (returnCardId) {
+      window.requestAnimationFrame(() => {
+        cardRefs.current[returnCardId]?.focus({ preventScroll: true });
+      });
     }
   }, [onBackToHome, onClearFocusedProject]);
+
+  useEffect(() => {
+    if (!selectedProject || bookProject) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        handleCloseCaseStudy();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedProject, bookProject, handleCloseCaseStudy]);
 
   const selectedIndex = selectedProject
     ? PROJECTS_DATA.findIndex((p) => p.id === selectedProject.id)
@@ -314,7 +383,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
         </div>
 
         {/* Free-Floating Project Mini-Cards */}
-        <div className="projects-float-layer">
+        <div ref={layerRef} className="projects-float-layer">
           {PROJECTS_DATA.map((project) => {
             const globalIdx = PROJECTS_DATA.findIndex((p) => p.id === project.id);
             const numLabel = String(globalIdx + 1).padStart(2, '0');
@@ -334,7 +403,16 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                 onMouseLeave={() => {
                   if (hoveredIdRef.current === project.id) hoveredIdRef.current = null;
                 }}
-                onClick={() => setSelectedProject(project)}
+                onFocus={() => {
+                  focusedIdRef.current = project.id;
+                }}
+                onBlur={() => {
+                  if (focusedIdRef.current === project.id) focusedIdRef.current = null;
+                }}
+                onClick={() => {
+                  lastOpenedCardIdRef.current = project.id;
+                  setSelectedProject(project);
+                }}
                 className={`floating-project-card ${isSelected ? 'is-selected' : ''}`}
               >
                 <div className="floating-card-thumb">
@@ -342,6 +420,8 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                     <img
                       src={thumb}
                       alt={`${project.title} thumbnail`}
+                      width={project.previewImage ? 1024 : 832}
+                      height={project.previewImage ? 640 : 1248}
                       loading="lazy"
                       decoding="async"
                     />
@@ -367,8 +447,10 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
             }}
           >
             <article
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="case-study-title"
               className="projects-case-study-card"
-              aria-label={`${selectedProject.title} case study`}
             >
               <div className="case-study-topbar">
                 <span className="case-study-kicker">
@@ -376,12 +458,17 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                 </span>
 
                 <div className="case-study-top-right">
-                  <span className="case-study-badge">ACTIVE CASE STUDY · LIVE BUILD</span>
+                  <span className="case-study-badge">
+                    {selectedProject.liveUrl
+                      ? 'ACTIVE CASE STUDY · LIVE BUILD'
+                      : 'ACTIVE CASE STUDY · PROTOTYPE'}
+                  </span>
                   <button
                     type="button"
                     className="case-study-close-btn"
                     onClick={handleCloseCaseStudy}
                     aria-label="Close case study"
+                    autoFocus
                   >
                     <X size={16} aria-hidden="true" />
                   </button>
@@ -395,7 +482,9 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                       {String(selectedIndex + 1).padStart(2, '0')}
                     </span>
                     <span className="case-study-sep">|</span>
-                    <h2 className="case-study-title">{selectedProject.title.toUpperCase()}</h2>
+                    <h2 id="case-study-title" className="case-study-title">
+                      {selectedProject.title.toUpperCase()}
+                    </h2>
                   </div>
                   <div className="case-study-cat">
                     {selectedProject.category.toUpperCase()}
@@ -405,7 +494,12 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
 
                   {selectedProject.highlights && selectedProject.highlights.length > 0 && (
                     <div className="case-study-breakthroughs">
-                      <strong>Key Breakthroughs:</strong> {selectedProject.highlights.join(' ')}
+                      <strong>Key Breakthroughs:</strong>
+                      <ul className="case-study-highlights-list">
+                        {selectedProject.highlights.map((hl) => (
+                          <li key={hl}>{hl}</li>
+                        ))}
+                      </ul>
                     </div>
                   )}
 
@@ -428,7 +522,12 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                     <button
                       type="button"
                       className="case-study-btn-outline"
-                      onClick={() => setBookProject(selectedProject)}
+                      onClick={() => {
+                        const target = selectedProject;
+                        setSelectedProject(null);
+                        onClearFocusedProject?.();
+                        setBookProject(target);
+                      }}
                     >
                       <BookOpen size={14} aria-hidden="true" />
                       <span>Open Book</span>
@@ -479,7 +578,10 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                     <img
                       src={selectedProject.previewImage}
                       alt={`${selectedProject.title} web preview`}
+                      width={1024}
+                      height={640}
                       className="case-study-web-shot"
+                      loading="lazy"
                       decoding="async"
                     />
                   ) : (

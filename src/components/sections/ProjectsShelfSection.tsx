@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { PROJECTS_DATA } from '../../config/portfolioData';
 import { ProjectItem } from '../../types';
@@ -31,7 +31,7 @@ const SPINE_META: Record<string, SpineVisualMeta> = {
     shortAuthor: 'Gemini',
     height: 252,
     width: 48,
-    coverImage: '/projects/covers/earth-lens-cover.jpg',
+    coverImage: '/projects/covers/earth-lens-cover.webp',
   },
   healthgrid: {
     bg: '#B91C1C',
@@ -41,7 +41,7 @@ const SPINE_META: Record<string, SpineVisualMeta> = {
     shortAuthor: 'SCM',
     height: 266,
     width: 54,
-    coverImage: '/projects/covers/healthgrid-cover.jpg',
+    coverImage: '/projects/covers/healthgrid-cover.webp',
   },
   'ghost-queue': {
     bg: '#0F172A',
@@ -51,7 +51,7 @@ const SPINE_META: Record<string, SpineVisualMeta> = {
     shortAuthor: 'Firestore',
     height: 244,
     width: 46,
-    coverImage: '/projects/covers/ghost-queue-cover.jpg',
+    coverImage: '/projects/covers/ghost-queue-cover.webp',
   },
   finteens: {
     bg: '#EAB308',
@@ -61,7 +61,7 @@ const SPINE_META: Record<string, SpineVisualMeta> = {
     shortAuthor: 'EdTech',
     height: 234,
     width: 44,
-    coverImage: '/projects/covers/finteens-cover.jpg',
+    coverImage: '/projects/covers/finteens-cover.webp',
   },
   aavarta: {
     bg: '#1D4ED8',
@@ -71,7 +71,7 @@ const SPINE_META: Record<string, SpineVisualMeta> = {
     shortAuthor: 'WebGL2',
     height: 260,
     width: 50,
-    coverImage: '/projects/covers/aavarta-cover.jpg',
+    coverImage: '/projects/covers/aavarta-cover.webp',
   },
   kavacha: {
     bg: '#14532D',
@@ -81,7 +81,7 @@ const SPINE_META: Record<string, SpineVisualMeta> = {
     shortAuthor: 'Linux',
     height: 248,
     width: 48,
-    coverImage: '/projects/covers/kavacha-cover.jpg',
+    coverImage: '/projects/covers/kavacha-cover.webp',
   },
 };
 
@@ -93,7 +93,7 @@ const FALLBACK_META: SpineVisualMeta = {
   shortAuthor: 'Build',
   height: 246,
   width: 46,
-  coverImage: '/projects/covers/earth-lens-cover.jpg',
+  coverImage: '/projects/covers/earth-lens-cover.webp',
 };
 
 function formatIndex(idx: number): string {
@@ -103,9 +103,30 @@ function formatIndex(idx: number): string {
 export const ProjectsShelfSection: React.FC<ProjectsShelfSectionProps> = ({
   onOpenProjects,
 }) => {
+  const shelfRef = useRef<HTMLDivElement>(null);
   const [openProjectId, setOpenProjectId] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [bookModalIndex, setBookModalIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!openProjectId) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenProjectId(null);
+      }
+    };
+    const handleOutsidePointerDown = (e: PointerEvent) => {
+      if (shelfRef.current && !shelfRef.current.contains(e.target as Node)) {
+        setOpenProjectId(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handleOutsidePointerDown);
+    };
+  }, [openProjectId]);
 
   const activeProject = PROJECTS_DATA[activeIndex] ?? PROJECTS_DATA[0];
   const modalProject =
@@ -151,6 +172,7 @@ export const ProjectsShelfSection: React.FC<ProjectsShelfSectionProps> = ({
           </div>
 
           <div
+            ref={shelfRef}
             className="projects-shelf-stage"
             onMouseLeave={() => setOpenProjectId(null)}
           >
@@ -194,18 +216,20 @@ export const ProjectsShelfSection: React.FC<ProjectsShelfSectionProps> = ({
 
                       {/* Front cover face (flips/expands open on hover/tap) */}
                       <span className="shelf-book-cover" aria-hidden={!isOpen}>
-                        <div className="shelf-cover-media">
+                        <span className="shelf-cover-media">
                           <img
                             src={meta.coverImage}
                             alt={`${project.title} book cover`}
+                            width={832}
+                            height={1248}
                             loading="lazy"
                             decoding="async"
                           />
-                          <div className="shelf-cover-overlay">
+                          <span className="shelf-cover-overlay">
                             <span className="shelf-cover-index">{numLabel}</span>
                             <span className="shelf-cover-name">{project.title}</span>
-                          </div>
-                        </div>
+                          </span>
+                        </span>
                       </span>
                     </button>
                   </div>

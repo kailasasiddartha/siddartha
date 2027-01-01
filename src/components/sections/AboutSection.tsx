@@ -24,8 +24,6 @@ export const AboutSection: React.FC<AboutSectionProps> = () => {
     >
       <div className="section-container">
         <div className="about-pinboard-frame about-gallery-frame">
-          <div className="about-paper-grain" aria-hidden="true" />
-
           <div className="about-gallery-grid">
             {/* Left Column: First-Person Story */}
             <div className="about-col-left">
@@ -56,6 +54,7 @@ export const AboutSection: React.FC<AboutSectionProps> = () => {
               <div className="about-loop-accordion" role="list">
                 {BUILD_LOOP_STEPS.map((step, idx) => {
                   const isOpen = openStep === idx;
+                  const panelId = `about-loop-panel-${step.code}`;
                   return (
                     <div
                       key={step.code}
@@ -66,6 +65,7 @@ export const AboutSection: React.FC<AboutSectionProps> = () => {
                         type="button"
                         className="about-loop-trigger"
                         aria-expanded={isOpen}
+                        aria-controls={panelId}
                         onClick={() => handleToggleStep(idx)}
                       >
                         <span className="about-loop-code">{step.code}</span>
@@ -78,7 +78,7 @@ export const AboutSection: React.FC<AboutSectionProps> = () => {
                         />
                       </button>
 
-                      <div className="about-loop-panel" aria-hidden={!isOpen}>
+                      <div id={panelId} className="about-loop-panel" aria-hidden={!isOpen}>
                         <div className="about-loop-panel-inner">
                           <p className="about-loop-desc">{step.rule}</p>
                         </div>

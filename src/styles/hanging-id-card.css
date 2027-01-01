@@ -10,10 +10,6 @@
   min-height: 600px;
 }
 
-.about-gallery-frame .about-paper-grain {
-  opacity: 0.12;
-}
-
 .about-gallery-grid {
   position: relative;
   z-index: 5;
@@ -219,6 +215,7 @@
   margin-left: -124px;
   width: 248px;
   height: 362px;
+  transform: translate3d(0, 184px, 0);
   transform-origin: 50% 0px;
   z-index: 5;
   perspective: 1100px;
@@ -250,6 +247,24 @@
   --id-shadow-x: 0px;
   --id-shadow-y: 20px;
   --id-shadow-blur: 34px;
+}
+
+@media (pointer: coarse), (max-width: 1080px) {
+  .id-badge-tilt {
+    touch-action: pan-y;
+  }
+
+  .id-badge-flip-btn {
+    position: relative;
+    width: 34px;
+    height: 34px;
+  }
+
+  .id-badge-flip-btn::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
 }
 
 .id-card-hanging-zone.is-dragging .id-badge-tilt {
@@ -473,7 +488,7 @@
 .id-badge-swiss-statement {
   margin: 0;
   font-size: 29px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.055em;
   line-height: 0.89;
   color: #141414;

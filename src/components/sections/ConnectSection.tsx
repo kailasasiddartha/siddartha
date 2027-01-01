@@ -54,7 +54,7 @@ interface ConnectSectionProps {
 const preloadConnectConsole3D = () => import('../connect/ConnectConsole3D');
 const LazyConnectConsole3D = React.lazy(preloadConnectConsole3D);
 
-const BOOT_DURATION_MS = 2100;
+const BOOT_DURATION_MS = 1150;
 
 function legacyCopy(text: string): boolean {
   const previousFocus = document.activeElement as HTMLElement | null;
@@ -228,42 +228,8 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
     };
   }, [cancelBootAnimation]);
 
-  // Preload the Three.js console chunk quietly during desktop browser idle (skip eager preload on
-  // mobile / data-saver connections where IntersectionObserver loads it right before scroll-in).
-  useEffect(() => {
-    if (typeof window === 'undefined' || !webglAvailable) return;
-    const isCoarsePointer =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(pointer: coarse)').matches;
-    const navConnection = (
-      navigator as Navigator & { connection?: { saveData?: boolean } }
-    ).connection;
-    if (isCoarsePointer || navConnection?.saveData) return;
-
-    let idleId: number | null = null;
-    let timerId: number | null = null;
-    const win = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-    const triggerPreload = () => {
-      void preloadConnectConsole3D();
-    };
-    if (typeof win.requestIdleCallback === 'function') {
-      idleId = win.requestIdleCallback(triggerPreload, { timeout: 3200 });
-    } else {
-      timerId = window.setTimeout(triggerPreload, 2600);
-    }
-    return () => {
-      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
-        win.cancelIdleCallback(idleId);
-      }
-      if (timerId !== null) {
-        window.clearTimeout(timerId);
-      }
-    };
-  }, [webglAvailable]);
-
+  // Lazy-mount the Three.js chunk strictly when nearing the Connect section so visitors
+  // who never scroll to #connect never download the 569 KB Three.js bundle.
   useEffect(() => {
     if (isNearViewport) return;
     const node = sectionRef.current;
@@ -279,7 +245,7 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
           observer.disconnect();
         }
       },
-      { rootMargin: '1400px 0px' },
+      { rootMargin: '850px 0px' },
     );
     observer.observe(node);
     return () => observer.disconnect();
@@ -620,10 +586,14 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
     [handleCopyEmail, mailDraft.mailtoHref],
   );
 
-  // Global keyboard support strictly while Arcade menu or a game is active
-  // so Arrow keys, Space, Enter, and Escape work immediately without refocusing the div.
+  // Global keyboard support strictly while Arcade menu or a game is active AND #connect is on screen
+  // so scrolling away never hijacks keyboard navigation on other sections.
   useEffect(() => {
-    if (powerState !== 'active' || (arcadeGame === null && arcadeMenuIndex === null)) {
+    if (
+      !isStageOnScreen ||
+      powerState !== 'active' ||
+      (arcadeGame === null && arcadeMenuIndex === null)
+    ) {
       return;
     }
 
@@ -754,6 +724,7 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
     arcadeGame,
     arcadeMenuIndex,
     handleSideWheelSpin,
+    isStageOnScreen,
     launchArcadeGameByIndex,
     performArcadePrimaryAction,
     powerState,
@@ -767,18 +738,18 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
       return;
     }
 
+    if (event.key === 'g' || event.key === 'G') {
+      if (powerState === 'active') {
+        event.preventDefault();
+        handleSideWheelSpin();
+      }
+      return;
+    }
+
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       if (powerState === 'standby') {
         handleTogglePower();
-        return;
-      }
-      if (arcadeGame) {
-        performArcadePrimaryAction();
-        return;
-      }
-      if (arcadeMenuIndex !== null) {
-        launchArcadeGameByIndex(arcadeMenuIndex);
         return;
       }
       if (powerState === 'active') {
@@ -997,28 +968,12 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
           <h2 className="connect-stage-heading">Get in touch</h2>
 
           <div
-            className="connect-console-stage"
+            className={`connect-console-stage ${!shouldRender3D ? 'is-fallback' : ''}`}
             data-state={powerState}
             tabIndex={0}
             role="region"
-            aria-label="Interactive 3D contact console with built-in retro arcade. Spin the side wheel to change games, press top side button for OK or play, bottom side button to close, or use arrow keys."
+            aria-label="Interactive 3D contact console with built-in retro arcade. Press Enter to wake, G or spin the side wheel for arcade games, or use arrow keys."
             onKeyDown={handleStageKeyDown}
-            onKeyUp={(e) => {
-              if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-                setArcadeGame((prev) =>
-                  prev && prev.kind === 'pong'
-                    ? { kind: 'pong', data: { ...prev.data, playerDir: 0 } }
-                    : prev,
-                );
-              }
-              if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-                setArcadeGame((prev) =>
-                  prev && prev.kind === 'bricks'
-                    ? { kind: 'bricks', data: { ...prev.data, paddleDir: 0 } }
-                    : prev,
-                );
-              }
-            }}
           >
             {shouldRender3D ? (
               shouldMount3D ? (
@@ -1074,39 +1029,9 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
             </button>
           </div>
 
-          <p className="connect-arcade-hint">
-            <strong>WHEEL:</strong> CHANGE GAME · <strong>TOP BTN:</strong> OK / PLAY ·{' '}
-            <strong>BOT BTN:</strong> CLOSE
-          </p>
-
-          <div className="visually-hidden">
-            <a href={mailDraft.mailtoHref}>Send Email</a>
-            <button type="button" onClick={handleCopyEmail}>
-              Copy Email
-            </button>
-            <a
-              href={PERSONAL_INFO.contact.github}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              GitHub
-            </a>
-            <a
-              href={PERSONAL_INFO.contact.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              LinkedIn
-            </a>
-            <a
-              href={PERSONAL_INFO.contact.instagram}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Instagram
-            </a>
-            <span role="status">{liveAnnouncement}</span>
-          </div>
+          <span className="visually-hidden" role="status">
+            {liveAnnouncement}
+          </span>
         </div>
       </div>
     </section>

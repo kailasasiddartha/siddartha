@@ -8,6 +8,7 @@ interface KSLogoProps {
   height?: number | string;
   width?: number | string;
   ariaLabel?: string;
+  decorative?: boolean;
 }
 
 /**
@@ -23,6 +24,7 @@ export const KSLogo: React.FC<KSLogoProps> = ({
   height,
   width,
   ariaLabel = 'KS Monogram Logo',
+  decorative = false,
 }) => {
   // Determine fill color: explicit color > dark (#FFFFFF) > light (#121316) > currentColor
   const fillColor = color
@@ -38,8 +40,10 @@ export const KSLogo: React.FC<KSLogoProps> = ({
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 721 492"
       className={className}
-      role="img"
-      aria-label={ariaLabel}
+      role={decorative ? undefined : 'img'}
+      aria-label={decorative ? undefined : ariaLabel}
+      aria-hidden={decorative ? true : undefined}
+      focusable="false"
       style={{
         display: 'block',
         color: fillColor,
@@ -47,7 +51,6 @@ export const KSLogo: React.FC<KSLogoProps> = ({
         ...(height !== undefined ? { height } : {}),
         ...(width !== undefined ? { width } : {}),
         maxWidth: '100%',
-        transition: 'fill 0.25s ease, color 0.25s ease, transform 0.22s ease',
         ...style,
       }}
     >

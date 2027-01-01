@@ -59,7 +59,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
   const activeItem = visibleNavItems.find((item) => {
     if (item.isRoute) return isProjectsRoute;
     if (activeRoute === 'experience-archive') return item.sectionId === 'experience';
-    if (activeRoute === 'certificates') return item.sectionId === 'education';
+    if (activeRoute === 'certificates') return item.sectionId === 'certifications';
     return activeRoute === null && activeSection === item.sectionId;
   });
 
@@ -77,7 +77,10 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
   const updateIndicator = useCallback(() => {
     const activeId = activeItem?.id;
     const btn = activeId ? itemRefs.current[activeId] : null;
-    if (!btn || btn.offsetWidth === 0) return;
+    if (!btn || btn.offsetWidth === 0) {
+      setIndicator((prev) => (prev.ready ? { ...prev, ready: false } : prev));
+      return;
+    }
     const width = Math.max(14, Math.round(btn.offsetWidth * 0.42));
     const left = btn.offsetLeft + (btn.offsetWidth - width) / 2;
     setIndicator((prev) =>
@@ -143,6 +146,47 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
     }
   };
 
+  const [isHiddenByScroll, setIsHiddenByScroll] = useState(false);
+
+  useEffect(() => {
+    if (activeRoute !== null || isOverHero) {
+      setIsHiddenByScroll(false);
+      return;
+    }
+
+    let lastY = window.scrollY;
+    let rafId = 0;
+
+    const handleScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        const y = window.scrollY;
+        const delta = y - lastY;
+        if (y <= 80) {
+          setIsHiddenByScroll(false);
+        } else if (delta > 5) {
+          setIsHiddenByScroll(true);
+        } else if (delta < -5) {
+          setIsHiddenByScroll(false);
+        }
+        lastY = y;
+      });
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, [activeRoute, isOverHero]);
+
+  const isHeaderVisible = activeRoute !== null || isOverHero || !isHiddenByScroll || isDrawerOpen;
+
+  useEffect(() => {
+    if (!isHeaderVisible) closeDrawer();
+  }, [isHeaderVisible, closeDrawer]);
+
   const surfaceTone =
     activeRoute === null && isOverHero
       ? heroPolarity === 'cream'
@@ -157,8 +201,11 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
       <header
         className={`floating-navbar-wrapper ${surfaceTone} ${
           isScrolled || activeRoute !== null ? 'scrolled' : ''
-        }`}
-        role="banner"
+        } ${isHeaderVisible ? '' : 'is-hidden'}`}
+        onFocusCapture={() => setIsHiddenByScroll(false)}
+        {...(!isHeaderVisible
+          ? ({ 'aria-hidden': true, inert: '' } as React.HTMLAttributes<HTMLElement>)
+          : {})}
       >
         {activeRoute === null && <div className="scroll-progress-bar" aria-hidden="true" />}
 
@@ -177,6 +224,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
                 className="ks-brand-logo"
                 theme={surfaceTone === 'header-tone-orange' ? 'dark' : 'light'}
                 color={logoColor}
+                decorative
               />
             </a>
           </div>
@@ -260,7 +308,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
         <div className="mobile-nav-sheet">
           <div className="mobile-nav-sheet-head">
             <span className="mobile-nav-brand">
-              <KSLogo className="mobile-nav-logo" color="#141414" />
+              <KSLogo className="mobile-nav-logo" color="#141414" decorative />
             </span>
             <button
               type="button"
@@ -273,7 +321,7 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
             </button>
           </div>
 
-          <nav className="mobile-nav-list" aria-label="Mobile navigation">
+          <nav className="mobile-nav-list" aria-label="Mobile">
             {visibleNavItems.map((item, idx) => {
               const isActive = item.id === activeItem?.id;
               return (

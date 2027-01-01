@@ -176,6 +176,11 @@ export function usePortfolioNavigation() {
     [activeRoute, location.destination, runViewTransition]
   );
 
+  const activeRouteRef = useRef<PageRoute | null>(activeRoute);
+  activeRouteRef.current = activeRoute;
+  const destinationRef = useRef<Destination>(location.destination);
+  destinationRef.current = location.destination;
+
   useEffect(() => {
     const rawHash = window.location.hash.slice(1);
     const initialDest = readDestination();
@@ -208,8 +213,8 @@ export function usePortfolioNavigation() {
 
       const dest = readDestination();
       const nextIsPage = isPageRoute(dest);
-      const currIsPage = activeRoute !== null;
-      const routeChanged = nextIsPage !== currIsPage || dest !== location.destination;
+      const currIsPage = activeRouteRef.current !== null;
+      const routeChanged = nextIsPage !== currIsPage || dest !== destinationRef.current;
 
       const state = (window.history.state as HistoryEntryMeta | null) ?? null;
       if (typeof state?.portfolioDepth === 'number') {
@@ -244,18 +249,24 @@ export function usePortfolioNavigation() {
     };
 
     window.addEventListener('popstate', onLocationChange);
-    window.addEventListener('hashchange', onLocationChange);
     return () => {
       window.history.scrollRestoration = previousRestoration;
       window.removeEventListener('popstate', onLocationChange);
-      window.removeEventListener('hashchange', onLocationChange);
     };
-  }, [activeRoute, location.destination, runViewTransition, updateReturnStack]);
+  }, [runViewTransition, updateReturnStack]);
 
   useEffect(() => {
     navigating.current = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let frame2 = 0;
+
+    const unlockAfterScroll = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      navigating.current = false;
+    };
 
     const frame1 = window.requestAnimationFrame(() => {
       const restoredY = pendingScrollYRef.current;
@@ -265,37 +276,38 @@ export function usePortfolioNavigation() {
         frame2 = window.requestAnimationFrame(() => {
           pendingScrollYRef.current = null;
           window.scrollTo({ top: y, behavior: 'instant' });
-          timer = setTimeout(() => {
-            navigating.current = false;
-          }, 360);
+          timer = setTimeout(unlockAfterScroll, 360);
         });
         return;
       }
 
       if (activeRoute !== null) {
         window.scrollTo({ top: 0, behavior: 'instant' });
-        timer = setTimeout(() => {
-          navigating.current = false;
-        }, 120);
+        timer = setTimeout(unlockAfterScroll, 120);
         return;
       }
 
       const target = document.getElementById(location.destination);
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const shouldSmooth = location.smooth && !reducedMotion;
       const targetTop = target ? target.getBoundingClientRect().top + window.scrollY : 0;
       window.scrollTo({
         top: Math.max(0, targetTop),
-        behavior: location.smooth && !reducedMotion ? 'smooth' : 'instant',
+        behavior: shouldSmooth ? 'smooth' : 'instant',
       });
-      timer = setTimeout(() => {
-        navigating.current = false;
-      }, location.smooth && !reducedMotion ? 700 : 120);
+      if (shouldSmooth && 'onscrollend' in window) {
+        window.addEventListener('scrollend', unlockAfterScroll, { once: true });
+      }
+      timer = setTimeout(unlockAfterScroll, shouldSmooth ? 1200 : 140);
     });
 
     return () => {
       window.cancelAnimationFrame(frame1);
       if (frame2) window.cancelAnimationFrame(frame2);
       if (timer) clearTimeout(timer);
+      if ('onscrollend' in window) {
+        window.removeEventListener('scrollend', unlockAfterScroll);
+      }
     };
   }, [activeRoute, location]);
 
@@ -317,7 +329,7 @@ export function usePortfolioNavigation() {
 
       if (activeRoute !== null || navigating.current) return;
 
-      if (!sectionCache.connect) {
+      if (SECTIONS.some((s) => !sectionCache[s])) {
         refreshSectionCache();
       }
       currentSection = measureVisibleSection(sectionCache);

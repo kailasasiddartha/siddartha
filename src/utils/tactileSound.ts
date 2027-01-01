@@ -16,6 +16,8 @@ const STORAGE_KEY = 'sk_tactile_sound';
 
 let enabled = false;
 let audioCtx: AudioContext | null = null;
+let lastPlayMs = 0;
+let lastPlayKind: TactileSoundKind | null = null;
 const listeners = new Set<(next: boolean) => void>();
 
 function readInitialPreference(): boolean {
@@ -88,6 +90,14 @@ export function playTactileSound(kind: TactileSoundKind): void {
 
   const ctx = getAudioContext();
   if (!ctx) return;
+
+  // Prevent duplicate identical micro-sounds triggered synchronously in the same tick
+  const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (kind === lastPlayKind && nowMs - lastPlayMs < 30) {
+    return;
+  }
+  lastPlayKind = kind;
+  lastPlayMs = nowMs;
 
   const now = ctx.currentTime;
 

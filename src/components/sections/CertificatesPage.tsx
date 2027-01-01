@@ -67,7 +67,7 @@ export const CertificatesPage: React.FC<CertificatesPageProps> = ({
       <div className="projects-topbar" style={{ marginBottom: '16px' }}>
         <button type="button" onClick={onBack} className="projects-back-btn">
           <ArrowLeft size={18} aria-hidden="true" />
-          <span>Back to Education</span>
+          <span>Back to Portfolio</span>
         </button>
       </div>
 

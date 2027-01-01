@@ -50,7 +50,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: calc(96px + env(safe-area-inset-top, 0px)) clamp(24px, 5vw, 72px) calc(44px + env(safe-area-inset-bottom, 0px));
+  padding: calc(96px + env(safe-area-inset-top, 0px)) max(clamp(24px, 5vw, 72px), env(safe-area-inset-right, 0px)) calc(44px + env(safe-area-inset-bottom, 0px)) max(clamp(24px, 5vw, 72px), env(safe-area-inset-left, 0px));
   perspective: 1200px;
   box-sizing: border-box;
 }
@@ -87,18 +87,18 @@
   display: inline-flex;
   justify-content: flex-start;
   font-family: var(--font-main);
-  font-size: clamp(4.2rem, 12.2vw, 10.6rem);
+  font-size: clamp(4.2rem, 15.2vw, 13.2rem);
   font-weight: 800;
   letter-spacing: -0.055em;
-  line-height: 0.88;
+  line-height: 0.86;
   white-space: nowrap;
   transform-style: preserve-3d;
 }
 
-/* Chapters 02–04 (PORT/FOLIO, DEVEL/OPER, CREA/TOR) have fewer letters per line — scale up monumentally */
+/* Keep all 4 chapters (SIDDARTHA KAILASA, PORT/FOLIO, DEVEL/OPER, CREA/TOR) matched in scale */
 .swiss-hero-stage.is-short-word .swiss-line {
-  font-size: clamp(5.8rem, 19vw, 16.5rem);
-  line-height: 0.84;
+  font-size: clamp(4.2rem, 15.2vw, 13.2rem);
+  line-height: 0.86;
 }
 
 .swiss-line-primary {
@@ -132,7 +132,6 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--sh-ink);
-  will-change: transform, opacity;
 }
 
 .swiss-poster-statement {
@@ -144,25 +143,24 @@
   line-height: 1.58;
   letter-spacing: -0.01em;
   color: var(--sh-muted);
-  will-change: transform, opacity;
 }
 
 /* Responsive Mobile Tuning */
 @media (max-width: 720px) {
   .swiss-hero-track {
-    height: 360vh;
+    height: 360svh;
   }
 
   .swiss-poster-inner {
-    padding: calc(84px + env(safe-area-inset-top, 0px)) 20px calc(32px + env(safe-area-inset-bottom, 0px));
+    padding: calc(84px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
   }
 
   .swiss-line {
-    font-size: clamp(3rem, 14.2vw, 4.8rem);
+    font-size: clamp(2.85rem, 15.2vw, 6.8rem);
   }
 
   .swiss-hero-stage.is-short-word .swiss-line {
-    font-size: clamp(4.4rem, 23vw, 7.2rem);
+    font-size: clamp(2.85rem, 15.2vw, 6.8rem);
   }
 
   .swiss-poster-footer {
@@ -188,6 +186,7 @@
   }
 
   .swiss-char {
+    will-change: auto;
     transition: none !important;
     filter: none !important;
   }

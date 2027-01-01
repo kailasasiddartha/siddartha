@@ -135,7 +135,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
             <div className="projects-topbar">
               <button type="button" onClick={onBack} className="projects-back-btn">
                 <ArrowLeft size={18} aria-hidden="true" />
-                <span>Back to Experience</span>
+                <span>Back to Portfolio</span>
               </button>
             </div>
           )}
@@ -165,7 +165,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
 
           <p className="section-lead" style={{ marginBottom: '22px' }}>
             {isFullPage
-              ? 'All 10 hackathons, community operations, and developer workshops—click Field Report → on any card to flip.'
+              ? `All ${ACHIEVEMENTS_DATA.length} hackathons, community operations, and developer workshops—click Field Report → on any card to flip.`
               : 'Highlighted awards and community leadership—click Field Report → to flip any card, or open the full archive.'}
           </p>
 

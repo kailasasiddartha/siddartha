@@ -24,6 +24,10 @@ export const ProjectDetailDialog: React.FC<ProjectDetailDialogProps> = ({
       if (!dialog.open) {
         dialog.showModal();
       }
+      const body = dialog.querySelector<HTMLElement>('.project-dialog-body');
+      if (body) {
+        body.scrollTop = 0;
+      }
     } else if (dialog.open) {
       dialog.close();
     }
@@ -78,6 +82,9 @@ export const ProjectDetailDialog: React.FC<ProjectDetailDialogProps> = ({
     };
 
     const handleTouchMove = (e: TouchEvent) => {
+      if ((e.target as HTMLElement | null)?.closest('input[type="range"]')) {
+        return;
+      }
       const body = dialog.querySelector<HTMLElement>('.project-dialog-body');
       if (!body || !body.contains(e.target as Node) || body.scrollHeight <= body.clientHeight + 1) {
         e.preventDefault();
@@ -123,9 +130,9 @@ export const ProjectDetailDialog: React.FC<ProjectDetailDialogProps> = ({
 
           <div className="project-dialog-body">
             <div className="project-dialog-col-main">
-              <h1 id="project-dialog-title" className="project-dialog-title">
+              <h2 id="project-dialog-title" className="project-dialog-title">
                 {project.title}
-              </h1>
+              </h2>
 
               <p className="project-dialog-tagline">{project.tagline}</p>
 
@@ -144,7 +151,7 @@ export const ProjectDetailDialog: React.FC<ProjectDetailDialogProps> = ({
             <div className="project-dialog-col-details">
               {project.highlights && project.highlights.length > 0 && (
                 <div className="project-dialog-highlights">
-                  <h2 className="project-dialog-subhead">Key Highlights</h2>
+                  <h3 className="project-dialog-subhead">Key Highlights</h3>
                   <ul>
                     {project.highlights.map((hl) => (
                       <li key={hl}>
@@ -158,7 +165,7 @@ export const ProjectDetailDialog: React.FC<ProjectDetailDialogProps> = ({
 
               {project.certificates && project.certificates.length > 0 && (
                 <div className="project-dialog-highlights">
-                  <h2 className="project-dialog-subhead">Verified Certificates</h2>
+                  <h3 className="project-dialog-subhead">Verified Certificates</h3>
                   <ul>
                     {project.certificates.map((cert) => (
                       <li key={cert}>

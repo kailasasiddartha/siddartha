@@ -157,13 +157,17 @@ function dispatchConsoleClick(
   }
 
   if (hit.key === 'power') {
-    triggerButtonPress('power');
+    triggerSidePress('bottom');
     current.onTogglePower();
     return;
   }
 
   if (current.powerState === 'standby') {
-    triggerButtonPress(isPressableControl(hit.key) ? hit.key : 'power');
+    if (isPressableControl(hit.key)) {
+      triggerButtonPress(hit.key);
+    } else {
+      triggerSidePress('bottom');
+    }
     current.onTogglePower();
     return;
   }
@@ -424,6 +428,7 @@ export function createConnectConsoleController(
   let isDragging = false;
   let isCaptured = false;
   let pressedControl: PressableControlKey | null = null;
+  let pointerDownHit: HitResult | null = null;
 
   let isVisible = true;
   let isPageHidden = document.hidden;
@@ -898,6 +903,7 @@ export function createConnectConsoleController(
     }
 
     const hit = raycastAtClientPoint(event.clientX, event.clientY);
+    pointerDownHit = hit;
     updateScreenHover(event.pointerType === 'touch' ? null : hit);
 
     if (hit && isPressableControl(hit.key)) {
@@ -919,10 +925,9 @@ export function createConnectConsoleController(
 
   const handlePointerMove = (event: PointerEvent): void => {
     if (activePointerId === event.pointerId) {
-      const totalTravel = Math.hypot(
-        event.clientX - pointerStartX,
-        event.clientY - pointerStartY,
-      );
+      const totalDx = event.clientX - pointerStartX;
+      const totalDy = event.clientY - pointerStartY;
+      const totalTravel = Math.hypot(totalDx, totalDy);
       maxTravelPx = Math.max(maxTravelPx, totalTravel);
 
       const dx = event.clientX - pointerLastX;
@@ -930,7 +935,15 @@ export function createConnectConsoleController(
       pointerLastX = event.clientX;
       pointerLastY = event.clientY;
 
-      if (!isDragging && maxTravelPx >= DRAG_THRESHOLD_PX) {
+      const isTouch = event.pointerType === 'touch';
+      // On touch screens, require horizontal intent before locking drag so vertical page scrolling works smoothly
+      const dragThreshold = isTouch ? 12 : DRAG_THRESHOLD_PX;
+      const wantsDrag =
+        !isDragging &&
+        maxTravelPx >= dragThreshold &&
+        (!isTouch || Math.abs(totalDx) > Math.abs(totalDy) * 1.15);
+
+      if (wantsDrag) {
         isDragging = true;
         pressedControl = null;
         if (!isCaptured) {
@@ -941,24 +954,28 @@ export function createConnectConsoleController(
             isCaptured = false;
           }
         }
-        const baseYaw = getProps().powerState === 'standby' ? STANDBY_YAW : 0;
+        const isStandby = getProps().powerState === 'standby';
+        const baseYaw = isStandby ? STANDBY_YAW : 0;
+        const basePitch = isStandby ? STANDBY_PITCH : 0;
         dragYawOffset = clampDragYawOffset(yaw - baseYaw, baseYaw);
-        dragPitchOffset = pitch;
+        dragPitchOffset = clamp(pitch - basePitch, -PITCH_MAX - basePitch, PITCH_MAX - basePitch);
         updateScreenHover(null);
       }
 
       if (isDragging) {
         const rect = canvas.getBoundingClientRect();
         const scale = Math.max(240, Math.min(rect.width, rect.height));
-        const baseYaw = getProps().powerState === 'standby' ? STANDBY_YAW : 0;
+        const isStandby = getProps().powerState === 'standby';
+        const baseYaw = isStandby ? STANDBY_YAW : 0;
+        const basePitch = isStandby ? STANDBY_PITCH : 0;
         dragYawOffset = clampDragYawOffset(
           dragYawOffset + (dx / scale) * 1.9,
           baseYaw,
         );
         dragPitchOffset = clamp(
           dragPitchOffset + (dy / scale) * 1.45,
-          -PITCH_MAX,
-          PITCH_MAX,
+          -PITCH_MAX - basePitch,
+          PITCH_MAX - basePitch,
         );
         syncCursor();
         wakeLoop();
@@ -997,6 +1014,7 @@ export function createConnectConsoleController(
     isDragging = false;
     isCaptured = false;
     pressedControl = null;
+    pointerDownHit = null;
     syncCursor();
     wakeLoop();
   };
@@ -1004,16 +1022,18 @@ export function createConnectConsoleController(
   const handlePointerUp = (event: PointerEvent): void => {
     if (activePointerId !== event.pointerId) return;
 
-    const hit = raycastAtClientPoint(event.clientX, event.clientY);
-    const hitTolerance =
-      hit &&
-      (hit.key === 'side-wheel' ||
-        hit.key === 'side-top' ||
-        hit.key === 'side-bottom' ||
-        hit.key === 'dial')
+    const hit = raycastAtClientPoint(event.clientX, event.clientY) ?? pointerDownHit;
+    const isTouch = event.pointerType === 'touch';
+    const hitTolerance = isTouch
+      ? 16
+      : hit &&
+          (hit.key === 'side-wheel' ||
+            hit.key === 'side-top' ||
+            hit.key === 'side-bottom' ||
+            hit.key === 'dial')
         ? 14
         : DRAG_THRESHOLD_PX;
-    const wasClick = maxTravelPx < hitTolerance;
+    const wasClick = !isDragging && maxTravelPx < hitTolerance;
 
     if (event.pointerType === 'touch') {
       hoverParallaxX = 0;
