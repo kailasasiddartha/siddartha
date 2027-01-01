@@ -140,9 +140,8 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
     'idle',
   );
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
-  const [webglAvailable, setWebglAvailable] = useState<boolean>(() =>
-    detectWebGLSupport(),
-  );
+  const [webglAvailable, setWebglAvailable] = useState<boolean>(true);
+  const webglProbedRef = useRef(false);
   const [consoleCrashed, setConsoleCrashed] = useState(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
@@ -154,7 +153,7 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
   // null = Contact menu, 0..3 = Arcade cartridge picker
   const [arcadeMenuIndex, setArcadeMenuIndex] = useState<number | null>(null);
   const [arcadeGame, setArcadeGame] = useState<ActiveArcadeState | null>(null);
-  const [isStageOnScreen, setIsStageOnScreen] = useState<boolean>(true);
+  const [isStageOnScreen, setIsStageOnScreen] = useState<boolean>(false);
   const [osdToast, setOsdToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -227,6 +226,14 @@ export const ConnectSection: React.FC<ConnectSectionProps> = ({
       }
     };
   }, [cancelBootAnimation]);
+
+  // Probe WebGL availability lazily once nearing #connect so initial Hero paint never
+  // stalls on a synchronous cold WebGL2 context creation.
+  useEffect(() => {
+    if (!isNearViewport || webglProbedRef.current) return;
+    webglProbedRef.current = true;
+    setWebglAvailable(detectWebGLSupport());
+  }, [isNearViewport]);
 
   // Lazy-mount the Three.js chunk strictly when nearing the Connect section so visitors
   // who never scroll to #connect never download the 569 KB Three.js bundle.

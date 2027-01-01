@@ -10,12 +10,16 @@ import { preloadProjectsPage, usePortfolioNavigation } from './routes/usePortfol
 import { useInteractiveChrome } from './hooks/useInteractiveChrome';
 import { PERSONAL_INFO, PROJECTS_DATA } from './config/portfolioData';
 import { ProjectItem } from './types';
-import { ProjectDetailDialog } from './components/projects/ProjectDetailDialog';
 import type { HeroPolarity } from './components/hero/heroEditionsModel';
 
 const ProjectsPage = lazy(preloadProjectsPage);
 const CertificatesPage = lazy(() => import('./components/sections/CertificatesPage'));
 const ExperienceSection = lazy(() => import('./components/sections/ExperienceSection'));
+const ProjectDetailDialog = lazy(() =>
+  import('./components/projects/ProjectDetailDialog').then((m) => ({
+    default: m.ProjectDetailDialog,
+  }))
+);
 
 export const App: React.FC = () => {
   const {
@@ -38,6 +42,34 @@ export const App: React.FC = () => {
   const [quickProject, setQuickProject] = useState<ProjectItem | null>(null);
   const [heroPolarity, setHeroPolarity] = useState<HeroPolarity>('cream');
   const [isOverHero, setIsOverHero] = useState<boolean>(true);
+  const projectsSentinelRef = React.useRef<HTMLDivElement>(null);
+  const [shouldMountProjects, setShouldMountProjects] = useState<boolean>(() =>
+    typeof window !== 'undefined' && window.location.hash === '#projects'
+  );
+
+  useEffect(() => {
+    if (shouldMountProjects || activeRoute !== null) return;
+    if (activeSection === 'projects') {
+      setShouldMountProjects(true);
+      return;
+    }
+    const el = projectsSentinelRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setShouldMountProjects(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldMountProjects(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '900px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [activeRoute, activeSection, shouldMountProjects]);
 
   useInteractiveChrome(activeRoute ?? 'home');
 
@@ -204,13 +236,33 @@ export const App: React.FC = () => {
           <AboutSection onOpenProjects={handleOpenOrInspectProjects} />
           <ProjectsShelfSection onOpenProjects={handleOpenOrInspectProjects} />
           <EducationSection onOpenProjects={handleOpenOrInspectProjects} />
-          <Suspense fallback={<section id="projects" className="portfolio-section" style={{ minHeight: '720px' }} aria-hidden="true" />}>
-            <ProjectsPage
-              embedded
-              onBackToHome={handleBackToOrigin}
-              onDiscussProject={handleDiscussProject}
-            />
-          </Suspense>
+          <div ref={projectsSentinelRef}>
+            {shouldMountProjects ? (
+              <Suspense
+                fallback={
+                  <section
+                    id="projects"
+                    className="portfolio-section"
+                    style={{ minHeight: '720px' }}
+                    aria-hidden="true"
+                  />
+                }
+              >
+                <ProjectsPage
+                  embedded
+                  onBackToHome={handleBackToOrigin}
+                  onDiscussProject={handleDiscussProject}
+                />
+              </Suspense>
+            ) : (
+              <section
+                id="projects"
+                className="portfolio-section"
+                style={{ minHeight: '720px' }}
+                aria-hidden="true"
+              />
+            )}
+          </div>
           <CertificatesSection
             id="certifications"
             onOpenProjects={handleOpenOrInspectProjects}
@@ -223,11 +275,15 @@ export const App: React.FC = () => {
         </main>
       )}
 
-      <ProjectDetailDialog
-        project={quickProject}
-        onClose={handleCloseQuickProject}
-        onDiscussProject={handleDiscussQuickProject}
-      />
+      {quickProject && (
+        <Suspense fallback={null}>
+          <ProjectDetailDialog
+            project={quickProject}
+            onClose={handleCloseQuickProject}
+            onDiscussProject={handleDiscussQuickProject}
+          />
+        </Suspense>
+      )}
 
       <footer className="site-footer">
         <div className="site-footer-inner">
